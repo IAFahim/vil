@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {reflectedSources} from './reflection-sources.mjs';
 
 // A single low-resolution reflection is shared by all visible water tiles.
 // It uses the real, streamed scene, not a painted panorama or a stock image.
@@ -6,7 +7,9 @@ export function bankReflection(renderer,scene,waterMat,waterY){
  const rt=new T.WebGLRenderTarget(384,240,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
  rt.texture.generateMipmaps=false;const matrix=new T.Matrix4(),cam=new T.PerspectiveCamera(),dir=new T.Vector3(),flat=new T.Plane(new T.Vector3(0,1,0),-waterY-.025);
  const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
- let enabled=true,passFrame=-1,priorLook=new T.Vector3(1e4,1e4,1e4);
+ let passFrame=-1,lastSource=null,captures=0,reused=0;
+ const priorLook=new T.Vector3(1e4,1e4,1e4),priorWorld=new T.Matrix4(),priorProjection=new T.Matrix4();
+ const sourceProof=reflectedSources(waterMat);
  const uniforms={tide:{value:0},bankMirror:{value:rt.texture},bankMatrix:{value:matrix},bankOn:{value:0}};
  waterMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,uniforms);
@@ -26,23 +29,27 @@ export function bankReflection(renderer,scene,waterMat,waterY){
    }
    #include <opaque_fragment>`);
  };
- function update(camera,frame,time,waterDistance,allWater,skip){
+ function update(camera,frame,time,waterDistance,allWater,skip,sourceRevision=null){
   uniforms.tide.value=time;
-  if(!enabled||skip||waterDistance>110||camera.position.y<waterY+.15){uniforms.bankOn.value=0;passFrame=-1;return;}
+  if(skip||waterDistance>110||camera.position.y<waterY+.15){uniforms.bankOn.value=0;if(passFrame>=0)sourceProof.clear();passFrame=-1;lastSource=null;return;}
   camera.updateMatrixWorld(true);camera.getWorldDirection(dir);
   // Re-capture on significant motion immediately; still water need not re-render every frame.
   const largeMove=priorLook.distanceToSquared(camera.position)>7;
   if(passFrame>=0&&!largeMove&&(frame-passFrame)<8)return;
-  priorLook.copy(camera.position);passFrame=frame;
+  passFrame=frame;
+  const proof=sourceProof(scene,sourceRevision);
+  if(proof===2&&lastSource===sourceRevision&&priorWorld.equals(camera.matrixWorld)&&priorProjection.equals(camera.projectionMatrix)){reused++;return;}
   cam.position.set(camera.position.x,waterY*2-camera.position.y,camera.position.z);
   cam.up.set(0,-1,0);cam.lookAt(cam.position.x+dir.x,cam.position.y-dir.y,cam.position.z+dir.z);
   cam.near=camera.near;cam.far=camera.far;cam.projectionMatrix.copy(camera.projectionMatrix);cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);cam.updateMatrixWorld(true);
   matrix.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
   const old=renderer.getRenderTarget(),cl=renderer.clippingPlanes,sh=renderer.shadowMap.autoUpdate;
-  const waters=[...allWater];for(const w of waters)w.visible=false;
+  const waters=allWater.filter(w=>w.visible);for(const w of waters)w.visible=false;
   try{renderer.clippingPlanes=[flat];renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,cam);}
+  catch(error){sourceProof.clear();passFrame=-1;lastSource=null;throw error;}
   finally{renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=sh;renderer.clippingPlanes=cl;for(const w of waters)w.visible=true;}
-  uniforms.bankOn.value=1;
+  priorLook.copy(camera.position);priorWorld.copy(camera.matrixWorld);priorProjection.copy(camera.projectionMatrix);
+  lastSource=proof?sourceRevision:null;captures++;uniforms.bankOn.value=1;
  }
- return {update,dispose:()=>rt.dispose()};
+ return {update,stats:()=>({captures,reused}),dispose:()=>{sourceProof.clear();rt.dispose();}};
 }

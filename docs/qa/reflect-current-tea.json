@@ -1,0 +1,478 @@
+{
+  "scope": "High-water cache on rebased ordinary village client: genuine browser navigation and network-level held responses; no hooks in application source.",
+  "size": [
+    640,
+    420
+  ],
+  "stages": [
+    {
+      "label": "off-cold",
+      "frame": 23,
+      "eye": [
+        7000,
+        4.690646633886438,
+        5000,
+        0.98,
+        -0.045
+      ],
+      "detail": "balanced",
+      "mirror": {
+        "captures": 0,
+        "reused": 0
+      },
+      "tea": null,
+      "mainDraws": 77,
+      "mainTriangles": 198355
+    },
+    {
+      "label": "default-no-tea-even-near",
+      "frame": 96,
+      "eye": [
+        7015.700000073978,
+        4.64024850156007,
+        5003.170000000001,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 8,
+        "reused": 2
+      },
+      "tea": null,
+      "mainDraws": 98,
+      "mainTriangles": 337837
+    },
+    {
+      "label": "normal-cold",
+      "frame": 23,
+      "eye": [
+        7000,
+        4.690646633886438,
+        5000,
+        0.98,
+        -0.045
+      ],
+      "detail": "balanced",
+      "mirror": {
+        "captures": 0,
+        "reused": 0
+      },
+      "tea": {
+        "phase": "base",
+        "loads": 0,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": ""
+      },
+      "mainDraws": 77,
+      "mainTriangles": 198355
+    },
+    {
+      "label": "late-geometry-before-200",
+      "frame": 96,
+      "eye": [
+        7015.700000072745,
+        4.637920209414111,
+        5003.220500000001,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 8,
+        "reused": 2
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.2227,
+        "phase": "pending",
+        "wanted": true,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": "",
+        "triesOnBinding": 1,
+        "loads": 1,
+        "switches": 0,
+        "fallbacks": 0,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 47,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 16825.19999999553
+          }
+        ],
+        "lastError": ""
+      },
+      "mainDraws": 98,
+      "mainTriangles": 337837
+    },
+    {
+      "label": "late-geometry-after-visible",
+      "frame": 120,
+      "eye": [
+        7015.700000072745,
+        4.637920209414111,
+        5003.220500000001,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 9,
+        "reused": 4
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.2227,
+        "phase": "visible",
+        "wanted": true,
+        "oldVisible": false,
+        "newVisible": true,
+        "error": "",
+        "triesOnBinding": 1,
+        "loads": 1,
+        "switches": 1,
+        "fallbacks": 0,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 47,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 16825.19999999553
+          }
+        ],
+        "lastError": ""
+      },
+      "mainDraws": 99,
+      "mainTriangles": 341702
+    },
+    {
+      "label": "exit-restores-original",
+      "frame": 193,
+      "eye": [
+        7015.699999946169,
+        4.486634221505265,
+        5008.404829999999,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 17,
+        "reused": 6
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 14.4062,
+        "phase": "cached",
+        "wanted": false,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": "",
+        "triesOnBinding": 1,
+        "loads": 1,
+        "switches": 2,
+        "fallbacks": 0,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 47,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 16825.19999999553
+          }
+        ],
+        "lastError": ""
+      },
+      "mainDraws": 103,
+      "mainTriangles": 347669
+    },
+    {
+      "label": "revisit-cached-detail",
+      "frame": 265,
+      "eye": [
+        7015.700000073978,
+        4.64024850156007,
+        5003.170000000001,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 24,
+        "reused": 8
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.1722,
+        "phase": "visible",
+        "wanted": true,
+        "oldVisible": false,
+        "newVisible": true,
+        "error": "",
+        "triesOnBinding": 1,
+        "loads": 1,
+        "switches": 3,
+        "fallbacks": 0,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 47,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 16825.19999999553
+          }
+        ],
+        "lastError": ""
+      },
+      "mainDraws": 99,
+      "mainTriangles": 341702
+    },
+    {
+      "label": "failed-cold",
+      "frame": 23,
+      "eye": [
+        7000,
+        4.690646633886438,
+        5000,
+        0.98,
+        -0.045
+      ],
+      "detail": "balanced",
+      "mirror": {
+        "captures": 0,
+        "reused": 0
+      },
+      "tea": {
+        "phase": "base",
+        "loads": 0,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": ""
+      },
+      "mainDraws": 77,
+      "mainTriangles": 198355
+    },
+    {
+      "label": "held-404-still",
+      "frame": 96,
+      "eye": [
+        7015.700000072732,
+        4.6378967258761605,
+        5003.221005000001,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 8,
+        "reused": 2
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.2232,
+        "phase": "pending",
+        "wanted": true,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": "",
+        "triesOnBinding": 1,
+        "loads": 1,
+        "switches": 0,
+        "fallbacks": 0,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 45,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 12667.89999999851
+          }
+        ],
+        "lastError": ""
+      },
+      "mainDraws": 98,
+      "mainTriangles": 337837
+    },
+    {
+      "label": "404-no-gap",
+      "frame": 112,
+      "eye": [
+        7015.700000072732,
+        4.6378967258761605,
+        5003.221005000001,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 8,
+        "reused": 4
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.2232,
+        "phase": "fallback",
+        "wanted": true,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": "HTTP 404",
+        "triesOnBinding": 1,
+        "loads": 1,
+        "switches": 0,
+        "fallbacks": 1,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 45,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 12667.89999999851
+          }
+        ],
+        "lastError": "HTTP 404"
+      },
+      "mainDraws": 98,
+      "mainTriangles": 337837
+    },
+    {
+      "label": "404-recovery-before-200",
+      "frame": 201,
+      "eye": [
+        7015.700000078084,
+        4.647695447000446,
+        5003.001835000002,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 18,
+        "reused": 6
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.0041,
+        "phase": "pending",
+        "wanted": true,
+        "oldVisible": true,
+        "newVisible": false,
+        "error": "",
+        "triesOnBinding": 2,
+        "loads": 2,
+        "switches": 0,
+        "fallbacks": 1,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 45,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 12667.89999999851
+          },
+          {
+            "frame": 147,
+            "distance": 9.004,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 4,
+            "when": 62257.5
+          }
+        ],
+        "lastError": "HTTP 404"
+      },
+      "mainDraws": 98,
+      "mainTriangles": 337837
+    },
+    {
+      "label": "404-recovery-after-visible",
+      "frame": 225,
+      "eye": [
+        7015.700000078084,
+        4.647695447000446,
+        5003.001835000002,
+        -2.4414062410604842e-8,
+        -0.11
+      ],
+      "detail": "high",
+      "mirror": {
+        "captures": 19,
+        "reused": 8
+      },
+      "tea": {
+        "id": "hero-ghat-tea",
+        "distance": 9.0041,
+        "phase": "visible",
+        "wanted": true,
+        "oldVisible": false,
+        "newVisible": true,
+        "error": "",
+        "triesOnBinding": 2,
+        "loads": 2,
+        "switches": 1,
+        "fallbacks": 1,
+        "overlapFrames": 0,
+        "gapFrames": 0,
+        "requests": [
+          {
+            "frame": 45,
+            "distance": 9.223,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 5,
+            "when": 12667.89999999851
+          },
+          {
+            "frame": 147,
+            "distance": 9.004,
+            "quiet": true,
+            "waitingTiles": 0,
+            "settledFrames": 4,
+            "when": 62257.5
+          }
+        ],
+        "lastError": "HTTP 404"
+      },
+      "mainDraws": 99,
+      "mainTriangles": 341702
+    }
+  ],
+  "errors": [],
+  "teaRequests": {
+    "off": [],
+    "normal": [
+      "/src/tea-counter-lod.mjs",
+      "/assets/tea-counter/tea-counter-detail.glb"
+    ],
+    "failed": [
+      "/src/tea-counter-lod.mjs",
+      "/assets/tea-counter/tea-counter-detail.glb",
+      "/assets/tea-counter/tea-counter-detail.glb"
+    ]
+  }
+}

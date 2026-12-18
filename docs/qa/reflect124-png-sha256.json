@@ -1,0 +1,18 @@
+{
+  "bank-still.png": {
+    "baseline": "ebab5568b0a4d9e2c310f194d9739d19723877e32bc5115131c82c1751757741",
+    "candidate": "ebab5568b0a4d9e2c310f194d9739d19723877e32bc5115131c82c1751757741"
+  },
+  "bank-turned.png": {
+    "baseline": "e440f905ef01e34c7b523e755cc624786890a240e2ba0fe4e07ca2880679ccb9",
+    "candidate": "e440f905ef01e34c7b523e755cc624786890a240e2ba0fe4e07ca2880679ccb9"
+  },
+  "changed-light.png": {
+    "baseline": "64c3e99d7462077ca41843666dfa39a1dcdb417d73af3b26b05f9b62b74d15c7",
+    "candidate": "64c3e99d7462077ca41843666dfa39a1dcdb417d73af3b26b05f9b62b74d15c7"
+  },
+  "ghat-moved.png": {
+    "baseline": "e68235891ebc7f62c0b46bcb0d866eef49ee8fe45d4957a1d382cf06a0f035ff",
+    "candidate": "e68235891ebc7f62c0b46bcb0d866eef49ee8fe45d4957a1d382cf06a0f035ff"
+  }
+}

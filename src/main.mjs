@@ -14,7 +14,7 @@ catch{const n=$('fault');n.hidden=false;n.textContent='This viewer needs WebGL 2
 if(view) start().catch(e=>{console.error(e);$('status').textContent='';$('fault').hidden=false;$('fault').textContent='The landscape could not open. Serve the project over HTTP and make sure its local modules and model files are present.'});
 
 async function start(){
- const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');
+ const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');let reflectionRevision=0;
  const options=new URLSearchParams(location.search),teaEnabled=options.get('tea-detail')==='1';
  let fine=options.get('detail')==='high',teaSlot=null,teaLayer=null,teaImport=null,teaError='',teaQuiet=0;
  view.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));view.outputColorSpace=T.SRGBColorSpace;
@@ -37,18 +37,20 @@ async function start(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});
+ skyShader.userData.staticReflection=true;
  const sky=new T.Mesh(new T.SphereGeometry(3500,28,16),skyShader);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
  const times=[{name:'Late morning',axis:[-.46,.73,-.57],c:'#ffefd1',h:'#cad6c4',t:'#6397ad',cloud:'#f2eee5',int:2.25,sky:'#c9dfec',ground:'#a59a77',amb:1.80},
  {name:'Golden hour',axis:[.32,.49,-.80],c:'#ffc17d',h:'#e2d8b8',t:'#7fa0b4',cloud:'#edd6b7',int:2.32,sky:'#ced9dc',ground:'#8b806a',amb:1.45},
  {name:'Overcast',axis:[.3,.73,-.45],c:'#e7eef3',h:'#bac8c8',t:'#96a8b0',cloud:'#f4f1df',int:1.1,sky:'#d8e1df',ground:'#9b9680',amb:2.05}];
  let lightIndex=1;scene.fog=new T.FogExp2(0xb8cabe,.0031);
- function lighting(){const t=times[lightIndex],un=skyShader.uniforms;sun.color.set(t.c);sun.intensity=t.int;ambient.color.set(t.sky);ambient.groundColor.set(t.ground);ambient.intensity=t.amb;
+ function lighting(){reflectionRevision++;const t=times[lightIndex],un=skyShader.uniforms;sun.color.set(t.c);sun.intensity=t.int;ambient.color.set(t.sky);ambient.groundColor.set(t.ground);ambient.intensity=t.amb;
   un.top.value.set(t.t);un.horizon.value.set(t.h);un.cloudColor.value.set(t.cloud);un.sunColor.value.set(t.c);un.sunDir.value.fromArray(t.axis).normalize();scene.fog.color.set(t.h);}
  lighting();
  let lastShadowX=Infinity,lastShadowZ=Infinity,lastShadowTiles=-1,lastShadowLight=-1;
- const horizonMesh=regionalHorizon();scene.add(horizonMesh);
+ const horizonMesh=regionalHorizon();horizonMesh.traverse(o=>{if(o.material)o.material.userData.staticReflection=true;});scene.add(horizonMesh);
  const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
  const roadMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
+ terrainMat.userData.staticReflection=roadMat.userData.staticReflection=true;
  const groundAtlas=groundDetail(view);bindGround(terrainMat,groundAtlas,false);bindGround(roadMat,groundAtlas,true);
  const waterMat=new T.MeshStandardMaterial({color:0x3d5140,roughness:.36,metalness:.13});
  const reflections=bankReflection(view,scene,waterMat,WORLD.waterLevel);
@@ -106,13 +108,13 @@ async function start(){
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled});chunk.add(scenery);scenery.position.set(0,0,0);
   if(teaEnabled&&scenery.userData.teaCounter)teaSlot=scenery.userData.teaCounter;
-  const verge=verges(tx,tz,data.features);chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,colliders:[...scenery.userData.colliders,...verge.userData.trunks]});made++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
+  const verge=verges(tx,tz,data.features);chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,colliders:[...scenery.userData.colliders,...verge.userData.trunks]});made++;reflectionRevision++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
  }
  function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
   if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
   queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
-  for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();zones.delete(k);dropped++;}
+  for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();zones.delete(k);dropped++;reflectionRevision++;}
   if(!zones.has(id))build(tx,tz);
  }
  function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
@@ -172,7 +174,7 @@ async function start(){
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
  resize();window.addEventListener('resize',resize);
  const ui={setSolids,setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
-  note:(msg)=>status(String(msg)),invalidateShadows:()=>{lastShadowTiles=-1;},atlasClose:()=>atlas(false),teleport:spot=>{
+  note:(msg)=>status(String(msg)),invalidateShadows:()=>{lastShadowTiles=-1;reflectionRevision++;},atlasClose:()=>atlas(false),teleport:spot=>{
    if(![spot.x,spot.z].every(Number.isFinite))throw new Error('Invalid district destination');
    stream(spot.x,spot.z,true);const dest=dry(spot.x,spot.z);if(!dest)throw new Error('No walkable landmark entrance');
    [x,z]=dest;yaw=Number.isFinite(spot.yaw)?spot.yaw:yaw;pitch=Number.isFinite(spot.pitch)?spot.pitch:-.06;
@@ -184,7 +186,7 @@ async function start(){
  await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.
  for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
- const stats=()=>({ready,frame,tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ const stats=()=>({ready,frame,tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
  const frustum=new T.Frustum(),tmp=new T.Matrix4();
  function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
@@ -221,9 +223,9 @@ async function start(){
   }
   let wet=sampleAt(x,z).waterDistance,wx=sampleAt(x+1,z).waterDistance-wet,wz=sampleAt(x,z+1).waterDistance-wet;
   let waterFacing=(Math.sin(yaw)*wx+Math.cos(yaw)*wz)/Math.max(.0001,Math.hypot(wx,wz));
-  reflections.update(camera,frame,clock,wet,[...zones.values()].map(v=>v.water),!fine||overview||(wet>5&&waterFacing<-.48)||wet>110);
+  reflections.update(camera,frame,clock,wet,[...zones.values()].map(v=>v.water),!fine||overview||(wet>5&&waterFacing<-.48)||wet>110,reflectionRevision);
   if(frame%4===1||x!==Number($('position').dataset.x)||z!==Number($('position').dataset.z)){$('position').dataset.x=x;$('position').dataset.z=z;$('position').textContent='E '+Math.round(x).toLocaleString('en-US')+'  /  S '+Math.round(z).toLocaleString('en-US');if(!$('mapPanel').hidden)mapDraw();}
   if(reshadow)view.shadowMap.needsUpdate=true;
-  view.render(scene,camera);if(!ready){ready=true;$('status').textContent='';}
+  view.render(scene,camera);if(reshadow)reflectionRevision++;if(!ready){ready=true;$('status').textContent='';}
  }requestAnimationFrame(render);
 }

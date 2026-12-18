@@ -1,0 +1,33 @@
+{
+  "scope": "RGB comparison of screenshot pairs from actual High scene, fixed ripple phase in screenshot windows only; all pixels compared. Live source moves and shadow/light changes exercised before deltas.",
+  "views": [
+    {
+      "view": "bank-still",
+      "pixels": 364800,
+      "changedPixels": 0,
+      "max8bit": 0,
+      "srgbMAE": 0.0
+    },
+    {
+      "view": "bank-turned",
+      "pixels": 364800,
+      "changedPixels": 0,
+      "max8bit": 0,
+      "srgbMAE": 0.0
+    },
+    {
+      "view": "changed-light",
+      "pixels": 364800,
+      "changedPixels": 0,
+      "max8bit": 0,
+      "srgbMAE": 0.0
+    },
+    {
+      "view": "ghat-moved",
+      "pixels": 364800,
+      "changedPixels": 0,
+      "max8bit": 0,
+      "srgbMAE": 0.0
+    }
+  ]
+}
