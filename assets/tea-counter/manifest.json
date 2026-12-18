@@ -1,0 +1,89 @@
+{
+  "id": "tea-counter-detail",
+  "url": "assets/tea-counter/tea-counter-detail.glb",
+  "source": "assets/tea-counter/tea-counter-detail.blend",
+  "meters": true,
+  "up": "+Y",
+  "front": "+Z",
+  "origin": "identical to tea-stall.glb; use the same parent transform",
+  "base": "assets/models/tea-stall.glb",
+  "baseSha256": "1bfd855b02369b538e4e7dea4d1eff27eb188dea27aa0d6a4957345579fa4082",
+  "hideOnlyWhenDetailIsVisible": "Tea stall | kettle, stove, tea glasses and tins",
+  "disableCastShadowOn": "Tea counter close detail | glass",
+  "suggestedEnterDistanceM": 10,
+  "suggestedExitDistanceM": 14,
+  "instanceCountRecommended": 1,
+  "triangles": 6409,
+  "sourceAssemblies": 7,
+  "glbPrimitives": [
+    {
+      "name": "Tea counter close detail | opaque",
+      "triangles": 4849,
+      "materials": [
+        "OPAQUE"
+      ]
+    },
+    {
+      "name": "Tea counter close detail | glass",
+      "triangles": 1560,
+      "materials": [
+        "BLEND"
+      ]
+    }
+  ],
+  "boundsMin": [
+    -2.75,
+    0.147,
+    -1.524
+  ],
+  "boundsMax": [
+    0.767,
+    2.594,
+    1.782
+  ],
+  "bytes": 702896,
+  "sha256": "a6133e4dad2c57a80f65d805f9bb3076569b686d4765f5a7f8e1785cfd9d376b",
+  "sourceSha256": "c04a244d648bd0c916d060bcaf68c4d7b1234ba6166accb8bb016b3e167d5cd8",
+  "combinedTriangles": 10829,
+  "baselineTriangles": 6964,
+  "combinedAndBaseBounds": [
+    [
+      -3.15,
+      -0.001,
+      -2.162
+    ],
+    [
+      3.15,
+      3.642,
+      2.183
+    ]
+  ],
+  "geometryQA": {
+    "glassInteriorsPerFile": 12,
+    "physicalWeaveCrossingsPerFile": 45,
+    "unobstructedArrivalAndFloorProbesPerAssembly": 104,
+    "registeredViews": {
+      "front": {
+        "unchangedOuterRows": 144,
+        "rows": 144,
+        "baseMaskPixels": 17751,
+        "addedMaskPixels": 0,
+        "removedMaskPixels": 0
+      },
+      "right": {
+        "unchangedOuterRows": 144,
+        "rows": 144,
+        "baseMaskPixels": 8263,
+        "addedMaskPixels": 72,
+        "removedMaskPixels": 15
+      },
+      "top": {
+        "unchangedOuterRows": 144,
+        "rows": 144,
+        "baseMaskPixels": 19431,
+        "addedMaskPixels": 0,
+        "removedMaskPixels": 0
+      }
+    }
+  }
+}

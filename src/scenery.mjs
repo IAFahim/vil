@@ -67,6 +67,7 @@ export function makeScenery(features,origin,heightAt,opts={}){
    if(kind==='ghat'){sx=sz=f.scale??1}
    obj.scale.set(sx,Math.min(1.35,Math.max(.8,Math.sqrt(sx*sz))),sz);
    obj.position.set(f.x-origin.x,fy,f.z-origin.z);obj.rotation.y=f.rotation||0;group.add(obj);heroCount++;
+   if(opts.teaCounter&&f.id==='hero-ghat-tea'&&key==='tea-stall')group.userData.teaCounter={id:f.id,x:f.x,z:f.z,model:obj};
    if(kind==='ghat'){
     // Native masonry has nine paired tapered cheek blocks, not one solid footprint.
     // The contact corridor and descending footprint remain entirely open between them.

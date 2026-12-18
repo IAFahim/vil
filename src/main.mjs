@@ -15,7 +15,8 @@ if(view) start().catch(e=>{console.error(e);$('status').textContent='';$('fault'
 
 async function start(){
  const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');
- let fine=new URLSearchParams(location.search).get('detail')==='high';
+ const options=new URLSearchParams(location.search),teaEnabled=options.get('tea-detail')==='1';
+ let fine=options.get('detail')==='high',teaSlot=null,teaLayer=null,teaImport=null,teaError='',teaQuiet=0;
  view.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));view.outputColorSpace=T.SRGBColorSpace;
  view.toneMapping=T.ACESFilmicToneMapping;view.toneMappingExposure=1.04;
  view.shadowMap.enabled=true;view.shadowMap.type=T.PCFSoftShadowMap;view.shadowMap.autoUpdate=false;view.shadowMap.needsUpdate=true;
@@ -103,14 +104,15 @@ async function start(){
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
-  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt);chunk.add(scenery);scenery.position.set(0,0,0);
+  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled});chunk.add(scenery);scenery.position.set(0,0,0);
+  if(teaEnabled&&scenery.userData.teaCounter)teaSlot=scenery.userData.teaCounter;
   const verge=verges(tx,tz,data.features);chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,colliders:[...scenery.userData.colliders,...verge.userData.trunks]});made++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
  }
  function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
   if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
   queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
-  for(const [k,v] of zones)if(!wanted.has(k)){scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();zones.delete(k);dropped++;}
+  for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();zones.delete(k);dropped++;}
   if(!zones.has(id))build(tx,tz);
  }
  function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
@@ -182,7 +184,7 @@ async function start(){
  await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.
  for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
- const stats=()=>({ready,frame,detail:fine?'high':'balanced',floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ const stats=()=>({ready,frame,tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
  const frustum=new T.Frustum(),tmp=new T.Matrix4();
  function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
@@ -200,6 +202,14 @@ async function start(){
    if(overview){x=lim(x+dx,1,W-1);z=lim(z+dz,1,D-1)}else{if(valid(x+dx,z,navSample(x,z)))x+=dx;if(valid(x,z+dz,navSample(x,z)))z+=dz;walkPhase+=speed*dt*3.5;}stream(x,z);}
   districts?.update?.(x,z,overview);const targetY=navSample(x,z).surfaceHeight+(overview?48:eye+(len?.021*Math.sin(walkPhase):0));eyeY+=(targetY-eyeY)*(1-Math.exp(-15*dt));
   horizonMesh.visible=overview||fine;horizonMesh.userData.focus(x,z);camera.position.set(x,eyeY,z);camera.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(camera.position);
+  if(teaEnabled){
+   teaQuiet=ready&&!queue.length&&!len&&!overview&&$('mapPanel').hidden?teaQuiet+1:0;
+   const canLoad=frame>=20&&teaQuiet>=4;
+   if(!teaImport&&teaSlot&&canLoad&&Math.hypot(x-teaSlot.x,z-teaSlot.z)<=10){
+    teaImport=import('./tea-counter-lod.mjs').then(m=>{teaLayer=m.installTeaCounter(view,scene,camera,ui.invalidateShadows);}).catch(e=>{teaError=String(e.message);});
+   }
+   teaLayer?.update(teaSlot,{x,z,overview,canLoad,frame,queued:queue.length,stable:teaQuiet});
+  }
   const sdir=skyShader.uniforms.sunDir.value;
   const shx=Math.round(x*.4)*2.5,shz=Math.round(z*.4)*2.5;
   const reshadow=shx!==lastShadowX||shz!==lastShadowZ||lastShadowTiles!==made||lastShadowLight!==lightIndex;

@@ -9,6 +9,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.
+- [Close-up tea counter](assets/tea-counter/README.md): original steel, glass and cane detail. The [matched in-world view](docs/previews/tea-counter-close.webp) shows the optional bank detail; add `?tea-detail=1`, press **B**, and walk up to the counter. The default kiosk and region archive are unchanged.
 - [Bank plants and mango tree](assets/flora/README.md): editable, game-scale near-field vegetation, with a lower-detail shade tree.
 - [Authored GLB buildings and environment props](assets/models): reusable assets in metre units.
 - [Canal haat](assets/canal-market/README.md): a walk-in market with eight stalls and its own editable source. Visit it from the atlas and walk across the vendor hall from the street ramp or canal stairs.

@@ -1,0 +1,1430 @@
+{
+  "browser": "143.0.7499.0",
+  "asset": "a6133e4dad2c57a80f65d805f9bb3076569b686d4765f5a7f8e1785cfd9d376b",
+  "scope": "Local Chromium using ordinary B and keyboard/drag. No debug query, camera setter or collider hook in the viewer.",
+  "viewport": [
+    940,
+    610
+  ],
+  "controls": [
+    {
+      "action": "B"
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.0022779235839844175,
+      "pitch": -0.11999996948242186
+    },
+    {
+      "action": "KeyW",
+      "fast": true,
+      "goal": 3.42
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.6129896118164063,
+      "pitch": -0.24000000610351563
+    },
+    {
+      "action": "B"
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.015000030517578172,
+      "pitch": -0.11
+    },
+    {
+      "action": "KeyS",
+      "fast": false,
+      "goal": 13.67
+    },
+    {
+      "action": "KeyS",
+      "fast": false,
+      "goal": 14.24
+    },
+    {
+      "action": "B"
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.012000006103515704,
+      "pitch": -0.11
+    },
+    {
+      "action": "KeyW",
+      "fast": true,
+      "goal": 9.69
+    },
+    {
+      "action": "B"
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.01400000000000004,
+      "pitch": -0.11
+    },
+    {
+      "action": "KeyW",
+      "fast": true,
+      "goal": 9.3
+    },
+    {
+      "action": "B"
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.01400000000000004,
+      "pitch": -0.11
+    },
+    {
+      "action": "KeyS",
+      "fast": true,
+      "goal": 14.24
+    },
+    {
+      "action": "B"
+    },
+    {
+      "action": "pointer drag",
+      "yaw": 0.015000030517578172,
+      "pitch": -0.13000000610351564
+    },
+    {
+      "action": "KeyW",
+      "fast": true,
+      "goal": 9.38
+    }
+  ],
+  "requests": [
+    {
+      "mode": "held",
+      "at": 1797632489190
+    },
+    {
+      "mode": "bad",
+      "at": 1797632566865
+    },
+    {
+      "mode": "open",
+      "at": 1797632595369
+    }
+  ],
+  "external": [],
+  "errors": [],
+  "stages": [
+    {
+      "name": "cold-start",
+      "distance": 16.62077013859466,
+      "s": {
+        "ready": true,
+        "frame": 22,
+        "tea": {
+          "phase": "base",
+          "loads": 0,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 3.0206466338864377,
+        "onDistrict": false,
+        "x": 7000,
+        "z": 5000,
+        "y": 4.690646633886438,
+        "yaw": 0.98,
+        "pitch": -0.045,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 79,
+        "triangles": 199751,
+        "longestTileMs": 53
+      },
+      "photo": null
+    },
+    {
+      "name": "B-base",
+      "distance": 12.20163923413553,
+      "s": {
+        "ready": true,
+        "frame": 27,
+        "tea": {
+          "phase": "base",
+          "loads": 0,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.829218261068238,
+        "onDistrict": false,
+        "x": 7015.7,
+        "z": 5006.2,
+        "y": 4.499218261068238,
+        "yaw": -0.47,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 92,
+        "triangles": 244233,
+        "longestTileMs": 53
+      },
+      "photo": "B-base.png"
+    },
+    {
+      "name": "close-base-held-response",
+      "distance": 3.4177651794862633,
+      "s": {
+        "ready": true,
+        "frame": 83,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 3.4178,
+          "phase": "pending",
+          "wanted": true,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 0,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.98783988738042,
+        "onDistrict": false,
+        "x": 7015.679983902789,
+        "z": 4997.413022797587,
+        "y": 4.65774142347554,
+        "yaw": 0.6129896118164063,
+        "pitch": -0.24000000610351563,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 30,
+        "evicted": 5,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 106,
+        "triangles": 272165,
+        "longestTileMs": 53
+      },
+      "photo": "close-base-held-response.png"
+    },
+    {
+      "name": "close-detail-ready",
+      "distance": 3.4177651794862633,
+      "s": {
+        "ready": true,
+        "frame": 107,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 3.4178,
+          "phase": "visible",
+          "wanted": true,
+          "oldVisible": false,
+          "newVisible": true,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 1,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.98783988738042,
+        "onDistrict": false,
+        "x": 7015.679983902789,
+        "z": 4997.413022797587,
+        "y": 4.657839887379989,
+        "yaw": 0.6129896118164063,
+        "pitch": -0.24000000610351563,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 30,
+        "evicted": 5,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 107,
+        "triangles": 276030,
+        "longestTileMs": 53
+      },
+      "photo": "close-detail-ready.png"
+    },
+    {
+      "name": "B-near-held",
+      "distance": 12.20163923413553,
+      "s": {
+        "ready": true,
+        "frame": 128,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 12.2016,
+          "phase": "visible",
+          "wanted": true,
+          "oldVisible": false,
+          "newVisible": true,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 1,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.829218261068238,
+        "onDistrict": false,
+        "x": 7015.7,
+        "z": 5006.2,
+        "y": 4.499218261068238,
+        "yaw": -0.47,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 35,
+        "evicted": 10,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 93,
+        "triangles": 248098,
+        "longestTileMs": 53
+      },
+      "photo": "B-near-held.png"
+    },
+    {
+      "name": "actual-walk-inside-14",
+      "distance": 13.68663795162359,
+      "s": {
+        "ready": true,
+        "frame": 161,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 13.6866,
+          "phase": "visible",
+          "wanted": true,
+          "oldVisible": false,
+          "newVisible": true,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 1,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.818586287523384,
+        "onDistrict": false,
+        "x": 7015.722274210007,
+        "z": 5007.684832939952,
+        "y": 4.48185044967602,
+        "yaw": 0.015000030517578172,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 35,
+        "evicted": 10,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 98,
+        "triangles": 241748,
+        "longestTileMs": 53
+      },
+      "photo": null
+    },
+    {
+      "name": "actual-walk-outside-14",
+      "distance": 14.361637456341104,
+      "s": {
+        "ready": true,
+        "frame": 166,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 14.3616,
+          "phase": "cached",
+          "wanted": false,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 2,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.816761524467108,
+        "onDistrict": false,
+        "x": 7015.732398850919,
+        "z": 5008.359757003566,
+        "y": 4.493254142211271,
+        "yaw": 0.015000030517578172,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 35,
+        "evicted": 10,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 96,
+        "triangles": 222051,
+        "longestTileMs": 53
+      },
+      "photo": null
+    },
+    {
+      "name": "B-does-not-reenter",
+      "distance": 12.20163923413553,
+      "s": {
+        "ready": true,
+        "frame": 166,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 14.3616,
+          "phase": "cached",
+          "wanted": false,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 2,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.829218261068238,
+        "onDistrict": false,
+        "x": 7015.7,
+        "z": 5006.2,
+        "y": 4.499218261068238,
+        "yaw": -0.47,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 35,
+        "evicted": 10,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 96,
+        "triangles": 222051,
+        "longestTileMs": 53
+      },
+      "photo": null
+    },
+    {
+      "name": "walk-reuses-cache",
+      "distance": 9.440838648243595,
+      "s": {
+        "ready": true,
+        "frame": 185,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 9.4408,
+          "phase": "visible",
+          "wanted": true,
+          "oldVisible": false,
+          "newVisible": true,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 3,
+          "fallbacks": 0,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 82,
+              "distance": 3.418,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 5,
+              "when": 35266.29999999702
+            }
+          ],
+          "lastError": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.9574766492961615,
+        "onDistrict": false,
+        "x": 7015.666870758264,
+        "z": 5003.439363777936,
+        "y": 4.626786697784403,
+        "yaw": 0.012000006103515704,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 35,
+        "evicted": 10,
+        "heroModels": 9,
+        "kits": [
+          "tea-stall",
+          "pond-ghat",
+          "homestead"
+        ],
+        "floraKits": [
+          "banana",
+          "reedbed",
+          "areca"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 93,
+        "triangles": 247016,
+        "longestTileMs": 53
+      },
+      "photo": null
+    },
+    {
+      "name": "cold-404-control",
+      "distance": 16.62077013859466,
+      "s": {
+        "ready": true,
+        "frame": 23,
+        "tea": {
+          "phase": "base",
+          "loads": 0,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 3.0206466338864377,
+        "onDistrict": false,
+        "x": 7000,
+        "z": 5000,
+        "y": 4.690646633886438,
+        "yaw": 0.98,
+        "pitch": -0.045,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "homestead",
+          "pond-ghat",
+          "tea-stall"
+        ],
+        "floraKits": [
+          "banana",
+          "areca",
+          "reedbed"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 79,
+        "triangles": 199751,
+        "longestTileMs": 67
+      },
+      "photo": null
+    },
+    {
+      "name": "B-before-404",
+      "distance": 12.20163923413553,
+      "s": {
+        "ready": true,
+        "frame": 23,
+        "tea": {
+          "phase": "base",
+          "loads": 0,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": ""
+        },
+        "detail": "balanced",
+        "floorHeight": 2.829218261068238,
+        "onDistrict": false,
+        "x": 7015.7,
+        "z": 5006.2,
+        "y": 4.499218261068238,
+        "yaw": -0.47,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "homestead",
+          "pond-ghat",
+          "tea-stall"
+        ],
+        "floraKits": [
+          "banana",
+          "areca",
+          "reedbed"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 79,
+        "triangles": 199751,
+        "longestTileMs": 67
+      },
+      "photo": null
+    },
+    {
+      "name": "404-keeps-kiosk",
+      "distance": 9.003486633273358,
+      "s": {
+        "ready": true,
+        "frame": 47,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 9.0035,
+          "phase": "fallback",
+          "wanted": true,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": "HTTP 404",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 0,
+          "fallbacks": 1,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 47,
+              "distance": 9.003,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 6,
+              "when": 16123.40000000596
+            }
+          ],
+          "lastError": "HTTP 404"
+        },
+        "detail": "balanced",
+        "floorHeight": 2.9778326611209893,
+        "onDistrict": false,
+        "x": 7015.6552271526125,
+        "z": 5003.002148415052,
+        "y": 4.647592199218276,
+        "yaw": 0.01400000000000004,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "homestead",
+          "pond-ghat",
+          "tea-stall"
+        ],
+        "floraKits": [
+          "banana",
+          "areca",
+          "reedbed"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 92,
+        "triangles": 243151,
+        "longestTileMs": 67
+      },
+      "photo": "404-keeps-kiosk.png"
+    },
+    {
+      "name": "B-after-failure",
+      "distance": 12.20163923413553,
+      "s": {
+        "ready": true,
+        "frame": 64,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 9.0035,
+          "phase": "fallback",
+          "wanted": true,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": "HTTP 404",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 0,
+          "fallbacks": 1,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 47,
+              "distance": 9.003,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 6,
+              "when": 16123.40000000596
+            }
+          ],
+          "lastError": "HTTP 404"
+        },
+        "detail": "balanced",
+        "floorHeight": 2.829218261068238,
+        "onDistrict": false,
+        "x": 7015.7,
+        "z": 5006.2,
+        "y": 4.499218261068238,
+        "yaw": -0.47,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "homestead",
+          "pond-ghat",
+          "tea-stall"
+        ],
+        "floraKits": [
+          "banana",
+          "areca",
+          "reedbed"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 92,
+        "triangles": 243151,
+        "longestTileMs": 67
+      },
+      "photo": null
+    },
+    {
+      "name": "B-return-after-failure",
+      "distance": 12.20163923413553,
+      "s": {
+        "ready": true,
+        "frame": 76,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 14.3226,
+          "phase": "base",
+          "wanted": false,
+          "oldVisible": true,
+          "newVisible": false,
+          "error": "",
+          "triesOnBinding": 1,
+          "loads": 1,
+          "switches": 0,
+          "fallbacks": 1,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 47,
+              "distance": 9.003,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 6,
+              "when": 16123.40000000596
+            }
+          ],
+          "lastError": "HTTP 404"
+        },
+        "detail": "balanced",
+        "floorHeight": 2.829218261068238,
+        "onDistrict": false,
+        "x": 7015.7,
+        "z": 5006.2,
+        "y": 4.499218261068238,
+        "yaw": -0.47,
+        "pitch": -0.11,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "homestead",
+          "pond-ghat",
+          "tea-stall"
+        ],
+        "floraKits": [
+          "banana",
+          "areca",
+          "reedbed"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 96,
+        "triangles": 222051,
+        "longestTileMs": 67
+      },
+      "photo": null
+    },
+    {
+      "name": "404-recovery-on-new-visit",
+      "distance": 9.087813284246009,
+      "s": {
+        "ready": true,
+        "frame": 107,
+        "tea": {
+          "id": "hero-ghat-tea",
+          "distance": 9.0878,
+          "phase": "visible",
+          "wanted": true,
+          "oldVisible": false,
+          "newVisible": true,
+          "error": "",
+          "triesOnBinding": 2,
+          "loads": 2,
+          "switches": 1,
+          "fallbacks": 1,
+          "overlapFrames": 0,
+          "gapFrames": 0,
+          "requests": [
+            {
+              "frame": 47,
+              "distance": 9.003,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 6,
+              "when": 16123.40000000596
+            },
+            {
+              "frame": 97,
+              "distance": 9.088,
+              "quiet": true,
+              "waitingTiles": 0,
+              "settledFrames": 4,
+              "when": 44624.40000000596
+            }
+          ],
+          "lastError": "HTTP 404"
+        },
+        "detail": "balanced",
+        "floorHeight": 2.974152722807748,
+        "onDistrict": false,
+        "x": 7015.653294206495,
+        "z": 5003.08652030073,
+        "y": 4.644152377858,
+        "yaw": 0.015000030517578172,
+        "pitch": -0.13000000610351564,
+        "overview": false,
+        "loaded": 25,
+        "queued": 0,
+        "created": 25,
+        "evicted": 0,
+        "heroModels": 9,
+        "kits": [
+          "homestead",
+          "pond-ghat",
+          "tea-stall"
+        ],
+        "floraKits": [
+          "banana",
+          "areca",
+          "reedbed"
+        ],
+        "districts": [
+          {
+            "id": "district-riverside-school",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              8433,
+              3.0969501179559993,
+              7672
+            ],
+            "rotation": -1.4708
+          },
+          {
+            "id": "district-canal-haat",
+            "loaded": false,
+            "visible": false,
+            "loading": false,
+            "error": false,
+            "position": [
+              6880,
+              2.6293691146251663,
+              2006
+            ],
+            "rotation": 4.31969
+          }
+        ],
+        "planted": 71,
+        "missingKits": [],
+        "calls": 93,
+        "triangles": 247016,
+        "longestTileMs": 67
+      },
+      "photo": null
+    }
+  ],
+  "appearance": "standalone GLB; local light response only when world has no environment"
+}
