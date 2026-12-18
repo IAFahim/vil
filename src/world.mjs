@@ -1,5 +1,6 @@
 import {WIDTH,DEPTH,TILE,WATER_Y,clamp,mix,smooth,hash,noise,ROADS,RIVERS,PONDS,BRIDGES,atDistance,bridgeAt,bridgeApproachAt,wetAt,nearestRoad,canalX,bazaarX} from './world-network.mjs';
 export {ROADS,RIVERS,PONDS,BRIDGES} from './world-network.mjs';
+import {districtsInTile} from './districts.mjs';
 export const WORLD=Object.freeze({
  name:'Kadamtala floodplain',version:1,seed:728041,units:'metres',
  width:WIDTH,depth:DEPTH,tileSize:TILE,tilesX:WIDTH/TILE,tilesZ:DEPTH/TILE,areaKm2:WIDTH*DEPTH/1e6,waterLevel:WATER_Y,
@@ -227,6 +228,7 @@ export function tileAt(tx,tz){
    out.push(feature('boat','boat-'+i+'-'+j,p.x,p.z,Math.atan2(p.ux,p.uz),.85+.42*hash(i,j,149),{y:WATER_Y,variant:j%5}));
   }
  }
+ out.push(...districtsInTile(tx,tz,TILE,heightAt));
  out.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  const value=Object.freeze({tx,tz,origin:Object.freeze({x:tx*TILE,z:tz*TILE}),size:TILE,features:Object.freeze(out)});
  if(cache.size>=cacheMax)cache.delete(cache.keys().next().value);cache.set(k,value);return value;

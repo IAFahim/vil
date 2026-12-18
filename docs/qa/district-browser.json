@@ -1,0 +1,159 @@
+{
+  "browser": "143.0.7499.0",
+  "walkViewport": [
+    760,
+    480
+  ],
+  "captureViewport": [
+    760,
+    480
+  ],
+  "initialDistrictFetches": 0,
+  "lazyFiles": [
+    "riverside-school.glb",
+    "kadamtala-canal-haat.glb"
+  ],
+  "servedGLBs": {
+    "riverside-school.glb": "0064270bb7691e68e0b0817bcb2ec9faad0702ad0fc404e26427c6245064c1a8",
+    "kadamtala-canal-haat.glb": "88b6bd9c687c2630b414ce093b3bcfedcf36f4f8988d114300a044f10e139318"
+  },
+  "route": [
+    {
+      "id": "district-riverside-school",
+      "target": [
+        0,
+        -2.65
+      ],
+      "actual": [
+        0.01,
+        -2.5
+      ],
+      "floorAbovePlacement": 0.6
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        9.65,
+        -5.54
+      ],
+      "actual": [
+        9.75,
+        -5.82
+      ],
+      "floorAbovePlacement": 0.063
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        8.68,
+        -5.52
+      ],
+      "actual": [
+        8.72,
+        -5.53
+      ],
+      "floorAbovePlacement": 0.061
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        5.55,
+        -5.52
+      ],
+      "actual": [
+        5.6,
+        -5.52
+      ],
+      "floorAbovePlacement": 0.252
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        1.17,
+        -5.52
+      ],
+      "actual": [
+        1.28,
+        -5.52
+      ],
+      "floorAbovePlacement": 0.48
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        1.05,
+        -3.42
+      ],
+      "actual": [
+        1.05,
+        -3.41
+      ],
+      "floorAbovePlacement": 0.48
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        0,
+        0.3
+      ],
+      "actual": [
+        0.04,
+        0.17
+      ],
+      "floorAbovePlacement": 0.48
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        11.83,
+        0.08
+      ],
+      "actual": [
+        11.81,
+        0.09
+      ],
+      "floorAbovePlacement": 0.48
+    },
+    {
+      "id": "district-canal-haat",
+      "target": [
+        11.83,
+        6.18
+      ],
+      "actual": [
+        11.83,
+        6.18
+      ],
+      "floorAbovePlacement": 0.042
+    }
+  ],
+  "observedSupport": [
+    {
+      "id": "district-riverside-school",
+      "stairLevelsMm": [
+        150,
+        303,
+        300,
+        453,
+        450,
+        600
+      ]
+    },
+    {
+      "id": "district-canal-haat",
+      "canalStairLevelsMm": [
+        480,
+        360,
+        240,
+        120
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "testedModules": {
+    "src/main.mjs": "c3e57ef26e6d86deb594675fb19babffe469a923982e38d8b32aef4dfc47372a",
+    "src/districts.mjs": "2c5983c430f1b95a7d386eea6f4bf165033c32690d6a17c25fdd628ffa4ec337",
+    "src/district-view.mjs": "de706593351e31c4a55dae26a99a340c79f1ddab4b6e63246b5ab474708f198d",
+    "src/world.mjs": "bafc85e5217e51ac713fb5641852312066e50922145098affec55e9bb0708b34"
+  }
+}

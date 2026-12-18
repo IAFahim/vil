@@ -32,6 +32,18 @@ def document():
             near(x,-4.80-.37*i,.83,.12*(3-i))
         for s in (-1,1):
             for y in (-.66,0,.66):near(s*(12.493+.36*i),y,.83,.12*(3-i))
+    # Two canal stair runs must continue into the end aisles, not stop at a vendor screen.
+    for s in (-1,1):
+        for dx in (-.20,0,.20):
+            x=s*(11.83+dx)
+            for i in range(3):
+                near(x,-4.81-.35*i,.83,.12*(3-i))
+            for y in (-4.49,-3.4,-1.55,0):
+                near(x,y,.83,.48)
+            for z in (.59,1.18,1.72,2.54):
+                open_ray(x,-4.59,z,0,1,0,4.61)
+        hit,*_=bpy.context.scene.ray_cast(deps,Vector((s*8.9,-4.61,1.13)),Vector((0,1,0)),distance=.60)
+        assert hit,'the trade-bay screen is still present and not the end-aisle entrance'
     # Actual ramp surface and genuine connection to the rear cross-aisle, usable without a step up.
     for i in range(31):
         f=i/30;x=2.54+f*6.28

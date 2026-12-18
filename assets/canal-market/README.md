@@ -6,11 +6,11 @@ An invented, walk-in weekly market hall for the canal district. Goods and fittin
 
 [Self-contained game model](kadamtala-canal-haat.glb) · [Editable Blender source](kadamtala-canal-haat.blend) · [Bounds and hashes](manifest.json)
 
-The raised hall has eight trading pitches. Zinc-clad roofs slope away from a raised, open ridge lantern. Both long and cross aisles are open. Canal-side landings and the short ends have real steps; the street-side ramp climbs 468 mm over 6.3 m. The roof does not need to be hidden to enter.
+The raised hall has eight trading pitches. Zinc-clad roofs slope away from a raised, open ridge lantern. Both long and cross aisles are open. The centre and both outer canal stairs lead to open aisles, and the short ends have their own steps. The street-side ramp climbs 468 mm over 6.3 m. The roof does not need to be hidden to enter. See [district routes and export](../../docs/secondary-districts.md) for the playable placement.
 
 - **Placement:** ground the origin at grade. +Z faces the canal and −Z faces the street. Reserve roughly 27 × 12 m, allowing extra clear terrain beside all three sets of steps and the ramp entrance. The market is intended to be placed *beside* water rather than floating over it.
-- **Geometry:** 14,604 triangles, seven role-named mesh nodes, two materials, metre units and four embedded material/sign images. Assemblies such as trade fittings can be edited separately. No proprietary model, third-party photo or external texture file is required. The sign typography is rasterized locally using Noto Sans Bengali. No font file is distributed.
-- **Verification:** a newly opened Blender source and a separately imported GLB pass 24 aisle ray checks, 21 floor supports, 27 stair supports, 93 ramp supports plus overhead probes, and 18 deck-to-interior supports plus overhead probes. The control test hits a solid vendor counter. This is a geometry check, not formal accessibility approval or a device frame-rate certification.
+- **Geometry:** 14,652 triangles, seven role-named mesh nodes, two materials, metre units and four embedded material/sign images. Assemblies such as trade fittings can be edited separately. No proprietary model, third-party photo or external texture file is required. The sign typography is rasterized locally using Noto Sans Bengali. No font file is distributed.
+- **Verification:** a newly opened Blender source and a separately imported GLB pass 24 aisle ray checks, 21 floor supports, 27 stair supports, 93 ramp supports plus overhead probes, 18 deck-to-interior supports plus overhead probes, and 42 side-stair/aisle supports plus 24 body-space rays. The control test hits a solid vendor counter. This is a geometry check, not formal accessibility approval or a device frame-rate certification.
 
 ## Rebuild
 

@@ -72,18 +72,29 @@ function meshTrianglesAtSea(r){
  const {g,bin}=readGlb(r.bytes),m=g.meshes.find(a=>a.name==='Water');if(!m)return [];const p=m.primitives[0],v=acc({g,bin},p.attributes.POSITION),idx=acc({g,bin},p.indices),a=[];
  for(let i=0;i<idx.length;i+=3)a.push(idx.slice(i,i+3).map(k=>[v[3*k]+r.tile.origin[0],v[3*k+1],v[3*k+2]+r.tile.origin[2]]));return a;
 }
-function ghatTriangles(r){
- const o=readGlb(r.bytes),node=o.g.nodes.find(m=>m.name==='hero-water-steps');assert.ok(node);
- const sin=2*node.rotation[1]*node.rotation[3],cos=1-2*node.rotation[1]**2,[dx,dy,dz]=node.translation,[sx,sy,sz]=node.scale,[ox,,oz]=r.tile.origin,t=[];
- for(const child of node.children)for(const prim of o.g.meshes[o.g.nodes[child].mesh].primitives){
-  const pts=acc(o,prim.attributes.POSITION),idx=acc(o,prim.indices);
-  for(let i=0;i<idx.length;i+=3)t.push(idx.slice(i,i+3).map(k=>{const u=pts[k*3]*sx,v=pts[k*3+2]*sz;return [ox+dx+cos*u+sin*v,dy+pts[k*3+1]*sy,oz+dz-sin*u+cos*v];}));
+function placedModelTriangles(r,id){
+ const o=readGlb(r.bytes),root=o.g.nodes.find(m=>m.name===id);assert.ok(root);
+ const [ox,,oz]=r.tile.origin,out=[];
+ function traverse(node,parent){
+  const at=(x,y,z)=>{
+   const m=node.matrix;
+   if(m)return parent(m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]);
+   const [sx,sy,sz]=node.scale??[1,1,1],[dx,dy,dz]=node.translation??[0,0,0],[qx,qy,qz,qw]=node.rotation??[0,0,0,1];
+   x*=sx;y*=sy;z*=sz;const u=2*(qy*z-qz*y),v=2*(qz*x-qx*z),w=2*(qx*y-qy*x);
+   return parent(x+qw*u+qy*w-qz*v+dx,y+qw*v+qz*u-qx*w+dy,z+qw*w+qx*v-qy*u+dz);
+  };
+  if(node.mesh!==undefined)for(const prim of o.g.meshes[node.mesh].primitives){
+   const pts=acc(o,prim.attributes.POSITION),idx=acc(o,prim.indices);
+   for(let i=0;i<idx.length;i+=3)out.push(idx.slice(i,i+3).map(k=>at(pts[3*k],pts[3*k+1],pts[3*k+2])));
+  }
+  for(const child of node.children??[])traverse(o.g.nodes[child],at);
  }
- return t;
+ traverse(root,(x,y,z)=>[x+ox,y,z+oz]);return out;
 }
-function rayY(tris,x,z,underside=false){let best=underside?Infinity:-Infinity;const select=underside?Math.min:Math.max;for(const [a,b,c] of tris){
+
+function rayY(tris,x,z,underside=false,ceiling=Infinity){let best=underside?Infinity:-Infinity;const select=underside?Math.min:Math.max;for(const [a,b,c] of tris){
  const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2],px=x-a[0],pz=z-a[2],D=ux*vz-vx*uz;if(Math.abs(D)<1e-8)continue;
- const u=(px*vz-vx*pz)/D,v=(ux*pz-px*uz)/D;if(u>=-1e-6&&v>=-1e-6&&u+v<=1+1e-6)best=select(best,a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v);
+ const u=(px*vz-vx*pz)/D,v=(ux*pz-px*uz)/D;if(u>=-1e-6&&v>=-1e-6&&u+v<=1+1e-6){const y=a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v;if(y<=ceiling)best=select(best,y);}
  }return best;}
 
 test('ghat export uses the renderer land samples, dry stairs and bank with unaffected water off-route',async()=>{
@@ -95,7 +106,7 @@ test('ghat export uses the renderer land samples, dry stairs and bank with unaff
  const falseJoin=Buffer.from(edgeB);falseJoin.writeFloatLE(falseJoin.readFloatLE(24+4)+.05,24+4);assert.throws(()=>checkTerrainSeam(edgeA,falseJoin,0),/samples differ/);
  for(const [r,t] of [[rN,north],[rS,south]]){const g=w.terrainGridAt(r.tile.tx,r.tile.tz,n);assert.equal(t.nx,g.xs.length);assert.equal(t.nz,g.zs.length);
   for(let j=0;j<t.nz;j++)for(let i=0;i<t.nx;i++){const X=g.xs[i],Z=g.zs[j],k=3*(j*t.nx+i);assert.deepEqual(t.pos.slice(k,k+3),[Math.fround(X-r.tile.origin[0]),Math.fround(g.heightAt(X,Z)),Math.fround(Z-r.tile.origin[2])]);}}
- const {GHAT:H}=w,tri=ghatTriangles(rS),ground=(x,z)=>(z<H.z?north:south).heightAt(x,z);
+ const {GHAT:H}=w,tri=placedModelTriangles(rS,'hero-water-steps'),ground=(x,z)=>(z<H.z?north:south).heightAt(x,z);
  const coarse={...w,terrainGridAt:undefined},[oldN,oldS]=[buildTile(coarse,28,19,options),buildTile(coarse,28,20,options)].map(r=>terrain(r,n));let blockedBefore=0;
  for(let step=0;step<=H.steps;step++)for(const lateral of [-.8,0,.8]){
   const x=H.x+(step?H.stairStart+(step-.5)*H.tread:-1.9),z=H.z+lateral,y=rayY(tri,x,z);
@@ -113,4 +124,65 @@ test('ghat export uses the renderer land samples, dry stairs and bank with unaff
  const waters=[meshTrianglesAtSea(rN),meshTrianglesAtSea(rS)];
  for(const z of [H.z-2.1,H.z,H.z+2.1]){const x=H.x+H.toe+.9;assert.equal(w.ghatFloorAt(x,z),null);assert.ok(w.sampleAt(x,z).waterDistance<0);assert.ok(ground(x,z)<w.WORLD.waterLevel-.05);assert.equal(rayY(tri,x,z),-Infinity);assert.ok(Math.abs(rayY(waters[z<H.z?0:1],x,z)-w.WORLD.waterLevel)<1e-6,'actual exported water missing beyond the stairs');}
  const kiosk=rN.features.find(f=>f.id==='hero-ghat-tea');assert.equal(kiosk.x,7015.5);assert.equal(kiosk.z,4994);assert.equal(north.o.g.nodes.find(f=>f.name===kiosk.id).extras.authoredKit,'tea-stall');
+});
+
+test('placed school and haat are packed only in their world owner, with native scene transforms and finite access meshes',async()=>{
+ const w=await import('../src/world.mjs'),{DISTRICTS,districtPlacement,districtPathMesh,districtFloorAt,districtToWorld}=await import('../src/districts.mjs'),options={segments:32,textureSize:8};
+ for(const d of DISTRICTS){
+  const f=districtPlacement(d,w.heightAt),tx=Math.floor(f.x/250),tz=Math.floor(f.z/250),r=buildTile(w,tx,tz,options),packed=readGlb(r.bytes);
+  assert.deepEqual(r.features.filter(a=>a.id===f.id),[f]);
+  const model=packed.g.nodes.find(a=>a.name===d.id&&a.extras?.kind==='district');assert.ok(model,'the district tile must contain its original native scene, not just a sidecar record');
+  assert.deepEqual(model.translation,[f.x-r.tile.origin[0],f.y,f.z-r.tile.origin[2]]);assert.deepEqual(model.rotation,[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)]);assert.deepEqual(model.scale,[1,1,1]);
+  const bytes=await readFile(new URL('../'+d.asset,import.meta.url)),source=readGlb(bytes),sha=createHash('sha256').update(bytes).digest('hex');assert.equal(model.extras.sourceSha256,sha);
+  assert.equal(r.tile.authoredModelSources[d.id],sha);
+  const imageBytes=(file,id)=>{const v=file.g.bufferViews[file.g.images[id].bufferView];return file.bin.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);};
+  function materialImages(file,i){const m=file.g.materials[i],p=m.pbrMetallicRoughness;return [p.baseColorTexture,p.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture].map(e=>e?imageBytes(file,file.g.textures[e.index].source):null);}
+  const native=source.g.scenes[source.g.scene].nodes,compare=(i,j)=>{const orig=source.g.nodes[i],copy=packed.g.nodes[j];
+   for(const a of ['name','rotation','translation','matrix','scale','extras'])assert.deepEqual(copy[a],orig[a]);
+   if(orig.mesh!==undefined){const pp=packed.g.meshes[copy.mesh].primitives,sp=source.g.meshes[orig.mesh].primitives;assert.equal(pp.length,sp.length);
+    for(let k=0;k<pp.length;k++){for(const a of Object.keys(sp[k].attributes))assert.deepEqual(acc(packed,pp[k].attributes[a]),acc(source,sp[k].attributes[a]));
+     assert.deepEqual(acc(packed,pp[k].indices),acc(source,sp[k].indices));assert.deepEqual(materialImages(packed,pp[k].material),materialImages(source,sp[k].material));}}
+   const children=orig.children??[];assert.equal((copy.children??[]).length,children.length);for(let q=0;q<children.length;q++)compare(children[q],copy.children[q]);};
+  assert.equal(model.children.length,native.length);for(let i=0;i<native.length;i++)compare(native[i],model.children[i]);
+  const tris=placedModelTriangles(r,d.id),probes=d.id.endsWith('school')?[[0,9.95],[0,2.62],[11.7,9.52],[11.7,5.5],[.2,.7],[0,-3.7],[7.1,-3.7]]:[[0,4.82],[0,1],[1.4,-5.4],[4.5,-5.4],[8.75,-5.4],[12.55,0],[-12.55,0]];
+  for(const [u,v] of probes){const [x,z]=districtToWorld(f,u,v),want=districtFloorAt(d,f,x,z,-Infinity),found=rayY(tris,x,z,false,want+.025);
+   assert.ok(Number.isFinite(want)&&Math.abs(found-want)<.025,`packed support at ${d.id} local ${u},${v}: ${found} versus ${want}`);}
+  const [outsideX,outsideZ]=districtToWorld(f,20,20);assert.equal(rayY(tris,outsideX,outsideZ),-Infinity);
+  const trail=packed.g.nodes.find(a=>a.name===d.id+'-path');assert.ok(trail);assert.deepEqual(trail.translation,[f.x-r.tile.origin[0],0,f.z-r.tile.origin[2]]);assert.equal(trail.rotation,undefined);
+  const geom=districtPathMesh(d,f,w.heightAt,{tileSize:w.WORLD.tileSize,segments:options.segments}),p=packed.g.meshes[trail.mesh].primitives[0];
+  assert.deepEqual(acc(packed,p.attributes.POSITION),geom.positions.map(Math.fround));assert.deepEqual(acc(packed,p.indices),geom.indices);
+  for(let i=0;i<geom.indices.length;i+=3){const [a,b,c]=geom.indices.slice(i,i+3).map(k=>geom.positions.slice(3*k,3*k+3));assert.ok((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0,'approach winding must face up');}
+  const size=w.WORLD.tileSize,owner=tx+','+tz,neighbors=new Map([[owner,terrain(r,options.segments)]]);
+  for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]]){
+   const ao=tx+dx,bo=tz+dz,neighbor=buildTile(w,ao,bo,options);assert.ok(!neighbor.features.some(a=>a.id===f.id));assert.ok(!readGlb(neighbor.bytes).g.nodes.some(a=>a.name===d.id||a.name===d.id+'-path'));
+   neighbors.set(ao+','+bo,terrain(neighbor,options.segments));}
+  const actual=acc(packed,p.attributes.POSITION),touched=new Set();
+  for(let i=0;i<actual.length;i+=3){const x=actual[i]+f.x,y=actual[i+1],z=actual[i+2]+f.z,key=Math.floor(x/size)+','+Math.floor(z/size),land=neighbors.get(key);
+   assert.ok(land,`missing terrain tile at ${key}`);touched.add(key);assert.ok(Math.abs(y-land.heightAt(x,z)-.012)<.00002,`ribbon not clipped to actual packed terrain in ${key}`);}
+  if(d.id.endsWith('haat'))assert.deepEqual(touched,new Set([owner,'27,7']));else assert.deepEqual(touched,new Set([owner]));
+  function portGround(x,z){return neighbors.get(Math.floor(x/size)+','+Math.floor(z/size)).heightAt(x,z);}
+  for(const route of d.paths){const end=route.points.at(-1),from=route.points.at(-2),[x,z]=districtToWorld(f,...end),ground=portGround(x,z),tread=rayY(tris,x,z,false,ground+.22);
+   assert.ok(Number.isFinite(tread)&&tread-ground>=-.025,`access path does not physically meet packed ${d.id} at its level port`);
+   const len=Math.hypot(end[0]-from[0],end[1]-from[1]),du=(end[0]-from[0])/len,dv=(end[1]-from[1])/len;let previous=null,emerged=false;
+   if(d.id.endsWith('haat')||Math.abs(end[0])>10)for(const side of [-.3,0,.3]){
+    const [px,pz]=districtToWorld(f,end[0]-dv*side,end[1]+du*side),land=portGround(px,pz),stone=rayY(tris,px,pz,false,land+.22);
+    assert.ok(stone-land>=.012,`packed dock/ramp at ${d.id} does not overlap the dirt approach across its width`);
+   }
+   for(let i=-7;i<=36;i++){
+    const t=i*.04,[wx,wz]=districtToWorld(f,end[0]+t*du,end[1]+t*dv),g=portGround(wx,wz),modelFloor=rayY(tris,wx,wz,false,g+.69);
+    const surface=Math.max(g+(t<=0?.012:0),modelFloor);if(previous!==null)assert.ok(Math.abs(surface-previous)<=.18,`walkable approach jumps at ${d.id}, ${t}m from port`);
+    if(t>=0&&modelFloor>=g-.01)emerged=true;previous=surface;
+   }
+   assert.ok(emerged,`${d.id} port remains buried past the approach`);
+  }
+
+ }
+});
+
+test('district ownership, pinned model paths and duplicate records fail closed',async()=>{
+ const w=await import('../src/world.mjs'),{DISTRICTS,districtPlacement}=await import('../src/districts.mjs'),f=districtPlacement(DISTRICTS[0],w.heightAt),tx=Math.floor(f.x/250),tz=Math.floor(f.z/250);
+ const override=features=>({...w,tileAt:()=>({features})}),options={segments:4,textureSize:8};
+ assert.throws(()=>buildTile(override([f]),tx+1,tz,options),/district.*owner/i);
+ assert.throws(()=>buildTile(override([f,f]),tx,tz,options),/duplicate district/i);
+ assert.throws(()=>buildTile(override([{...f,asset:'../outside.glb'}]),tx,tz,options),/district.*asset/i);
 });

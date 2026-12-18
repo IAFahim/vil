@@ -4,16 +4,17 @@ An explorable 3D environment inspired by Kadamtala, Pirojpur, Bangladesh. The wo
 
 ## Walk the village
 
-Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000` in a WebGL2 browser. No build step or CDN connection is needed. Click **Enter walk**. Use WASD/arrows to move, drag or capture the pointer to look, and Shift to move faster. **M** opens the travel atlas, **F** switches to the overhead view, **H** returns to the starting area, and **L** changes the lighting. Touch controls appear on touch devices. **G** opens the canal approach, **B** shows the bank from the lane, and **Q** switches from Balanced detail to High with plant detail and local water reflections.
+Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000` in a WebGL2 browser. No build step or CDN connection is needed. Click **Enter walk**. Use WASD/arrows to move, drag or capture the pointer to look, and Shift to move faster. **M** opens the travel atlas, **F** switches to the overhead view, **H** returns to the starting area, and **L** changes the lighting. Touch controls appear on touch devices. **G** opens the canal approach, **B** shows the bank from the lane, and **Q** switches from Balanced detail to High with plant detail and local water reflections. Open **M** and choose **Riverside school** or **Canal market** to visit either walkable district.
 
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.
 - [Bank plants and mango tree](assets/flora/README.md): editable, game-scale near-field vegetation, with a lower-detail shade tree.
 - [Authored GLB buildings and environment props](assets/models): reusable assets in metre units.
-- [Canal haat](assets/canal-market/README.md): a walk-in market with eight stalls and its own editable source. This standalone asset is not yet placed in the playable world.
-- [Riverside school](assets/districts/riverside-school/README.md): a reusable three-classroom campus with an open assembly pavilion. Not yet placed in the playable world.
+- [Canal haat](assets/canal-market/README.md): a walk-in market with eight stalls and its own editable source. Visit it from the atlas and walk across the vendor hall from the street ramp or canal stairs.
+- [Riverside school](assets/districts/riverside-school/README.md): a reusable three-classroom campus with an open assembly pavilion. Visit it from the atlas and enter all three classrooms from the verandah.
 - [Editable Blender source](assets/source/delta-heritage-kit.blend): original meshes and materials.
+- [School and market district guide](docs/secondary-districts.md): walking routes, actual terrain placement and import cells.
 - [Terrain and procedural world model](docs/world-model.md): metric coordinates, waterways, roads, and repeatable placement.
 - [Mapped center atlas](reference.html) (serve it locally) and [data guide](docs/geodata.md): a separately attributed OpenStreetMap extract around Kadamtala, not the source of the full playable terrain.
 - [Unity Editor placement helper](unity/Editor/VilWorldImporter.cs): uses imported glTF assets. The [optional tile window](docs/unity-streaming.md) is tested in portable C# with adapter stubs; it has not been run in the Unity Editor or on a device.
@@ -30,8 +31,9 @@ node tools/export-world.mjs --out ./build/district --rect 27,19,2,2
 ## What has been verified
 
 - Current model renders: [walk](docs/previews/walk.webp), [pond steps](docs/previews/canal-landing.webp), [bank in Balanced](docs/previews/bank-overlook.webp), [bank in High](docs/previews/bank-overlook-high.webp) and [overhead](docs/previews/overview.webp). The [browser checks](docs/browser-checks.md) cover the dry nine-step descent, deep-water stopping boundary and streamed travel.
+- New walkable districts: [school courtyard](docs/previews/riverside-school.webp), [classroom](docs/previews/classroom-door.webp), [market entrance](docs/previews/canal-market.webp), and [vendor aisle](docs/previews/market-interior.webp).
 - Baseline: [starting lane render](docs/previews/walk-baseline.webp) and [overhead render](docs/previews/overview-baseline.webp), captured in Chromium with software WebGL2. These are renders from the build, not concept art.
-- The export generated all 2,240 tiles from the final asset kit. A 500 × 500 m starting district imported cold into Blender 4.3.2.
+- An earlier full-region export generated and verified all 2,240 tiles; it predates the school and canal market. The current exporter includes both districts. A 500 × 500 m starting district imported cold into Blender 4.3.2.
 - Run `node --test tests/*.test.mjs` for deterministic placement, bridge approaches, orthogonal terrain seams, portable GLBs, and mapped-data import checks.
 
-Four updated starting-district tiles reopened in Blender, and an expanded 12-tile test verified the 17 joins around the pond. The previous full-region archive predates this bank fix. Unity runtime and device performance, a same-hardware comparison with BaroviAstra, and close-range lighting and material polish are still open.
+Four updated starting-district tiles reopened in Blender, and an expanded 12-tile test verified the 17 joins around the pond. Unity runtime and device performance, a same-hardware comparison with BaroviAstra, and close-range lighting and material polish are still open.

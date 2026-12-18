@@ -28,3 +28,16 @@ The route moved with W, traveled **6.167 km** via the atlas, evicted **35** chun
 A four-process ABBA run compared the first public foundation (commit `522430a`) with the Balanced bazaar, on the **same 1000×650 SwiftShader setup**. Sixteen intervals per process after streaming and warmup; 32 intervals per variant. Baseline process medians: **300.1 / 266.8 ms**. Balanced medians: **383.3 / 399.9 ms**. Across the two processes per variant, baseline **p50 283.3 ms / p95 533.3 ms**; Balanced **399.9 / 816.6 ms**. Baseline **66 draws / 142,904 triangles**; Balanced **79 / 199,751**. Balanced therefore cost **41% more at the median and 53% more at p95** in this software test. A heavier earlier candidate submitted **403,128** visible triangles at this camera. This pass bought detail; it did not improve frame rate over the original. CPU contention, rasterization on software and the small sample size limit extrapolation. No smooth hardware FPS claim is made.
 
 [Machine-readable browser route](qa/browser-route.json) · [All frame samples and comparable camera records](qa/browser-abba.json).
+
+With WebGL explicitly disabled in Chromium at a 390×844 viewport, the viewer exposed its text explanation as a visible ARIA alert and did not declare the 3D scene ready. This is a failure-path check, not mobile WebGL performance verification.
+
+## Riverside school and canal haat
+
+Two optional Atlas destinations are real separately authored local GLB buildings. Each streams only when approached or chosen in the Atlas. At 760 × 480 in a fresh Chromium 143 SwiftShader context, neither model was fetched at the bazaar. Clicking each named destination fetched one file, hid the Atlas, and set the player down outside. Ordinary canvas mouse-look and W/Shift, not position injection, then reached:
+
+- Riverside school: all four central treads at 150, 300, 450 and 600 mm above the site, through the verandah and into the furnished center classroom.
+- Canal haat: road-side ramp toe, midpoint, 480 mm landing and trading aisle; then through the aisle and down the relocated east canal stairs at 480, 360, 240 and 120 mm to grade. The fixed camera looking down the spine makes the vendor counters visible. Leaving the school hid its model. No browser console or page errors were recorded.
+
+[Raw route and local coordinates](qa/district-browser.json) · [School approach](previews/riverside-school.webp) · [Inside the classroom](previews/classroom-door.webp) · [Market approach](previews/canal-market.webp) · [Trading aisle](previews/market-interior.webp) · [Across the market floor](previews/market-floor.webp). Reproduce with `node tests/viewer-district-smoke.mjs` (same Playwright prerequisites as above). These two route checks are not a claim about every doorway or mobile performance.
+
+The alternate school entrance was checked separately against its final access-strip endpoint: the player followed the dirt entry to the eastern ramp, climbed its sloped surface to the raised school gallery, and stood on the 604 mm top landing. This route used only the same mouse and keyboard controls. [Exact final-ramp route](qa/district-school-ramp.json) · [Landing view](previews/school-ramp-landing.webp). Reproduce it with `VIL_SCHOOL_RAMP_ONLY=1 node tests/viewer-district-smoke.mjs`.

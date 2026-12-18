@@ -1,0 +1,75 @@
+{
+  "scope": "Actual signed-off secondary school ramp approach with W and mouse-look.",
+  "browser": "143.0.7499.0",
+  "viewport": [
+    760,
+    480
+  ],
+  "servedGLBs": {
+    "riverside-school.glb": "0064270bb7691e68e0b0817bcb2ec9faad0702ad0fc404e26427c6245064c1a8"
+  },
+  "route": [
+    {
+      "id": "district-riverside-school",
+      "target": [
+        11.7,
+        15.25
+      ],
+      "actual": [
+        11.53,
+        15.2
+      ],
+      "floorAbovePlacement": 0.103
+    },
+    {
+      "id": "district-riverside-school",
+      "target": [
+        11.64,
+        12.45
+      ],
+      "actual": [
+        11.64,
+        12.48
+      ],
+      "floorAbovePlacement": 0.053
+    },
+    {
+      "id": "district-riverside-school",
+      "target": [
+        11.7,
+        9.15
+      ],
+      "actual": [
+        11.7,
+        9.2
+      ],
+      "floorAbovePlacement": 0.05
+    },
+    {
+      "id": "district-riverside-school",
+      "target": [
+        11.66,
+        5.45
+      ],
+      "actual": [
+        11.66,
+        5.61
+      ],
+      "floorAbovePlacement": 0.298
+    },
+    {
+      "id": "district-riverside-school",
+      "target": [
+        11.66,
+        0.3
+      ],
+      "actual": [
+        11.66,
+        0.34
+      ],
+      "floorAbovePlacement": 0.604
+    }
+  ],
+  "consoleErrors": [],
+  "testedDistrictSourceSHA256": "63748b77f4a8d7e9139fd6a5f913067869ee282dc07fd03da19d0b6de04e40d4"
+}

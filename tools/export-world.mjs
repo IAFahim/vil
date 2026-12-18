@@ -4,6 +4,7 @@ import { resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const vec = (x,y,z) => [x,y,z];
@@ -60,14 +61,26 @@ function prototype(kind){const d=blank();const wood=[117,80,51],tin=[120,137,137
  else return null;return d;}
 const heroKit={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
 const kitCache=new Map();
+export function authoredAssetPath(key){
+ if(['homestead','tea-stall','pond-ghat'].includes(key))return 'assets/models/'+key+'.glb';
+ return districtById(key)?.asset??null;
+}
 function getKit(key){
  if(kitCache.has(key))return kitCache.get(key);
- const b=readFileSync(new URL('../assets/models/'+key+'.glb',import.meta.url));if(b.toString('ascii',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('Invalid hero GLB: '+key);
+ const source=authoredAssetPath(key);if(!source)throw Error('Unknown authored asset '+key);
+ const b=readFileSync(new URL('../'+source,import.meta.url));if(b.toString('ascii',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('Invalid authored GLB: '+key);
  const n=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+n)),bin=b.subarray(28+n),roots=g.scenes[g.scene??0].nodes;
- // The checked-in kit is static and flattened at export. Reject incompatible replacements rather than slip misplaced art into the world.
- if(g.buffers.length!==1||g.buffers[0].uri||g.extensionsRequired?.length||g.animations?.length||g.skins?.length||g.nodes.some(o=>o.translation||o.rotation||o.scale||o.matrix||o.children||o.mesh===undefined))throw Error('Unsupported hero structure in '+key);
- const dims={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]};for(const node of roots)for(const p of g.meshes[g.nodes[node].mesh].primitives){const acc=g.accessors[p.attributes.POSITION];for(let a=0;a<3;a++){dims.lo[a]=Math.min(dims.lo[a],acc.min[a]);dims.hi[a]=Math.max(dims.hi[a],acc.max[a]);}}
- const result={g,bin,roots,sha256:sha(b),size:dims.hi.map((v,a)=>v-dims.lo[a])};kitCache.set(key,result);return result;
+ const flat=!districtById(key);
+ if(g.buffers.length!==1||g.buffers[0].uri||g.buffers[0].byteLength>bin.length||g.extensionsRequired?.length||g.extensionsUsed?.length||g.animations?.length||g.skins?.length||g.cameras?.length||g.images?.some(i=>i.uri||i.bufferView===undefined)||g.nodes.some(o=>o.skin!==undefined||o.camera!==undefined||o.weights))throw Error('Unsupported static asset structure in '+key);
+ const seen=new Set();function validateNode(id){const o=g.nodes[id];if(!o||seen.has(id))throw Error('Invalid authored node hierarchy in '+key);seen.add(id);
+  if(o.mesh!==undefined&&!g.meshes[o.mesh])throw Error('Invalid authored mesh node in '+key);for(const j of o.children??[])validateNode(j);}
+ for(const i of roots)validateNode(i);
+ let size=null;
+ if(flat){
+  if(g.nodes.some(o=>o.translation||o.rotation||o.scale||o.matrix||o.children||o.mesh===undefined))throw Error('Unsupported hero dimensions in '+key);
+  const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);for(const id of roots)for(const p of g.meshes[g.nodes[id].mesh].primitives){const a=g.accessors[p.attributes.POSITION];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],a.min[i]);hi[i]=Math.max(hi[i],a.max[i]);}}size=hi.map((v,i)=>v-lo[i]);
+ }
+ const result={g,bin,roots,flat,sha256:sha(b),size};kitCache.set(key,result);return result;
 }
 function appendKit(glb,k){
  const {g,bin}=k, dst=glb.g;
@@ -77,8 +90,34 @@ function appendKit(glb,k){
  const samplers=g.samplers.map(o=>dst.samplers.push({...o})-1);
  const textures=g.textures.map(o=>dst.textures.push({...o,source:images[o.source],...(o.sampler!==undefined?{sampler:samplers[o.sampler]}:{})})-1);
  const materials=g.materials.map(o=>{const m=structuredClone(o),p=m.pbrMetallicRoughness??{};for(const q of [p.baseColorTexture,p.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture])if(q)q.index=textures[q.index];return dst.materials.push(m)-1;});
- const meshes=g.meshes.map(m=>glb.mesh(m.name,m.primitives.map(p=>({...p,attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,a])=>[k,acc[a]])),indices:acc[p.indices],material:materials[p.material]}))));
- return k.roots.map(id=>({name:g.nodes[id].name,mesh:meshes[g.nodes[id].mesh]}));
+ const meshes=g.meshes.map(m=>glb.mesh(m.name,m.primitives.map(p=>{
+  if(p.targets)throw Error('Morph targets are not supported in the static village kit');
+  return {...p,attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,a])=>[k,acc[a]])),...(p.indices!==undefined?{indices:acc[p.indices]}:{}),...(p.material!==undefined?{material:materials[p.material]}:{})};
+ })));
+ function binding(id){const o=g.nodes[id],node={name:o.name,...(o.mesh!==undefined?{mesh:meshes[o.mesh]}:{})};
+  if(!k.flat)for(const key of ['matrix','translation','rotation','scale','extras'])if(o[key]!==undefined)node[key]=o[key];
+  return {node,children:(o.children??[]).map(binding)};
+ }
+ return k.roots.map(binding);
+}
+function addKitNodes(glb,nodes,parent){for(const r of nodes){const id=glb.node({...r.node},parent);addKitNodes(glb,r.children,id);}}
+function pathGeometry(def,f,api,options){
+ const {positions:pos,indices:idx}=districtPathMesh(def,f,api.heightAt,options),nor=Array(pos.length).fill(0);
+ for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+  const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+  if(!(y>0))throw Error('Invalid district approach triangle in '+def.id);
+  for(const v of [a,b,c]){nor[v]+=x;nor[v+1]+=y;nor[v+2]+=z;}}
+ for(let i=0;i<nor.length;i+=3){const d=Math.hypot(nor[i],nor[i+1],nor[i+2]);if(!(d>0))throw Error('Unused district approach vertex in '+def.id);nor[i]/=d;nor[i+1]/=d;nor[i+2]/=d;}
+ return {pos,nor,idx};
+}
+function checkedDistricts(api,features,tx,tz,L){const definitions=new Map();
+ for(const f of features){if(f.kind!=='district')continue;
+  if(definitions.has(f.id))throw Error('Duplicate district '+f.id);
+  const def=districtById(f.id);if(!def||f.asset!==def.asset)throw Error('Invalid district asset '+f.id);
+  if(Math.floor(def.x/L)!==tx||Math.floor(def.z/L)!==tz||Math.floor(f.x/L)!==tx||Math.floor(f.z/L)!==tz)throw Error('District owner mismatch '+f.id);
+  const shared=districtPlacement(def,api.heightAt);for(const axis of ['x','y','z','scale','rotation'])if(!Number.isFinite(shared[axis])||f[axis]!==shared[axis])throw Error('District transform mismatch '+f.id+' ('+axis+')');
+  definitions.set(f.id,def);
+ }return definitions;
 }
 function protoSize(data){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  for(let i=0;i<data.pos.length;i++){const v=data.pos[i],j=i%3;lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v);}return hi.map((v,i)=>v-lo[i]);}
@@ -103,6 +142,7 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  const N=segments,T=textureSize,{width,depth,L,ox,oz}=optionsFor(api,tx,tz,N,T);
  const glb=new Glb(),land=blank(),water=blank(),tile=api.tileAt(tx,tz),features=tile.features;
  if(!Array.isArray(features))throw Error('tileAt must return a feature array');
+ const districts=checkedDistricts(api,features,tx,tz,L);
  const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const c=colorAt(api.sampleAt(X,Z),X,Z);const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
@@ -126,8 +166,17 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  for(let z=0;z<zs.length-1;z++)for(let x=0;x<xs.length-1;x++){const a=z*xs.length+x,b=a+1,c=a+xs.length,e=c+1;for(const ids of[[a,c,b],[b,c,e]]){land.idx.push(...ids);waterTri(water,ids.map(i=>vert[i]),ids.map(i=>dist[i]),waterY);}}
  glb.node({name:'Terrain',mesh:glb.mesh('Terrain',[glb.prim(land,mLand)])},base);
  if(water.idx.length)glb.node({name:'Water',mesh:glb.mesh('Water',[glb.prim(water,mWater)])},base);
- const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0;
+ const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0,dirt;
  for(const f of features){
+ if(f.kind==='district'){
+  const def=districts.get(f.id),k=getKit(f.id);if(!kitBindings.has(f.id))kitBindings.set(f.id,appendKit(glb,k));
+  const parent=glb.node({name:f.id,translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],scale:[f.scale,f.scale,f.scale],extras:{kind:f.kind,authoredKit:f.id,sourceSha256:k.sha256}},objects);
+  addKitNodes(glb,kitBindings.get(f.id),parent);
+  const trail=pathGeometry(def,f,api,{tileSize:L,segments:N});
+  if(dirt===undefined)dirt=glb.mat('Dirt access paths',[158,136,95]);
+  glb.node({name:f.id+'-path',mesh:glb.mesh(def.name+' | dirt access',[glb.prim(trail,dirt)]),translation:[f.x-ox,0,f.z-oz],extras:{districtPath:f.id}},objects);
+  modeled++;heroCount++;continue;
+ }
  if(!known.has(f.kind))continue;
  const rot=f.rotation??0;const scale=Number.isFinite(f.scale)?[f.scale,f.scale,f.scale]:Array.isArray(f.scale)&&f.scale.length===3?f.scale.map(Number):[1,1,1];
  let y=Number.isFinite(f.y)?f.y:api.heightAt(f.x,f.z);
@@ -136,7 +185,7 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const k=getKit(hero);if(!kitBindings.has(hero))kitBindings.set(hero,appendKit(glb,k));
   const sx=f.kind==='ghat'?(f.scale??1):(f.width??k.size[0])/k.size[0],sz=f.kind==='ghat'?(f.scale??1):(f.depth??k.size[2])/k.size[2];
   const parent=glb.node({name:named(f.id??f.kind+'_'+modeled),translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale:[sx,clamp(Math.sqrt(sx*sz),.8,1.35),sz],extras:{kind:f.kind,authoredKit:hero,sourceSha256:k.sha256}},objects);
-  for(const part of kitBindings.get(hero))glb.node({...part},parent);modeled++;heroCount++;continue;
+  addKitNodes(glb,kitBindings.get(hero),parent);modeled++;heroCount++;continue;
  }
  let def=prototypes.get(f.kind);if(def===undefined){const data=prototype(f.kind);def={mesh:glb.mesh(f.kind,[glb.prim(data,mKit)]),size:protoSize(data)};prototypes.set(f.kind,def);}
  if(f.kind!=='bridge'){for(const [a,d] of [[0,f.width],[1,f.height],[2,f.depth]])if(Number.isFinite(d))scale[a]=d/def.size[a];}
@@ -164,7 +213,7 @@ export async function exportWorld(api,options){
  const placementBytes=Buffer.from(json({schema:'vil.placements.1',coordinateSystem:'world-meters-X-east-Y-up-Z-south',tile:[x,z],features:r.features}));await writeFile(resolve(out,instances+'.tmp'),placementBytes);await rename(resolve(out,instances+'.tmp'),resolve(out,instances));
  records.push({...r.tile,model,placements:instances,placementsSha256:sha(placementBytes)});total+=r.bytes.length;
  if(options.progress&&(records.length===cells.length||records.length%50===0))options.progress(records.length,cells.length);}
- const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Shared lightweight geometry elsewhere; placement IDs support replacing it.',artifactBytes:total,tiles:records};
+ const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Where selected, native school and market include their access paths. Shared lightweight geometry elsewhere; placement IDs support replacing it.',artifactBytes:total,tiles:records};
  await writeFile(final+'.tmp',json(manifest));await rename(final+'.tmp',final);return manifest;
 }
 function parse(args){const o={tiles:[]};const num=(t)=>{if(t===undefined||!/^\d+$/.test(t))throw Error('Expected a non-negative whole number');return Number(t);};

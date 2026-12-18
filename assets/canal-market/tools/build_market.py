@@ -85,15 +85,15 @@ def sign(p,x,y,z,w,h,rect,front=-1):
     if front>0:Q=[Q[i] for i in (1,0,3,2)]
     p.face(Q,'sign',[(ux,low),(vx,low),(vx,hi),(ux,hi)])
 R=random.Random(83490)
-# Flood-height plinth: two short stairs to the front landing, a separate long back ramp.
+# Flood-height plinth: canal stairs connect the centre and both end aisles; a long rear ramp serves the street.
 p=Part('01 | Masonry plinth, covered floor and public landings')
 box(p,0,0,.219,24.56,9.22,.438,'brick');box(p,0,0,.453,24.65,9.30,.054,'concrete')
 for i in range(3):
     top=.12*(3-i);box(p,0,-4.80-.37*i,top/2,3.10,.385,top,'stone')
 # Front landing above the downward canal access; floor itself can be approached from either short end.
-for x in (-8.9,8.9):
+for x in (-11.83,11.83):
     for j in range(3):
-        t=.12*(3-j);box(p,x,-4.81-.35*j,t/2,1.85,.36,t,'stone')
+        t=.12*(3-j);box(p,x,-4.81-.35*j,t/2,1.12,.36,t,'stone')
 for end in (-1,1):
     for j in range(3):
         t=.12*(3-j);box(p,end*(12.493+.36*j),0,t/2,.366,2.45,t,'stone')
@@ -229,8 +229,10 @@ for s in (-1,1):
 for x in (-1.55,1.55):beam(p,(x,-4.86,3.35),(x,-4.86,3.23),.042,.045,'wood')
 box(p,0,-4.86,2.98,3.64,.098,.56,'wood')
 # Open trading platform: low, three-rail edges where there is no public step.
-for x0,x1 in [(-11.72,-10.06),(-7.77,-3.1),(3.10,7.77),(10.06,11.72)]:
- for x in [x0,(x0+x1)*.5,x1]:
+for x0,x1 in [(-11.19,-1.55),(1.55,11.19)]:
+ n=max(1,math.ceil((x1-x0)/1.52))
+ for i in range(n+1):
+    x=x0+(x1-x0)*i/n
     tube(p,[(x,-4.54,.48),(x,-4.54,1.31)],[.047,.040],'bamboo',7)
  for z in (.81,1.21):beam(p,(x0,-4.54,z),(x1,-4.54,z),.058,.064,'bamboo')
 p.finish()

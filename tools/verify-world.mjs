@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { authoredAssetPath } from './export-world.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const assetDigest=new Map();
 export function checkTerrainSeam(a,b,axis,label='terrain seam'){
@@ -29,7 +30,7 @@ export function checkTerrainSeam(a,b,axis,label='terrain seam'){
 export async function verifyWorld(directory,{checkSource=true}={}){
  const dir=resolve(directory),m=JSON.parse(await readFile(resolve(dir,'world.json')));
  assert.equal(m.schema,'vil.world.1');assert.equal(m.tiles.length,m.tileCount);assert.equal(m.tileCount*m.tileSizeM**2,m.coveredAreaKm2*1e6);assert.deepEqual(m.grid.map(x=>x*m.tileSizeM),[m.boundsMeters.x[1],m.boundsMeters.z[1]]);
- const borders=new Map(),ids=new Set();let glbBytes=0,ground=0,water=0,near=0,far=0,joins=0,refined=0,stitchedSamples=0;
+ const borders=new Map(),ids=new Set();let glbBytes=0,ground=0,water=0,near=0,far=0,joins=0,refined=0,stitchedSamples=0,districtModels=0,districtPaths=0;
  for(const t of m.tiles){const tag=`${t.tx}-${t.tz}`,stem=`tiles/${tag}`;
   assert.equal(t.model,stem+'.glb');assert.equal(t.placements,stem+'.placements.json');assert.deepEqual(t.origin,[t.tx*m.tileSizeM,0,t.tz*m.tileSizeM]);assert.ok(!borders.has(tag)&&t.tx>=0&&t.tz>=0&&t.tx<m.grid[0]&&t.tz<m.grid[1]);
   const [b,p]=await Promise.all([readFile(resolve(dir,t.model)),readFile(resolve(dir,t.placements))]);assert.equal(digest(b),t.sha256,tag+' model hash');assert.equal(digest(p),t.placementsSha256,tag+' placement hash');assert.equal(b.length,t.bytes);glbBytes+=b.length;
@@ -39,8 +40,17 @@ export async function verifyWorld(directory,{checkSource=true}={}){
   assert.ok(Number.isInteger(nx)&&Number.isInteger(nz)&&nx>=N+1&&nz>=N+1);const ntri=2*(nx-1)*(nz-1);
   assert.equal(g.accessors[ter.attributes.POSITION].count,nx*nz);assert.equal(g.accessors[ter.attributes.NORMAL].count,nx*nz);assert.equal(g.accessors[ter.indices].count,3*ntri);assert.equal(ntri,t.groundTriangles);assert.equal(nx*nz,t.groundVertices);if(t.groundGrid)refined++;
   const positioned=g.nodes.find(o=>o.name===`Tile_${t.tx}_${t.tz}`);assert.deepEqual(positioned.translation,t.origin);
-  const featured=g.nodes.filter(o=>o.extras?.kind),auth=featured.filter(o=>o.extras?.authoredKit);assert.equal(featured.length,t.featureCount);assert.equal(auth.length,t.authoredModelInstances);assert.equal(featured.length-auth.length,t.proceduralModelInstances);
-  for(const o of auth){const k=o.extras.authoredKit,h=o.extras.sourceSha256;assert.ok(['homestead','tea-stall','pond-ghat'].includes(k));assert.equal(t.authoredModelSources[k],h);if(checkSource){if(!assetDigest.has(k))assetDigest.set(k,digest(await readFile(new URL('../assets/models/'+k+'.glb',import.meta.url))));assert.equal(h,assetDigest.get(k),'embedded source hash '+k);}}
+  const featureParent=positioned.children.map(i=>g.nodes[i]).find(o=>o.name==='Village assets');assert.ok(featureParent);
+  const direct=(featureParent.children??[]).map(i=>g.nodes[i]),featured=direct.filter(o=>o.extras?.kind),auth=featured.filter(o=>o.extras?.authoredKit);
+  assert.equal(featured.length,t.featureCount);assert.equal(auth.length,t.authoredModelInstances);assert.equal(featured.length-auth.length,t.proceduralModelInstances);
+  for(const o of auth){const k=o.extras.authoredKit,h=o.extras.sourceSha256,source=authoredAssetPath(k);assert.ok(source);assert.equal(t.authoredModelSources[k],h);
+   if(checkSource){if(!assetDigest.has(k))assetDigest.set(k,digest(await readFile(new URL('../'+source,import.meta.url))));assert.equal(h,assetDigest.get(k),'embedded source hash '+k);}
+   if(o.extras.kind==='district'){
+    districtModels++;const f=ps.features.find(f=>f.id===k);assert.equal(o.name,k);assert.equal(f?.asset,source);assert.equal(f.kind,'district');
+    assert.equal(Math.floor(f.x/t.size),t.tx);assert.equal(Math.floor(f.z/t.size),t.tz);assert.deepEqual(o.translation,[f.x-t.origin[0],f.y,f.z-t.origin[2]]);assert.deepEqual(o.rotation,[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)]);assert.deepEqual(o.scale,[f.scale,f.scale,f.scale]);
+    const paths=direct.filter(p=>p.extras?.districtPath===k);assert.equal(paths.length,1);const path=paths[0];assert.deepEqual(path.translation,[f.x-t.origin[0],0,f.z-t.origin[2]]);assert.equal(path.rotation,undefined);assert.ok(path.mesh!==undefined&&g.meshes[path.mesh].primitives.length);districtPaths++;
+   }
+  }
   const get=(id,i,c)=>{const a=g.accessors[id],v=g.bufferViews[a.bufferView];assert.equal(a.componentType,5126);return bin.readFloatLE((v.byteOffset??0)+(a.byteOffset??0)+(v.byteStride??12)*i+c*4);};
   const edge=(n,at)=>{const data=Buffer.alloc(n*24);for(let k=0;k<n;k++){const j=at(k);for(let c=0;c<3;c++){data.writeFloatLE(get(ter.attributes.POSITION,j,c)+t.origin[c],k*24+c*4);data.writeFloatLE(get(ter.attributes.NORMAL,j,c),k*24+(3+c)*4);}}return data;};
   borders.set(tag,{left:edge(nz,k=>k*nx),right:edge(nz,k=>k*nx+nx-1),top:edge(nx,k=>k),bottom:edge(nx,k=>(nz-1)*nx+k)});
@@ -48,6 +58,6 @@ export async function verifyWorld(directory,{checkSource=true}={}){
  }
  for(const {tx,tz} of m.tiles){const b=borders.get(`${tx}-${tz}`),e=borders.get(`${tx+1}-${tz}`),s=borders.get(`${tx}-${tz+1}`);if(e){stitchedSamples+=checkTerrainSeam(b.right,e.left,2,`seam ${tx},${tz} east`);joins++;}if(s){stitchedSamples+=checkTerrainSeam(b.bottom,s.top,0,`seam ${tx},${tz} south`);joins++;}}
  const complete=borders.size===m.grid[0]*m.grid[1];assert.equal(complete,m.coverageComplete);assert.equal(glbBytes,m.artifactBytes);
- return {tiles:m.tileCount,complete,km2:m.coveredAreaKm2,glbBytes,groundTriangles:ground,waterTriangles:water,uniquePlacements:ids.size,authoredModelInstances:near,distanceModelInstances:far,matchingSharedBorders:joins,refinedTiles:refined,stitchedRefinementSamples:stitchedSamples};
+ return {tiles:m.tileCount,complete,km2:m.coveredAreaKm2,glbBytes,groundTriangles:ground,waterTriangles:water,uniquePlacements:ids.size,authoredModelInstances:near,distanceModelInstances:far,matchingSharedBorders:joins,refinedTiles:refined,stitchedRefinementSamples:stitchedSamples,districtModels,districtPaths};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){try{if(!process.argv[2])throw Error('node tools/verify-world.mjs DIRECTORY');console.log(JSON.stringify(await verifyWorld(process.argv[2]),null,2));}catch(e){console.error(e.message);process.exitCode=1;}}
