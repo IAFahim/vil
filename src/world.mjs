@@ -10,6 +10,31 @@ export const WORLD=Object.freeze({
  heroRoute:Object.freeze([{x:6990,z:4975},{x:7000,z:5000},{x:7015,z:5000},{x:7024,z:5000}]),
 });
 const N=WORLD.tilesX,M=WORLD.tilesZ,TAU=2*Math.PI;
+const ghatSteps=9,ghatRiser=.165,ghatTread=.405,ghatBreak=-.868;
+export const GHAT=Object.freeze({x:canalX(5000)-15.35,z:5000,y:WATER_Y+.055+ghatSteps*ghatRiser,rotation:Math.PI*.5,
+ rear:-2.96,stairStart:ghatBreak,toe:ghatBreak+ghatSteps*ghatTread,steps:ghatSteps,tread:ghatTread,riser:ghatRiser,walkHalfWidth:1.2});
+function fitLandingBank(x,z,ground){
+ const u=x-GHAT.x,v=Math.abs(z-GHAT.z);
+ if(u<=-5.75||u>=-.48||v>=2.75)return ground;
+ const weight=smooth(-5.75,-3.02,u)*(1-smooth(-1.24,-.92,u))*(1-smooth(1.72,2.75,v));
+ const underSlab=smooth(-2.25,-1.51,u)*(1-smooth(-.64,-.48,u))*(1-smooth(2.035,2.75,v));
+ const abutment=ground+Math.max(0,GHAT.y-.31-ground)*underSlab;
+ const grade=GHAT.y-.018-.23*smooth(-2.94,-1.42,u);
+ return mix(abutment,grade,weight);
+}
+function landingSurface(x,z){
+ const u=x-GHAT.x,v=Math.abs(z-GHAT.z);
+ if(u<GHAT.rear-1e-8||u>GHAT.toe-1e-5||v>2.34)return null;
+ const step=clamp(1+Math.floor((u-GHAT.stairStart)/GHAT.tread),0,GHAT.steps);
+ const half=step?(3.55-(step-1)*.067)*.5-.006:2.025;
+ const radius=.28;
+ const cheek=step>0&&v>=half-radius&&v<=half+.268+radius;
+ const railing=u>=-1.59&&u<=2.68&&v>=1.7-.061-radius&&v<=1.7+.061+radius;
+ const floor=v<=half?GHAT.y-step*GHAT.riser:null,blocked=cheek||railing;
+ return {floor,blocked,walkable:floor!==null&&!blocked};
+}
+export function ghatFloorAt(x,z){return landingSurface(x,z)?.floor??null;}
+
 const area=(x,z)=>x>=0&&x<WIDTH&&z>=0&&z<DEPTH;
 function relief(x,z){
  return 1.85+1.28*noise(x/870,z/870,4)+.59*noise(x/174,z/174,5)+.12*Math.sin(x/76+Math.sin(z/125));
@@ -29,7 +54,7 @@ function bed(x,z,wet,road){
   const approach=bridgeApproachAt(x,z);
   if(approach)g=mix(g,approach.deck,approach.weight*smooth(0,.8,w));
  }
- return g;
+ return fitLandingBank(x,z,g);
 }
 function fieldInfo(x,z){
  const u=(x+.19*z+26*Math.sin(z/385)+17*Math.sin((x+z)/550))/77;
@@ -43,21 +68,48 @@ export function heightAt(x,z){
  return bed(xx,zz,wetAt(xx,zz),nearestRoad(xx,zz));
 }
 export function surfaceHeightAt(x,z){
- const xx=clamp(x,0,WIDTH),zz=clamp(z,0,DEPTH),b=bridgeAt(xx,zz);
- if(b)return b.deckHeight;
+ const xx=clamp(x,0,WIDTH),zz=clamp(z,0,DEPTH),bridge=bridgeAt(xx,zz),steps=ghatFloorAt(xx,zz);
+ if(steps!==null)return steps;
+ if(bridge)return bridge.deckHeight;
  const w=wetAt(xx,zz);return w.d<0?WATER_Y:bed(xx,zz,w,nearestRoad(xx,zz));
 }
 export const groundHeightAt=heightAt;
+export function terrainGridAt(tx,tz,segments){
+ if(!Number.isInteger(segments)||segments<1||!Number.isInteger(tx)||!Number.isInteger(tz)||tx<0||tx>=N||tz<0||tz>=M)
+  throw new RangeError('terrain grid outside the world or invalid subdivision count');
+ const x0=tx*TILE,z0=tz*TILE,d=TILE/segments;
+ const regular=start=>Array.from({length:segments+1},(_,i)=>start+i*TILE/segments);
+ const xs=regular(x0),zs=regular(z0),gx=Math.floor(GHAT.x/TILE),gz=Math.floor(GHAT.z/TILE);
+ if(tx!==gx||(tz!==gz-1&&tz!==gz))return {xs,zs,refined:false,heightAt,coarseEdgeAt:()=>null};
+ function add(array,a,b,start,edge){
+  for(let i=Math.ceil(4*a);i<=Math.floor(4*b);i++)if(i/4>start&&i/4<edge)array.push(i/4);
+  array.sort((p,q)=>p-q);
+  return array.filter((p,i)=>i===0||Math.abs(p-array[i-1])>1e-7);
+ }
+ function coarseEdgeAt(x,z){
+  const vertical=x===x0||x===x0+TILE,outerZ=tz===gz?z0+TILE:z0;
+  if(!vertical&&z!==outerZ)return null;
+  const p=vertical?z:x,start=vertical?z0:x0,slot=(p-start)/d;
+  if(Math.abs(slot-Math.round(slot))<1e-7)return null;
+  const i=Math.floor(slot),a=start+i*TILE/segments,b=start+(i+1)*TILE/segments,t=slot-i;
+  return vertical?{x0:x,z0:a,x1:x,z1:b,t}:{x0:a,z0:z,x1:b,z1:z,t};
+ }
+ return {xs:add(xs,GHAT.x-6.25,GHAT.x+3.5,x0,x0+TILE),zs:add(zs,GHAT.z-3.25,GHAT.z+3.25,z0,z0+TILE),
+  refined:true,coarseEdgeAt,heightAt(x,z){
+   const edge=coarseEdgeAt(x,z);
+   return edge?mix(heightAt(edge.x0,edge.z0),heightAt(edge.x1,edge.z1),edge.t):heightAt(x,z);
+  }};
+}
 export function sampleAt(x,z){
  const xx=clamp(x,0,WIDTH),zz=clamp(z,0,DEPTH);
- const wet=wetAt(xx,zz),road=nearestRoad(xx,zz),h=bed(xx,zz,wet,road),b=bridgeAt(xx,zz);
+ const wet=wetAt(xx,zz),road=nearestRoad(xx,zz),h=bed(xx,zz,wet,road),b=bridgeAt(xx,zz),steps=landingSurface(xx,zz);
  const field=fieldInfo(xx,zz),village=1-smooth(6,46,road.d);
  const kind=wet.d<=0?'water':road.d<=0?'road':
      wet.d>8&&road.d>4.6&&noise(xx/300,zz/300,66)>.19+.4*village&&field.fieldEdge>.7?'field':'land';
  return {kind,height:h,heightM:h,y:h,waterLevel:WATER_Y,waterDepth:Math.max(0,WATER_Y-h),
    waterDistance:Math.min(85,wet.d),waterType:wet.d<85?wet.type:null,waterId:wet.d<85?wet.id:null,
    roadDistance:Math.min(54,road.d),roadType:road.d<54?road.s?.type??null:null,roadId:road.d<54?road.s?.line??null:null,
-   bridge:!!b,bridgeId:b?.id??null,surfaceHeight:b?.deckHeight??(wet.d<=0?WATER_Y:h),...field};
+   bridge:!!b,bridgeId:b?.id??null,ghat:steps?.walkable??false,ghatBlocked:steps?.blocked??false,surfaceHeight:steps?.floor??b?.deckHeight??(wet.d<=0?WATER_Y:h),...field};
 }
 const dimensions={house:[8,6.4,4.5],shop:[7.3,6.2,4.3],workshop:[12,8.5,5.6],teaStall:[6,4.7,3.6],palm:[4.4,4.4,11],tree:[6.5,6.5,8],boat:[1.9,6.9,1.5],ghat:[5.6,9.6,1.15]};
 function feature(kind,id,x,z,rotation=0,scale=1,custom={}){
@@ -69,7 +121,7 @@ function room(kind,id,z,side,d,scale,style){
  const dx=(bazaarX(z+1)-bazaarX(z-1))*.5,r=Math.hypot(dx,1),x=bazaarX(z)+side*d/r,zz=z-side*d*dx/r;
  return feature(kind,id,x,zz,side<0?direction(z):direction(z)-Math.PI,scale,{style,hero:true,variant:Math.floor(hash(z,side,7)*7)});
 }
-const ghat=feature('ghat','hero-water-steps',canalX(5000)-15.35,5000,Math.PI*.5,1,{hero:true,style:'brick landing',waterLevel:WATER_Y});
+const ghat=feature('ghat','hero-water-steps',GHAT.x,GHAT.z,GHAT.rotation,1,{y:GHAT.y,hero:true,style:'brick landing',waterLevel:WATER_Y});
 const HERO=[
  room('workshop','hero-jute-workshop',4969,-1,13.6,1.17,'jute repair shed'),
  room('teaStall','hero-tea',4994,-1,9.2,1.05,'tea and glass counter'),
@@ -78,6 +130,7 @@ const HERO=[
  room('house','hero-house-limes',4952,1,14,.91,'banana and lime'),
  room('shop','hero-net-repair',4983,1,12.3,.91,'net repair'),
  room('house','hero-paddy-house',5048,1,12.4,.95,'paddy household'),
+ feature('teaStall','hero-ghat-tea',7015.5,4994,0,.85,{hero:true,style:'boatmen’s tea kiosk',variant:5}),
  ghat,
  feature('boat','hero-cargo-dingi',canalX(4994)-4,4994,.41,.95,{y:WATER_Y,hero:true,style:'moored cargo dingi'}),
  feature('boat','hero-ferry',canalX(5019)+3,5019,.39,1.2,{y:WATER_Y,hero:true,style:'river crossing'}),

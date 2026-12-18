@@ -1,6 +1,10 @@
 import * as T from 'three';
-import {WORLD,heightAt,surfaceHeightAt,sampleAt,tileAt,ROADS,RIVERS,PONDS} from './world.mjs';
+import {WORLD,GHAT,heightAt,surfaceHeightAt,sampleAt,tileAt,terrainGridAt,ROADS,RIVERS,PONDS} from './world.mjs';
 import {makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
+import {verges,floraKits,floraStatus} from './verges.mjs';
+import {bindGround,groundDetail} from './ground-detail.mjs';
+import {bankReflection} from './bank-water.mjs';
+import {regionalHorizon} from './horizon.mjs';
 
 const $=s=>document.getElementById(s), lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 let view;
@@ -10,9 +14,10 @@ if(view) start().catch(e=>{console.error(e);$('status').textContent='';$('fault'
 
 async function start(){
  const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');
+ let fine=new URLSearchParams(location.search).get('detail')==='high';
  view.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));view.outputColorSpace=T.SRGBColorSpace;
  view.toneMapping=T.ACESFilmicToneMapping;view.toneMappingExposure=1.04;
- view.shadowMap.enabled=true;view.shadowMap.type=T.PCFSoftShadowMap;
+ view.shadowMap.enabled=true;view.shadowMap.type=T.PCFSoftShadowMap;view.shadowMap.autoUpdate=false;view.shadowMap.needsUpdate=true;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.07,4600),sun=new T.DirectionalLight(),ambient=new T.HemisphereLight();
  camera.rotation.order='YXZ';scene.add(sun,sun.target,ambient);sun.castShadow=true;
  sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-58,right:58,top:58,bottom:-58,near:4,far:190});
@@ -32,35 +37,19 @@ async function start(){
  }`});
  const sky=new T.Mesh(new T.SphereGeometry(3500,28,16),skyShader);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
  const times=[{name:'Late morning',axis:[-.46,.73,-.57],c:'#ffefd1',h:'#cad6c4',t:'#6397ad',cloud:'#f2eee5',int:2.25,sky:'#c9dfec',ground:'#a59a77',amb:1.80},
- {name:'Golden hour',axis:[-.69,.35,.63],c:'#ffc17d',h:'#e3c399',t:'#75909c',cloud:'#edd6b7',int:2.1,sky:'#d5dbdf',ground:'#8b806a',amb:1.45},
+ {name:'Golden hour',axis:[.32,.49,-.80],c:'#ffc17d',h:'#e2d8b8',t:'#7fa0b4',cloud:'#edd6b7',int:2.32,sky:'#ced9dc',ground:'#8b806a',amb:1.45},
  {name:'Overcast',axis:[.3,.73,-.45],c:'#e7eef3',h:'#bac8c8',t:'#96a8b0',cloud:'#f4f1df',int:1.1,sky:'#d8e1df',ground:'#9b9680',amb:2.05}];
- let lightIndex=0;scene.fog=new T.FogExp2(0xb8cabe,.0031);
+ let lightIndex=1;scene.fog=new T.FogExp2(0xb8cabe,.0031);
  function lighting(){const t=times[lightIndex],un=skyShader.uniforms;sun.color.set(t.c);sun.intensity=t.int;ambient.color.set(t.sky);ambient.groundColor.set(t.ground);ambient.intensity=t.amb;
   un.top.value.set(t.t);un.horizon.value.set(t.h);un.cloudColor.value.set(t.cloud);un.sunColor.value.set(t.c);un.sunDir.value.fromArray(t.axis).normalize();scene.fog.color.set(t.h);}
  lighting();
+ let lastShadowX=Infinity,lastShadowZ=Infinity,lastShadowTiles=-1,lastShadowLight=-1;
+ const horizonMesh=regionalHorizon();scene.add(horizonMesh);
  const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
- terrainMat.onBeforeCompile=s=>{
-  s.vertexShader='attribute float field; varying float vCrop; varying vec2 vGround;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xz;vCrop=field;');
-  s.fragmentShader='varying float vCrop; varying vec2 vGround;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  float aa=fwidth(vGround.x)+fwidth(vGround.y);float row=sin(vGround.x*4.3+vGround.y*1.08+sin(vGround.y*.049));
-  float grain=fract(sin(dot(floor(vGround*13.),vec2(13.739,74.193)))*15731.771);
-  diffuseColor.rgb*=1.+(grain-.5)*.19*(1.-smoothstep(.035,.47,aa))+.12*row*vCrop*(1.-smoothstep(.14,1.8,aa));`);
- };
  const roadMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
- roadMat.onBeforeCompile=s=>{
-  s.vertexShader='varying vec2 vGround;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xz;');
-  s.fragmentShader='varying vec2 vGround;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  float aa=fwidth(vGround.x)+fwidth(vGround.y);float n=fract(sin(dot(floor(vGround*18.),vec2(13.41,72.27)))*34573.7);
-  diffuseColor.rgb*=1.+(n-.5)*.32*(1.-smoothstep(.065,.5,aa))+.032*sin(vGround.x*3.34+vGround.y*.29)*sin(vGround.y*.4);`);
- };
- const waterMat=new T.MeshStandardMaterial({color:0x678a80,roughness:.30,metalness:.16});
- waterMat.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 vWater;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWater=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='uniform float tide;varying vec3 vWater;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-  float k=smoothstep(.02,.48,abs(normalize(cameraPosition-vWater).y));float w=sin(vWater.x*.68+vWater.z*1.94+tide*.69)+.57*sin(vWater.x*2.44-vWater.z*.73-tide*.41);
-  normal=normalize(normal+vec3(.055*w,.018*sin(w*2.),.032*w)*(.3+.7*k)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.57,.53),.40*(1.-k));`);
-  s.uniforms.tide={value:0};waterMat.userData.shader=s;
- };
+ const groundAtlas=groundDetail(view);bindGround(terrainMat,groundAtlas,false);bindGround(roadMat,groundAtlas,true);
+ const waterMat=new T.MeshStandardMaterial({color:0x3d5140,roughness:.36,metalness:.13});
+ const reflections=bankReflection(view,scene,waterMat,WORLD.waterLevel);
  const terrainCols=['#8c9b56','#8c9e52','#9aab65','#798e47','#a9a158'].map(c=>new T.Color(c)),roadSoil=new T.Color('#ac9878'),mud=new T.Color('#798453'),grass=new T.Color('#7c914c'),tg=new T.Color(),rng=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n)};
  function groundColor(s,x,z){let f=s.fieldTone??.4;
   tg.copy(s.kind==='field'?terrainCols[Math.min(4,Math.floor(f*5))]:s.kind==='road'?roadSoil:s.kind==='water'?mud:grass);
@@ -68,10 +57,11 @@ async function start(){
   return tg.multiplyScalar(.94+.10*rng(Math.floor(x/3.2),Math.floor(z/3.2)));
  }
  function terrain(tx,tz){
-  const n=30,p=[],col=[],field=[],ix=[],x0=tx*U,z0=tz*U;
-  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+U*i/n,z=z0+U*j/n,s=sampleAt(x,z),c=groundColor(s,x,z);
-   p.push(x-x0,s.height,z-z0);col.push(c.r,c.g,c.b);field.push(s.kind==='field'?1:0);
-   if(i&&j){const d=j*(n+1)+i,a=d-n-2,b=d-n-1,e=d-1;ix.push(a,e,b,b,e,d)}}
+  const p=[],col=[],field=[],ix=[],x0=tx*U,z0=tz*U;
+  const grid=terrainGridAt(tx,tz,32),xx=grid.xs,zz=grid.zs,span=xx.length;
+  for(let j=0;j<zz.length;j++)for(let i=0;i<xx.length;i++){const x=xx[i],z=zz[j],s=sampleAt(x,z),c=groundColor(s,x,z);
+   p.push(x-x0,grid.refined?grid.heightAt(x,z):s.height,z-z0);col.push(c.r,c.g,c.b);field.push(s.kind==='field'?1:0);
+   if(i&&j){const d=j*span+i,a=d-span-1,b=d-span,e=d-1;ix.push(a,e,b,b,e,d)}}
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('field',new T.Float32BufferAttribute(field,1));g.setIndex(ix);g.computeVertexNormals();
   const mesh=new T.Mesh(g,terrainMat);mesh.receiveShadow=true;return mesh;
  }
@@ -79,19 +69,19 @@ async function start(){
  ROADS.forEach(line=>{
   const points=line.points;
   for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dist=Math.hypot(b.x-a.x,b.z-a.z),div=Math.ceil(dist/3.0),left=(j)=>{const u=points[Math.max(0,j-1)],v=points[Math.min(points.length-1,j+1)],l=Math.hypot(v.x-u.x,v.z-u.z);return [-(v.z-u.z)/l,(v.x-u.x)/l]},la=left(i),lb=left(i+1);
-   for(let k=0;k<div;k++){const t=k/div,u=(k+1)/div,axis=(q)=>[a.x+(b.x-a.x)*q,a.z+(b.z-a.z)*q,a.w+(b.w-a.w)*q,la[0]+(lb[0]-la[0])*q,la[1]+(lb[1]-la[1])*q],v0=axis(t),v1=axis(u),
+   for(let k=0;k<div;k++){const t=k/div,u=line.id==='ghat-approach'?Math.min((k+1)/div,(GHAT.x+GHAT.rear-.09-a.x)/(b.x-a.x)):(k+1)/div;if(u<=t)continue;const axis=(q)=>[a.x+(b.x-a.x)*q,a.z+(b.z-a.z)*q,a.w+(b.w-a.w)*q,la[0]+(lb[0]-la[0])*q,la[1]+(lb[1]-la[1])*q,a.s+(b.s-a.s)*q],v0=axis(t),v1=axis(u),
     tx=Math.floor((v0[0]+v1[0])/(2*U)),tz=Math.floor((v0[1]+v1[1])/(2*U));
     if(tx<0||tz<0||tx>=W/U||tz>=D/U)continue;const key=tx+','+tz;
     if(!strips.has(key))strips.set(key,[]);strips.get(key).push([v0,v1,line.type]);
    }}
  });
- function roads(tx,tz){const arr=strips.get(tx+','+tz);if(!arr)return;const p=[],colors=[],ix=[],x0=tx*U,z0=tz*U;
+ function roads(tx,tz){const arr=strips.get(tx+','+tz);if(!arr)return;const p=[],colors=[],lane=[],ix=[],x0=tx*U,z0=tz*U;
   for(const [a,b,type] of arr){const base=p.length/3;for(const v of [a,b])for(const side of [-1,-.78,.78,1]){
-    const x=v[0]+v[2]*v[3]*side,z=v[1]+v[2]*v[4]*side;const h=heightAt(x,z);p.push(x-x0,h+.058,z-z0);
-    const color=new T.Color(type==='bazaar road'?'#ad9980':'#b7a584').multiplyScalar(Math.abs(side)===1?.83:.97+.05*rng(v[0],v[1]));colors.push(color.r,color.g,color.b);}
+    const x=v[0]+v[2]*v[3]*side,z=v[1]+v[2]*v[4]*side;const h=heightAt(x,z),nearLanding=type==='ghat path'&&x>GHAT.x+GHAT.rear-.98;p.push(x-x0,h+(nearLanding?.012:.058),z-z0);lane.push(side,v[5]);
+    const color=new T.Color(type==='bazaar road'?'#958168':'#978467').multiplyScalar(Math.abs(side)===1?.83:.97+.05*rng(v[0],v[1]));colors.push(color.r,color.g,color.b);}
    // Both orientations use positive-Y winding; ordering follows left normal at each segment.
    for(let j=0;j<3;j++)ix.push(base+j,base+4+j+1,base+4+j,base+j,base+j+1,base+4+j+1);
-  }const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(ix);g.computeVertexNormals();
+  }const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('lane',new T.Float32BufferAttribute(lane,2));g.setIndex(ix);g.computeVertexNormals();
   const m=new T.Mesh(g,roadMat);m.receiveShadow=true;return m;
  }
  const waterGeom=new T.PlaneGeometry(U,U);waterGeom.rotateX(-Math.PI/2);
@@ -101,20 +91,20 @@ async function start(){
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt);chunk.add(scenery);scenery.position.set(0,0,0);
-  scene.add(chunk);zones.set(key,{chunk,scenery,ground,road});made++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
+  const verge=verges(tx,tz,data.features);chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,colliders:[...scenery.userData.colliders,...verge.userData.trunks]});made++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
  }
  function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
   if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
   queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
-  for(const [k,v] of zones)if(!wanted.has(k)){scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();zones.delete(k);dropped++;}
+  for(const [k,v] of zones)if(!wanted.has(k)){scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();zones.delete(k);dropped++;}
   if(!zones.has(id))build(tx,tz);
  }
- function valid(x,z){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
-  const q=sampleAt(x,z);if(q.waterDistance<.10&&!q.bridge)return false;
+ function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
+  const q=sampleAt(x,z);if(from&&(q.ghat||from.ghat)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat)return false;
   const tx=Math.floor(x/U),tz=Math.floor(z/U);
   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){let zone=zones.get((tx+i)+','+(tz+j));
-   for(const o of zone?.scenery.userData.colliders??[]){let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);
+   for(const o of zone?.colliders??[]){let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);
     if(Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28)return false;}}
   return true;
  }
@@ -128,6 +118,8 @@ async function start(){
  function atlas(on=$('mapPanel').hidden){$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
  function fly(){if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
   overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=surfaceHeightAt(x,z)+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':'Walking');}
+ function detail(toggle=true){if(toggle)fine=!fine;$('quality').textContent=fine?'Detail: High':'Detail: Balanced';lastShadowTiles=-1;if(toggle){status(fine?'High detail · full distant foliage and bank reflections':'Balanced · distance LOD, no mirror pass');}}
+ detail(false);
  function daylight(){lightIndex=(lightIndex+1)%times.length;lighting();status(times[lightIndex].name);}
  function mapDraw(){const a=$('map'),ctx=a.getContext('2d'),sx=a.width/W,sz=a.height/D;
   if(!atlasBase){atlasBase=document.createElement('canvas');atlasBase.width=a.width;atlasBase.height=a.height;const c=atlasBase.getContext('2d');c.fillStyle='#748450';c.fillRect(0,0,a.width,a.height);
@@ -137,6 +129,10 @@ async function start(){
     c.beginPath();line.points.forEach((p,i)=>i?c.lineTo(p.x*sx,p.z*sz):c.moveTo(p.x*sx,p.z*sz));c.stroke();}
   }ctx.drawImage(atlasBase,0,0);const xx=x*sx,zz=z*sz;ctx.fillStyle='#f5de9f';ctx.strokeStyle='#24372c';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(xx,zz,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
  }
+ function landing(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=7008.4;z=5001.0;yaw=-1.29;pitch=-.07;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Canal approach · tea kiosk and ghat');}
+ function bank(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
+  if(!pos){status('Bank viewpoint is not accessible');return;}[x,z]=pos;yaw=-.47;pitch=-.11;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Bank overlook · village waterfront');}
+ $('bank').onclick=bank;$('quality').onclick=()=>detail();$('landing').onclick=landing;$('market').onclick=()=>{atlas(false);reset();};
  $('map').addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect();let xx=(e.clientX-b.left)/b.width*W,zz=(e.clientY-b.top)/b.height*D;
   const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;stream(x,z,true);
   // Newly streamed geometry can contain a house not known before travel: move clear of its walls.
@@ -151,16 +147,22 @@ async function start(){
  document.addEventListener('pointerlockchange',()=>{const active=document.pointerLockElement===canvas;$('start').textContent=active?'Walking · Esc':'Enter walk';if(active)atlas(false)});
  window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;let code=e.code;
   if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code)){e.preventDefault();keys.add(code);return;}
-  if(e.repeat)return;if(code==='KeyF')fly();if(code==='KeyH')reset();if(code==='KeyM')atlas();if(code==='KeyL')daylight();if(code==='Escape')atlas(false);});
+  if(e.repeat)return;if(code==='KeyF')fly();if(code==='KeyH')reset();if(code==='KeyM')atlas();if(code==='KeyL')daylight();if(code==='KeyG')landing();if(code==='KeyB')bank();if(code==='KeyQ')detail();if(code==='Escape'){if(document.pointerLockElement)document.exitPointerLock();atlas(false);}});
  window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
  document.querySelectorAll('[data-move]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.move));});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
  resize();window.addEventListener('resize',resize);
- await prepareKits();stream(x,z,true);
+ await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.
  for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
- const stats=()=>({ready,frame,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
- Object.defineProperty(window,'villageStatus',{value:stats});let last=performance.now();
+ const stats=()=>({ready,frame,detail:fine?'high':'balanced',x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ const frustum=new T.Frustum(),tmp=new T.Matrix4();
+ function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
+   const g=mesh.geometry,n=(g.index?.count??g.attributes.position.count)/3*(mesh.isInstancedMesh?mesh.count:1);totals[name]=(totals[name]??0)+n;});}
+  for(const z of zones.values()){count('terrain',z.ground);count('buildingsAndTrees',z.scenery);count('understory',z.verge);if(z.road)count('roads',z.road);count('water',z.water);}count('horizon',horizonMesh);return totals;
+ }
+ Object.defineProperty(window,'villageBudget',{value:budget});Object.defineProperty(window,'villageStatus',{value:stats});let last=performance.now();
  function render(now){
   requestAnimationFrame(render);const dt=Math.min((now-last)/1000,.060);last=now;clock+=dt;frame++;
   if(queue.length){const t=queue.shift();build(...t);}
@@ -168,12 +170,23 @@ async function start(){
   if(!$('mapPanel').hidden)f=s=0;
   const len=Math.hypot(f,s),fast=keys.has('ShiftLeft')||keys.has('ShiftRight'),speed=overview?(fast?180:39):(fast?5.05:2.25);
   if(len){const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt/len,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt/len;
-   if(overview){x=lim(x+dx,1,W-1);z=lim(z+dz,1,D-1)}else{if(valid(x+dx,z))x+=dx;if(valid(x,z+dz))z+=dz;walkPhase+=speed*dt*3.5;}stream(x,z);}
+   if(overview){x=lim(x+dx,1,W-1);z=lim(z+dz,1,D-1)}else{if(valid(x+dx,z,sampleAt(x,z)))x+=dx;if(valid(x,z+dz,sampleAt(x,z)))z+=dz;walkPhase+=speed*dt*3.5;}stream(x,z);}
   const targetY=surfaceHeightAt(x,z)+(overview?48:eye+(len?.021*Math.sin(walkPhase):0));eyeY+=(targetY-eyeY)*(1-Math.exp(-15*dt));
-  camera.position.set(x,eyeY,z);camera.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(camera.position);
-  const sdir=skyShader.uniforms.sunDir.value;sun.target.position.set(x,0,z);sun.position.copy(sdir).multiplyScalar(89).add(sun.target.position);
-  if(waterMat.userData.shader)waterMat.userData.shader.uniforms.tide.value=clock;
-  if(frame%8===1){$('position').textContent='E '+Math.round(x).toLocaleString('en-US')+'  /  S '+Math.round(z).toLocaleString('en-US');if(!$('mapPanel').hidden)mapDraw();}
+  horizonMesh.visible=overview||fine;horizonMesh.userData.focus(x,z);camera.position.set(x,eyeY,z);camera.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(camera.position);
+  const sdir=skyShader.uniforms.sunDir.value;
+  const shx=Math.round(x*.4)*2.5,shz=Math.round(z*.4)*2.5;
+  const reshadow=shx!==lastShadowX||shz!==lastShadowZ||lastShadowTiles!==made||lastShadowLight!==lightIndex;
+  if(reshadow){sun.target.position.set(shx,0,shz);sun.position.copy(sdir).multiplyScalar(89).add(sun.target.position);lastShadowX=shx;lastShadowZ=shz;lastShadowLight=lightIndex;lastShadowTiles=made;}
+
+  for(const v of zones.values()){const o=v.chunk.position,dx=Math.max(o.x-x,0,x-o.x-U),dz=Math.max(o.z-z,0,z-o.z-U),nearest=Math.hypot(dx,dz);
+   v.verge.visible=fine||nearest<145;if(v.verge.visible)v.verge.userData.update(x,z,overview,fine);
+   v.scenery.userData.setFar?.(!fine&&nearest>210);
+  }
+  let wet=sampleAt(x,z).waterDistance,wx=sampleAt(x+1,z).waterDistance-wet,wz=sampleAt(x,z+1).waterDistance-wet;
+  let waterFacing=(Math.sin(yaw)*wx+Math.cos(yaw)*wz)/Math.max(.0001,Math.hypot(wx,wz));
+  reflections.update(camera,frame,clock,wet,[...zones.values()].map(v=>v.water),!fine||overview||(wet>5&&waterFacing<-.48)||wet>110);
+  if(frame%4===1||x!==Number($('position').dataset.x)||z!==Number($('position').dataset.z)){$('position').dataset.x=x;$('position').dataset.z=z;$('position').textContent='E '+Math.round(x).toLocaleString('en-US')+'  /  S '+Math.round(z).toLocaleString('en-US');if(!$('mapPanel').hidden)mapDraw();}
+  if(reshadow)view.shadowMap.needsUpdate=true;
   view.render(scene,camera);if(!ready){ready=true;$('status').textContent='';}
  }requestAnimationFrame(render);
 }

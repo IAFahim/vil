@@ -56,10 +56,19 @@ export function makeScenery(features,origin,heightAt,opts={}){
    if(kind==='ghat'){sx=sz=f.scale??1}
    obj.scale.set(sx,Math.min(1.35,Math.max(.8,Math.sqrt(sx*sz))),sz);
    obj.position.set(f.x-origin.x,fy,f.z-origin.z);obj.rotation.y=f.rotation||0;group.add(obj);heroCount++;
+   if(kind==='ghat'){
+    // Native masonry has nine paired tapered cheek blocks, not one solid footprint.
+    // The contact corridor and descending footprint remain entirely open between them.
+    const rot=f.rotation||0,cs=Math.cos(rot),sn=Math.sin(rot),sc=f.scale||1;
+    const obstacle=(lx,lz,w,d)=>colliders.push({x:f.x+(lx*cs+lz*sn)*sc,z:f.z+(-lx*sn+lz*cs)*sc,w:w*sc,d:d*sc,yaw:rot});
+    for(let i=0;i<9;i++)for(const side of [-1,1])obstacle(side*((3.55-i*.067)/2+.128),-.868+.405*(i+.5),.268,.417);
+    for(const side of [-1,1])for(const zz of [-1.49,1.03,2.59])obstacle(side*1.70,zz,.092,.092);
+   }
    if(isBuilding){
     // Treat the walls, not the footprint, as solid: the public porch and doorway can be entered.
     const rot=f.rotation||0,cs=Math.cos(rot),sn=Math.sin(rot);
     const wall=(lx,lz,w,d)=>colliders.push({x:f.x+lx*cs+lz*sn,z:f.z-lx*sn+lz*cs,w,d,yaw:rot});
+    if(key==='tea-stall')wall(-1.54*sx,1.50*sz,2.41*sx,.60*sz);
     wall(-pw*.47,0,.2,pd*.9);wall(pw*.47,0,.2,pd*.9);wall(0,-pd*.44,pw*.9,.25);
     if(kind==='house'||kind==='homestead'){wall(-pw*.31,pd*.20,pw*.27,.20);wall(pw*.31,pd*.20,pw*.27,.20)}
    }
@@ -81,7 +90,30 @@ export function makeScenery(features,origin,heightAt,opts={}){
     box(b,0,pad+h*.84,d0+.42,w*.94,.105,1.48,roof,0,.14);
     box(b,-w*.40,pad+h*.39,d0+1,.12,h*.78,.12,0x76624d);
     box(b,w*.40,pad+h*.39,d0+1,.12,h*.78,.12,0x76624d);
-   }colliders.push({x:f.x,z:f.z,w,d,yaw:f.rotation||0});continue;
+   }
+   if(isHero){
+    // Near houses expose actual slats, tie posts, shaded shutters and a narrow public step.
+    const timber=0x776047,trim=0x938265,edgeOfRoof=d*.5+.42;
+    for(let k=0;k<8;k++){
+     const xx=-rw+(k+.45)*2*rw/8,hh=pad+h+rise*(1-Math.min(1,Math.abs(xx)/rw))+.067;
+     box(b,xx,hh,0,.034,.037,d+.78,0x82756a,0,0);
+    }
+    for(const side of [-1,1]){
+     for(let k=0;k<7;k++){const zz=(-.42+k*.14)*d;box(b,side*(w*.5+.032),pad+h*.52,zz,.052,h*.93,.053,trim);}
+     for(const pos of [-.26,.25]){const zz=pos*d,xx=side*(w*.5+.067);box(b,xx,pad+h*.55,zz,.08,1.0,1.30,0x485547);
+      box(b,xx+side*.064,pad+h*.55,zz,.07,.86,.046,timber);
+      for(let k=0;k<5;k++)box(b,xx+side*.068,pad+h*.55-.35+k*.17,zz,.08,.055,1.18,trim);
+      box(b,xx+side*.095,pad+h*.55-.54,zz,.19,.07,1.46,0x78684e);}
+    }
+    box(b,-w*.18,.11,d*.5+.38,1.42,.21,.75,0x958569);
+    for(const zz of [-1,1])for(const sx of [-1,1])beam(b,[sx*rw*.71,pad+h-.21,zz*edgeOfRoof],[sx*rw*.91,pad+h+.13,zz*edgeOfRoof],.095,timber);
+    if(kind==='workshop'){
+     for(let k=0;k<4;k++){const xx=w*(.02+.115*k),zz=d*.5+.23+(k%2)*.35,hh=.56+.1*(k%3);
+      push('tuft',b,xx,pad+hh*.40,zz,.38,hh*.53,.28,0x9a8863,.02*k,0,k*.66);
+      box(b,xx,pad+hh*.61,zz,.43,.048,.37,0x756849);}
+    }
+   }
+   colliders.push({x:f.x,z:f.z,w,d,yaw:f.rotation||0});continue;
   }
   if(kind==='tree'||kind==='palm'){
    const scale=f.scale??1;const h=f.height??(kind==='palm'?(9+variant*5):(5.5+variant*5))*scale;
@@ -117,8 +149,11 @@ export function makeScenery(features,origin,heightAt,opts={}){
   }
  }
  for(const [key,rows] of Object.entries(buffers)){const mesh=new T.InstancedMesh(unit[key],key==='frond'?leafmat:material,rows.length);for(let i=0;i<rows.length;i++){mesh.setMatrixAt(i,rows[i][0]);mesh.setColorAt(i,rows[i][1]);}
-  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+  mesh.userData.shape=key;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
+ let farMode=false;
+ group.userData.setFar=far=>{if(farMode===far)return;farMode=far;for(const o of group.children)
+  if(o.isInstancedMesh&&o.userData.shape==='tuft'){o.geometry=far?unit.cloud:unit.tuft;o.computeBoundingSphere();}};
  group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
  return group;
 }

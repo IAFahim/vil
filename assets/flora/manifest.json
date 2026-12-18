@@ -1,0 +1,95 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "urlBase": "repository root",
+  "assets": {
+    "banana": {
+      "triangles": 4282,
+      "boundsMin": [
+        -1.956,
+        -0.016,
+        -1.708
+      ],
+      "boundsMax": [
+        1.991,
+        3.725,
+        1.85
+      ],
+      "id": "banana",
+      "url": "assets/flora/banana.glb",
+      "bounds": [
+        3.947,
+        3.741,
+        3.558
+      ],
+      "front": "+Z",
+      "origin": "centre of root at grade",
+      "primitiveCount": 1,
+      "bytes": 195188,
+      "sha256": "adff45e8e8a8354ad030b7763769684e485b20f2c252ccd678c0063c7d4d4a9b",
+      "topSilhouetteCoverage": 0.439,
+      "testedTopRays": 576,
+      "suggestedNearLimitM": 50
+    },
+    "areca": {
+      "triangles": 3766,
+      "boundsMin": [
+        -2.316,
+        -0.002,
+        -2.306
+      ],
+      "boundsMax": [
+        2.939,
+        9.366,
+        2.997
+      ],
+      "id": "areca",
+      "url": "assets/flora/areca.glb",
+      "bounds": [
+        5.255,
+        9.368,
+        5.303
+      ],
+      "front": "+Z",
+      "origin": "centre of root at grade",
+      "primitiveCount": 1,
+      "bytes": 198804,
+      "sha256": "c69f2ddb14c053ff16eb3e3c71745e408cac57672d8202f7d1ec5761e4416032",
+      "topSilhouetteCoverage": 0.438,
+      "testedTopRays": 576,
+      "suggestedNearLimitM": 65
+    },
+    "reedbed": {
+      "triangles": 2014,
+      "boundsMin": [
+        -1.113,
+        -0.013,
+        -0.847
+      ],
+      "boundsMax": [
+        1.083,
+        1.389,
+        0.791
+      ],
+      "id": "reedbed",
+      "url": "assets/flora/reedbed.glb",
+      "bounds": [
+        2.196,
+        1.402,
+        1.638
+      ],
+      "front": "+Z",
+      "origin": "centre of root at grade",
+      "primitiveCount": 1,
+      "bytes": 130472,
+      "sha256": "974a88b63d9aa10e15c7f37af691f7215b85ad85f7312b61b704e5a71a5a6677",
+      "topSilhouetteCoverage": 0.135,
+      "testedTopRays": 576,
+      "suggestedNearLimitM": 25
+    }
+  },
+  "source": {
+    "url": "assets/flora/bank-flora.blend",
+    "sha256": "09567ca3c23729839104af0dadabdb5d3707e7cabfa5e3834cc0bf2a9a646a65"
+  }
+}

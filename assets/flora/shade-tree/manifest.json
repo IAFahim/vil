@@ -1,0 +1,52 @@
+{
+  "id": "mango-shade",
+  "url": "assets/flora/shade-tree/mango-shade.glb",
+  "lowerDetailUrl": "assets/flora/shade-tree/mango-shade-lod1.glb",
+  "source": "assets/flora/shade-tree/mango-shade.blend",
+  "units": "meters",
+  "up": "+Y",
+  "origin": "centre of trunk at grade",
+  "triangles": 4897,
+  "lowerDetailTriangles": 1884,
+  "primitives": 2,
+  "boundsMin": [
+    -5.05,
+    -0.126,
+    -4.742
+  ],
+  "boundsMax": [
+    4.617,
+    9.106,
+    5.145
+  ],
+  "bounds": [
+    9.667,
+    9.233,
+    9.887
+  ],
+  "sha256": "06aa5407209e12bce35b062c5434e5cdb8e4ba251e30d7e54d88ea17454de4d3",
+  "lowerDetailSha256": "6310765aaa3e32ec657b8a71dfaac03e0318df3d32fb6fc0a86615122914a317",
+  "sourceSha256": "b668936a1b7fe00e5bd0382dd7b604d414ca1b4646a6df769429e7b7b15064d8",
+  "views": [
+    {
+      "view": "level-0",
+      "crownSolidFraction": 0.475,
+      "lowerDetailIoU": 0.822
+    },
+    {
+      "view": "level-45",
+      "crownSolidFraction": 0.47,
+      "lowerDetailIoU": 0.828
+    },
+    {
+      "view": "level-90",
+      "crownSolidFraction": 0.47,
+      "lowerDetailIoU": 0.826
+    },
+    {
+      "view": "overhead",
+      "crownSolidFraction": 0.593,
+      "lowerDetailIoU": 0.826
+    }
+  ]
+}

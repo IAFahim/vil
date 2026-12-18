@@ -107,15 +107,23 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
  const root=glb.node({name:'VIL_scene'}),base=glb.node({name:'Tile_'+tx+'_'+tz,translation:[ox,0,oz]},root);
- const dist=[], vert=[];const waterY=Number.isFinite(api.WORLD.waterLevel)?api.WORLD.waterLevel:.6;
- for(let z=0;z<=N;z++)for(let x=0;x<=N;x++){
- const lx=x*L/N,lz=z*L/N,X=ox+lx,Z=oz+lz;const y=api.heightAt(X,Z);if(!Number.isFinite(y))throw Error('Invalid height at '+X+','+Z);
- const x1=clamp(X-1,0,width),x2=clamp(X+1,0,width),z1=clamp(Z-1,0,depth),z2=clamp(Z+1,0,depth);
- const normal=norm([-(api.heightAt(x2,Z)-api.heightAt(x1,Z))/(x2-x1),1,-(api.heightAt(X,z2)-api.heightAt(X,z1))/(z2-z1)]);
- const s=api.sampleAt(X,Z);let d=Number.isFinite(s.waterDistance)?s.waterDistance:(s.kind==='water'?-1:1);if(s.kind==='water')d=-Math.abs(d);else if(s.kind)d=Math.abs(d);
- vert.push([lx,y,lz]);land.pos.push(lx,y,lz);land.nor.push(...normal);land.uv.push(x/N,z/N);dist.push(d);
+ const dist=[],vert=[],waterY=Number.isFinite(api.WORLD.waterLevel)?api.WORLD.waterLevel:.6;
+ const grid=api.terrainGridAt?.(tx,tz,N),xs=grid?.xs??Array.from({length:N+1},(_,i)=>ox+i*L/N),zs=grid?.zs??Array.from({length:N+1},(_,i)=>oz+i*L/N);
+ const elevation=(X,Z)=>grid?grid.heightAt(X,Z):api.heightAt(X,Z);
+ const normalAt=(X,Z)=>{
+  const x1=clamp(X-1,0,width),x2=clamp(X+1,0,width),z1=clamp(Z-1,0,depth),z2=clamp(Z+1,0,depth);
+  return norm([-(api.heightAt(x2,Z)-api.heightAt(x1,Z))/(x2-x1),1,-(api.heightAt(X,z2)-api.heightAt(X,z1))/(z2-z1)]);
+ };
+ const signedWater=(X,Z)=>{const s=api.sampleAt(X,Z);const d=Number.isFinite(s.waterDistance)?s.waterDistance:1;return s.kind==='water'?-Math.abs(d):Math.abs(d);};
+ for(let z=0;z<zs.length;z++)for(let x=0;x<xs.length;x++){
+  const X=xs[x],Z=zs[z],lx=X-ox,lz=Z-oz,y=elevation(X,Z);if(!Number.isFinite(y))throw Error('Invalid height at '+X+','+Z);
+  const edge=grid?.coarseEdgeAt?.(X,Z);
+  let normal,d;
+  if(edge){const a=normalAt(edge.x0,edge.z0),b=normalAt(edge.x1,edge.z1);normal=norm(a.map((v,i)=>mix(v,b[i],edge.t)));d=mix(signedWater(edge.x0,edge.z0),signedWater(edge.x1,edge.z1),edge.t);}
+  else{normal=normalAt(X,Z);d=signedWater(X,Z);}
+  vert.push([lx,y,lz]);land.pos.push(lx,y,lz);land.nor.push(...normal);land.uv.push(lx/L,lz/L);dist.push(d);
  }
- for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,e=c+1;for(const ids of[[a,c,b],[b,c,e]]){land.idx.push(...ids);waterTri(water,ids.map(i=>vert[i]),ids.map(i=>dist[i]),waterY);}}
+ for(let z=0;z<zs.length-1;z++)for(let x=0;x<xs.length-1;x++){const a=z*xs.length+x,b=a+1,c=a+xs.length,e=c+1;for(const ids of[[a,c,b],[b,c,e]]){land.idx.push(...ids);waterTri(water,ids.map(i=>vert[i]),ids.map(i=>dist[i]),waterY);}}
  glb.node({name:'Terrain',mesh:glb.mesh('Terrain',[glb.prim(land,mLand)])},base);
  if(water.idx.length)glb.node({name:'Water',mesh:glb.mesh('Water',[glb.prim(water,mWater)])},base);
  const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0;
@@ -135,7 +143,7 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  if(f.kind==='bridge'){if(Number.isFinite(f.width))scale[0]=f.width/4;if(Number.isFinite(f.length))scale[2]=f.length/12;if(Number.isFinite(f.deckHeight))y=f.deckHeight-.95*scale[1];}
  glb.node({name:named(f.id??f.kind+'_'+modeled),mesh:def.mesh,translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale,extras:{kind:f.kind}},objects);modeled++;}
  const bytes=glb.finish();
- return {bytes,features,tile:{tx,tz,origin:[ox,0,oz],size:L,groundVertices:land.pos.length/3,groundTriangles:land.idx.length/3,waterTriangles:water.idx.length/3,proceduralModelInstances:modeled-heroCount,authoredModelInstances:heroCount,authoredModelSources:Object.fromEntries([...kitBindings.keys()].sort().map(k=>[k,getKit(k).sha256])),featureCount:features.length,bytes:bytes.length,sha256:sha(bytes)}};
+ return {bytes,features,tile:{tx,tz,origin:[ox,0,oz],size:L,groundVertices:land.pos.length/3,groundTriangles:land.idx.length/3,...(grid?.refined?{groundGrid:[xs.length,zs.length]}:{}),waterTriangles:water.idx.length/3,proceduralModelInstances:modeled-heroCount,authoredModelInstances:heroCount,authoredModelSources:Object.fromEntries([...kitBindings.keys()].sort().map(k=>[k,getKit(k).sha256])),featureCount:features.length,bytes:bytes.length,sha256:sha(bytes)}};
 }
 export function selectTiles(W,selection){
  const nx=W.width/W.tileSize,nz=W.depth/W.tileSize;let cells=[];
