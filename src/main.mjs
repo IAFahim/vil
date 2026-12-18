@@ -1,0 +1,179 @@
+import * as T from 'three';
+import {WORLD,heightAt,surfaceHeightAt,sampleAt,tileAt,ROADS,RIVERS,PONDS} from './world.mjs';
+import {makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
+
+const $=s=>document.getElementById(s), lim=(x,a,b)=>Math.max(a,Math.min(b,x));
+let view;
+try{view=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});}
+catch{const n=$('fault');n.hidden=false;n.textContent='This viewer needs WebGL 2. Enable hardware acceleration or open it on a WebGL 2-capable device. The terrain and model files can still be used independently.';$('status').textContent='';}
+if(view) start().catch(e=>{console.error(e);$('status').textContent='';$('fault').hidden=false;$('fault').textContent='The landscape could not open. Serve the project over HTTP and make sure its local modules and model files are present.'});
+
+async function start(){
+ const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');
+ view.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));view.outputColorSpace=T.SRGBColorSpace;
+ view.toneMapping=T.ACESFilmicToneMapping;view.toneMappingExposure=1.04;
+ view.shadowMap.enabled=true;view.shadowMap.type=T.PCFSoftShadowMap;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.07,4600),sun=new T.DirectionalLight(),ambient=new T.HemisphereLight();
+ camera.rotation.order='YXZ';scene.add(sun,sun.target,ambient);sun.castShadow=true;
+ sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-58,right:58,top:58,bottom:-58,near:4,far:190});
+ sun.shadow.bias=-.0004;sun.shadow.normalBias=.042;
+ const skyShader=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{
+  top:{value:new T.Color()},horizon:{value:new T.Color()},sunDir:{value:new T.Vector3()},sunColor:{value:new T.Color()},cloudColor:{value:new T.Color()}},
+ vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 dir;uniform vec3 top,horizon,sunDir,sunColor,cloudColor;
+ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+ void main(){vec3 d=normalize(dir);float y=max(d.y,0.);vec3 c=mix(horizon,top,pow(y,.48));
+ vec2 p=d.xz/(.17+y)*2.7;float a=n(p)*.52+n(p*2.1)*.27+n(p*5.)*.14+n(p*10.)*.07;
+ c=mix(c,cloudColor,smoothstep(.51,.75,a)*.36*smoothstep(.015,.24,y));float s=max(dot(d,sunDir),0.);
+ c+=sunColor*(.22*pow(s,18.)+.50*pow(s,105.)+1.8*smoothstep(.99986,.99998,s));gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`});
+ const sky=new T.Mesh(new T.SphereGeometry(3500,28,16),skyShader);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+ const times=[{name:'Late morning',axis:[-.46,.73,-.57],c:'#ffefd1',h:'#cad6c4',t:'#6397ad',cloud:'#f2eee5',int:2.25,sky:'#c9dfec',ground:'#a59a77',amb:1.80},
+ {name:'Golden hour',axis:[-.69,.35,.63],c:'#ffc17d',h:'#e3c399',t:'#75909c',cloud:'#edd6b7',int:2.1,sky:'#d5dbdf',ground:'#8b806a',amb:1.45},
+ {name:'Overcast',axis:[.3,.73,-.45],c:'#e7eef3',h:'#bac8c8',t:'#96a8b0',cloud:'#f4f1df',int:1.1,sky:'#d8e1df',ground:'#9b9680',amb:2.05}];
+ let lightIndex=0;scene.fog=new T.FogExp2(0xb8cabe,.0031);
+ function lighting(){const t=times[lightIndex],un=skyShader.uniforms;sun.color.set(t.c);sun.intensity=t.int;ambient.color.set(t.sky);ambient.groundColor.set(t.ground);ambient.intensity=t.amb;
+  un.top.value.set(t.t);un.horizon.value.set(t.h);un.cloudColor.value.set(t.cloud);un.sunColor.value.set(t.c);un.sunDir.value.fromArray(t.axis).normalize();scene.fog.color.set(t.h);}
+ lighting();
+ const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
+ terrainMat.onBeforeCompile=s=>{
+  s.vertexShader='attribute float field; varying float vCrop; varying vec2 vGround;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xz;vCrop=field;');
+  s.fragmentShader='varying float vCrop; varying vec2 vGround;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float aa=fwidth(vGround.x)+fwidth(vGround.y);float row=sin(vGround.x*4.3+vGround.y*1.08+sin(vGround.y*.049));
+  float grain=fract(sin(dot(floor(vGround*13.),vec2(13.739,74.193)))*15731.771);
+  diffuseColor.rgb*=1.+(grain-.5)*.19*(1.-smoothstep(.035,.47,aa))+.12*row*vCrop*(1.-smoothstep(.14,1.8,aa));`);
+ };
+ const roadMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
+ roadMat.onBeforeCompile=s=>{
+  s.vertexShader='varying vec2 vGround;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xz;');
+  s.fragmentShader='varying vec2 vGround;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float aa=fwidth(vGround.x)+fwidth(vGround.y);float n=fract(sin(dot(floor(vGround*18.),vec2(13.41,72.27)))*34573.7);
+  diffuseColor.rgb*=1.+(n-.5)*.32*(1.-smoothstep(.065,.5,aa))+.032*sin(vGround.x*3.34+vGround.y*.29)*sin(vGround.y*.4);`);
+ };
+ const waterMat=new T.MeshStandardMaterial({color:0x678a80,roughness:.30,metalness:.16});
+ waterMat.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 vWater;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWater=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='uniform float tide;varying vec3 vWater;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  float k=smoothstep(.02,.48,abs(normalize(cameraPosition-vWater).y));float w=sin(vWater.x*.68+vWater.z*1.94+tide*.69)+.57*sin(vWater.x*2.44-vWater.z*.73-tide*.41);
+  normal=normalize(normal+vec3(.055*w,.018*sin(w*2.),.032*w)*(.3+.7*k)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.57,.53),.40*(1.-k));`);
+  s.uniforms.tide={value:0};waterMat.userData.shader=s;
+ };
+ const terrainCols=['#8c9b56','#8c9e52','#9aab65','#798e47','#a9a158'].map(c=>new T.Color(c)),roadSoil=new T.Color('#ac9878'),mud=new T.Color('#798453'),grass=new T.Color('#7c914c'),tg=new T.Color(),rng=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n)};
+ function groundColor(s,x,z){let f=s.fieldTone??.4;
+  tg.copy(s.kind==='field'?terrainCols[Math.min(4,Math.floor(f*5))]:s.kind==='road'?roadSoil:s.kind==='water'?mud:grass);
+  if(s.kind==='land'&&s.roadDistance<2.8)tg.lerp(roadSoil,.52);if(s.waterDistance<2.3)tg.lerp(mud,.55);
+  return tg.multiplyScalar(.94+.10*rng(Math.floor(x/3.2),Math.floor(z/3.2)));
+ }
+ function terrain(tx,tz){
+  const n=30,p=[],col=[],field=[],ix=[],x0=tx*U,z0=tz*U;
+  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+U*i/n,z=z0+U*j/n,s=sampleAt(x,z),c=groundColor(s,x,z);
+   p.push(x-x0,s.height,z-z0);col.push(c.r,c.g,c.b);field.push(s.kind==='field'?1:0);
+   if(i&&j){const d=j*(n+1)+i,a=d-n-2,b=d-n-1,e=d-1;ix.push(a,e,b,b,e,d)}}
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('field',new T.Float32BufferAttribute(field,1));g.setIndex(ix);g.computeVertexNormals();
+  const mesh=new T.Mesh(g,terrainMat);mesh.receiveShadow=true;return mesh;
+ }
+ const strips=new Map();
+ ROADS.forEach(line=>{
+  const points=line.points;
+  for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dist=Math.hypot(b.x-a.x,b.z-a.z),div=Math.ceil(dist/3.0),left=(j)=>{const u=points[Math.max(0,j-1)],v=points[Math.min(points.length-1,j+1)],l=Math.hypot(v.x-u.x,v.z-u.z);return [-(v.z-u.z)/l,(v.x-u.x)/l]},la=left(i),lb=left(i+1);
+   for(let k=0;k<div;k++){const t=k/div,u=(k+1)/div,axis=(q)=>[a.x+(b.x-a.x)*q,a.z+(b.z-a.z)*q,a.w+(b.w-a.w)*q,la[0]+(lb[0]-la[0])*q,la[1]+(lb[1]-la[1])*q],v0=axis(t),v1=axis(u),
+    tx=Math.floor((v0[0]+v1[0])/(2*U)),tz=Math.floor((v0[1]+v1[1])/(2*U));
+    if(tx<0||tz<0||tx>=W/U||tz>=D/U)continue;const key=tx+','+tz;
+    if(!strips.has(key))strips.set(key,[]);strips.get(key).push([v0,v1,line.type]);
+   }}
+ });
+ function roads(tx,tz){const arr=strips.get(tx+','+tz);if(!arr)return;const p=[],colors=[],ix=[],x0=tx*U,z0=tz*U;
+  for(const [a,b,type] of arr){const base=p.length/3;for(const v of [a,b])for(const side of [-1,-.78,.78,1]){
+    const x=v[0]+v[2]*v[3]*side,z=v[1]+v[2]*v[4]*side;const h=heightAt(x,z);p.push(x-x0,h+.058,z-z0);
+    const color=new T.Color(type==='bazaar road'?'#ad9980':'#b7a584').multiplyScalar(Math.abs(side)===1?.83:.97+.05*rng(v[0],v[1]));colors.push(color.r,color.g,color.b);}
+   // Both orientations use positive-Y winding; ordering follows left normal at each segment.
+   for(let j=0;j<3;j++)ix.push(base+j,base+4+j+1,base+4+j,base+j,base+j+1,base+4+j+1);
+  }const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(ix);g.computeVertexNormals();
+  const m=new T.Mesh(g,roadMat);m.receiveShadow=true;return m;
+ }
+ const waterGeom=new T.PlaneGeometry(U,U);waterGeom.rotateX(-Math.PI/2);
+ const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
+ function build(tx,tz){const timer=performance.now(),key=tx+','+tz;if(zones.has(key))return;
+  const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
+  const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
+  const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
+  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt);chunk.add(scenery);scenery.position.set(0,0,0);
+  scene.add(chunk);zones.set(key,{chunk,scenery,ground,road});made++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
+ }
+ function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
+  if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
+  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
+  queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
+  for(const [k,v] of zones)if(!wanted.has(k)){scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();zones.delete(k);dropped++;}
+  if(!zones.has(id))build(tx,tz);
+ }
+ function valid(x,z){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
+  const q=sampleAt(x,z);if(q.waterDistance<.10&&!q.bridge)return false;
+  const tx=Math.floor(x/U),tz=Math.floor(z/U);
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){let zone=zones.get((tx+i)+','+(tz+j));
+   for(const o of zone?.scenery.userData.colliders??[]){let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);
+    if(Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28)return false;}}
+  return true;
+ }
+ let x=WORLD.spawn.x,z=WORLD.spawn.z,yaw=.98,pitch=-.045,overview=false,eye=1.67,eyeY=surfaceHeightAt(x,z)+eye,walkPhase=0,ready=false,drag=null,frame=0,clock=0,msgTimer=null;
+ let atlasBase=null;const keys=new Set();const status=(s,ms=2000)=>{clearTimeout(msgTimer);$('status').textContent=s;if(ms)msgTimer=setTimeout(()=>{$('status').textContent=''},ms)};
+ function reset(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=WORLD.spawn.x;z=WORLD.spawn.z;yaw=.98;pitch=-.045;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);status('Bazaar junction · canal landing to the east');}
+ function dry(xx,zz){xx=lim(xx,1,W-1);zz=lim(zz,1,D-1);
+  const usable=(a,b)=>a>=1&&a<=W-1&&b>=1&&b<=D-1&&valid(a,b);
+  if(usable(xx,zz))return [xx,zz];for(let r=2;r<=240;r+=3)for(let i=0;i<18;i++){let a=xx+Math.cos(i*Math.PI/9)*r,b=zz+Math.sin(i*Math.PI/9)*r;if(usable(a,b))return[a,b];}return null;
+ }
+ function atlas(on=$('mapPanel').hidden){$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
+ function fly(){if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
+  overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=surfaceHeightAt(x,z)+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':'Walking');}
+ function daylight(){lightIndex=(lightIndex+1)%times.length;lighting();status(times[lightIndex].name);}
+ function mapDraw(){const a=$('map'),ctx=a.getContext('2d'),sx=a.width/W,sz=a.height/D;
+  if(!atlasBase){atlasBase=document.createElement('canvas');atlasBase.width=a.width;atlasBase.height=a.height;const c=atlasBase.getContext('2d');c.fillStyle='#748450';c.fillRect(0,0,a.width,a.height);
+   for(let j=0;j<100;j++)for(let i=0;i<140;i++){const s=sampleAt(i*100+50,j*100+50),f=s.fieldTone;c.fillStyle=s.kind==='water'?'#568b85':s.kind==='field'?(f>.69?'#acaa6b':f<.30?'#85915c':'#93a467'):'#748650';c.fillRect(i*4,j*4,4,4);}
+   for(const p of PONDS){c.beginPath();c.fillStyle='#568b85';c.ellipse(p.x*sx,p.z*sz,p.rx*sx,p.rz*sz,p.a,0,2*Math.PI);c.fill();}
+   for(const line of [...RIVERS,...ROADS]){c.strokeStyle=line.role==='water'?'#568b85':'#cfb48a';c.lineWidth=Math.max(line.points[0].w*2*sx,line.role==='water'?1.4:.6);
+    c.beginPath();line.points.forEach((p,i)=>i?c.lineTo(p.x*sx,p.z*sz):c.moveTo(p.x*sx,p.z*sz));c.stroke();}
+  }ctx.drawImage(atlasBase,0,0);const xx=x*sx,zz=z*sz;ctx.fillStyle='#f5de9f';ctx.strokeStyle='#24372c';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(xx,zz,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+ }
+ $('map').addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect();let xx=(e.clientX-b.left)/b.width*W,zz=(e.clientY-b.top)/b.height*D;
+  const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;stream(x,z,true);
+  // Newly streamed geometry can contain a house not known before travel: move clear of its walls.
+  if(!overview&&!valid(x,z)){let clear=dry(x,z);if(clear)[x,z]=clear;}eyeY=surfaceHeightAt(x,z)+(overview?48:eye);atlas(false);status('Atlas travel complete');});
+ function look(dx,dy){yaw-=dx*.0022;pitch=lim(pitch-dy*.0022,-1.29,1.28);}
+ function enter(){canvas.focus();try{const p=canvas.requestPointerLock?.();p?.catch(()=>status('Drag the view to look around.'));}catch{status('Drag the view to look around.');}}
+ $('start').onclick=enter;$('atlas').onclick=()=>atlas();$('closeMap').onclick=()=>atlas(false);$('flight').onclick=fly;$('light').onclick=daylight;$('home').onclick=reset;$('help').onclick=()=>{$('hint').hidden=!$('hint').hidden;};
+ canvas.addEventListener('pointerdown',e=>{canvas.focus();if(!document.pointerLockElement){drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}});
+ canvas.addEventListener('pointermove',e=>{if(!document.pointerLockElement&&drag){look(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]}});
+ for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{drag=null;});
+ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY)});
+ document.addEventListener('pointerlockchange',()=>{const active=document.pointerLockElement===canvas;$('start').textContent=active?'Walking · Esc':'Enter walk';if(active)atlas(false)});
+ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;let code=e.code;
+  if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code)){e.preventDefault();keys.add(code);return;}
+  if(e.repeat)return;if(code==='KeyF')fly();if(code==='KeyH')reset();if(code==='KeyM')atlas();if(code==='KeyL')daylight();if(code==='Escape')atlas(false);});
+ window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
+ document.querySelectorAll('[data-move]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.move));});
+ const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
+ resize();window.addEventListener('resize',resize);
+ await prepareKits();stream(x,z,true);
+ // All four bordering chunks touch the spawn: prepare them before the first public frame.
+ for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
+ const stats=()=>({ready,frame,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ Object.defineProperty(window,'villageStatus',{value:stats});let last=performance.now();
+ function render(now){
+  requestAnimationFrame(render);const dt=Math.min((now-last)/1000,.060);last=now;clock+=dt;frame++;
+  if(queue.length){const t=queue.shift();build(...t);}
+  let f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+  if(!$('mapPanel').hidden)f=s=0;
+  const len=Math.hypot(f,s),fast=keys.has('ShiftLeft')||keys.has('ShiftRight'),speed=overview?(fast?180:39):(fast?5.05:2.25);
+  if(len){const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt/len,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt/len;
+   if(overview){x=lim(x+dx,1,W-1);z=lim(z+dz,1,D-1)}else{if(valid(x+dx,z))x+=dx;if(valid(x,z+dz))z+=dz;walkPhase+=speed*dt*3.5;}stream(x,z);}
+  const targetY=surfaceHeightAt(x,z)+(overview?48:eye+(len?.021*Math.sin(walkPhase):0));eyeY+=(targetY-eyeY)*(1-Math.exp(-15*dt));
+  camera.position.set(x,eyeY,z);camera.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(camera.position);
+  const sdir=skyShader.uniforms.sunDir.value;sun.target.position.set(x,0,z);sun.position.copy(sdir).multiplyScalar(89).add(sun.target.position);
+  if(waterMat.userData.shader)waterMat.userData.shader.uniforms.tide.value=clock;
+  if(frame%8===1){$('position').textContent='E '+Math.round(x).toLocaleString('en-US')+'  /  S '+Math.round(z).toLocaleString('en-US');if(!$('mapPanel').hidden)mapDraw();}
+  view.render(scene,camera);if(!ready){ready=true;$('status').textContent='';}
+ }requestAnimationFrame(render);
+}

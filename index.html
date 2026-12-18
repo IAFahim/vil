@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102621"><title>Vil · River Country</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three-0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="scene" aria-label="River Country interactive 3D village">
+  <canvas id="view" tabindex="0" aria-label="3D village. Click to enter and look around."></canvas>
+  <div class="monogram" aria-hidden="true">V<span>.</span></div>
+  <header><div class="eyebrow">VIL &nbsp; / &nbsp; FIELD ATLAS 01</div><h1>River Country</h1><div class="caption">An interpretation of rural Bangladesh</div></header>
+  <aside class="topright"><span class="signal"></span><span id="mode">WALK</span><span class="divider"></span><span>140 KM²</span></aside>
+  <section id="mapPanel" hidden>
+    <div class="maptitle"><div><div class="eyebrow">REGIONAL ATLAS</div><h2>River Country</h2></div><button id="closeMap" aria-label="Close map">×</button></div>
+    <p>Choose a location to travel there. Water selections move to the nearest accessible bank.</p>
+    <canvas id="map" width="560" height="400" aria-label="Regional travel map"></canvas>
+    <div class="legend"><span><i style="background:#568b85"></i>Water</span><span><i style="background:#dbb68c"></i>Road</span><span><i style="background:#90a05d"></i>Field</span><span>↑ North</span></div>
+  </section>
+  <div id="status" role="status" aria-live="polite">Preparing the landscape…</div>
+  <div id="cross" aria-hidden="true"></div>
+  <footer><div class="station"><div class="eyebrow">POSITION · LOCAL METRES</div><div id="position">—</div></div>
+    <nav aria-label="Explorer controls"><button id="start">Enter walk</button><button id="atlas">Atlas <kbd>M</kbd></button><button id="flight">Overview <kbd>F</kbd></button><button id="home">Home <kbd>H</kbd></button><button id="light">Light <kbd>L</kbd></button><button id="help" aria-label="Show controls">?</button></nav>
+  </footer>
+  <div id="hint" hidden>WASD or arrow keys to move · Drag to look, or click Enter walk to capture the pointer · Shift to move faster · F overview · M atlas · H home · L light · Esc to release</div>
+  <div id="touchpad" aria-label="Touch movement controls"><button data-move="KeyW" aria-label="Forward">▲</button><button data-move="KeyA" aria-label="Strafe left">◀</button><button data-move="KeyS" aria-label="Back">▼</button><button data-move="KeyD" aria-label="Strafe right">▶</button></div>
+  <div id="fault" hidden role="alert"></div>
+</main>
+<script type="module" src="./src/main.mjs"></script>
+<noscript>JavaScript and a WebGL2-capable browser are required for the 3D viewer.</noscript>
+</body></html>

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "units": "meters",
+  "up": "+Y",
+  "urlBase": "repository root",
+  "source": {
+    "url": "assets/source/delta-heritage-kit.blend",
+    "sha256": "17a0c1515486df00681893be6278e0ca09218e08d66f5181bb4d7f6d8ec2fe36"
+  },
+  "assets": {
+    "tea-stall": {
+      "meshNodes": 8,
+      "triangles": 6964,
+      "id": "tea-stall",
+      "name": "Shaded chayer dokan (tea stall)",
+      "url": "assets/models/tea-stall.glb",
+      "bounds": [
+        6.3,
+        3.643,
+        4.345
+      ],
+      "boundsMin": [
+        -3.15,
+        -0.001,
+        -2.162
+      ],
+      "boundsMax": [
+        3.15,
+        3.642,
+        2.183
+      ],
+      "front": "+Z",
+      "origin": "ground grade at local (0, 0, 0); front is +Z",
+      "bytes": 874984,
+      "sha256": "1bfd855b02369b538e4e7dea4d1eff27eb188dea27aa0d6a4957345579fa4082"
+    },
+    "homestead": {
+      "meshNodes": 6,
+      "triangles": 5674,
+      "id": "homestead",
+      "name": "Veranda bari (homestead)",
+      "url": "assets/models/homestead.glb",
+      "bounds": [
+        8.098,
+        4.662,
+        6.647
+      ],
+      "boundsMin": [
+        -4.049,
+        0.0,
+        -2.947
+      ],
+      "boundsMax": [
+        4.049,
+        4.662,
+        3.7
+      ],
+      "front": "+Z",
+      "origin": "ground grade at local (0, 0, 0); front is +Z",
+      "bytes": 801196,
+      "sha256": "c01dc31c20d8f67ecadedfacb88822c48739a733ec9c4c1d2b9e9e905e66303a"
+    },
+    "pond-ghat": {
+      "meshNodes": 3,
+      "triangles": 2656,
+      "id": "pond-ghat",
+      "name": "Nine-tread pond ghat",
+      "url": "assets/models/pond-ghat.glb",
+      "bounds": [
+        4.074,
+        2.851,
+        5.757
+      ],
+      "boundsMin": [
+        -2.037,
+        -1.79,
+        -2.96
+      ],
+      "boundsMax": [
+        2.037,
+        1.061,
+        2.797
+      ],
+      "front": "+Z",
+      "origin": "ground grade at local (0, 0, 0); front is +Z",
+      "bytes": 590700,
+      "sha256": "d84cf980b347ad867b0d2b460c04bf035659e4894d50ee1b8c44462416e942c6"
+    }
+  }
+}

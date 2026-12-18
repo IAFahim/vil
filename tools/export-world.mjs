@@ -1,0 +1,169 @@
+import { readFileSync } from 'node:fs';
+import { mkdir, writeFile, rename, stat } from 'node:fs/promises';
+import { resolve, dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { deflateSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+
+const sha = b => createHash('sha256').update(b).digest('hex');
+const vec = (x,y,z) => [x,y,z];
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const mix = (a,b,t) => a+(b-a)*t;
+const norm = a => {const d=Math.hypot(...a)||1; return a.map(x=>x/d);};
+const linear = c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+const named = n => String(n).replace(/[^A-Za-z0-9_.-]/g,'_');
+const tau = Math.PI*2;
+const json = v => JSON.stringify(v,null,2)+'\n';
+const tint = (rgb,f) => rgb.map(v=>clamp(Math.round(f*v),0,255));
+const isInt=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+const lut = Uint32Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=(i&1)?(0xedb88320^(i>>>1)):(i>>>1);return i>>>0;});
+function png(w,h,raw) {
+ const chunk=(name,b)=>{const t=Buffer.from(name);let c=0xffffffff;for(const v of Buffer.concat([t,b]))c=lut[(c^v)&255]^(c>>>8);const r=Buffer.alloc(12+b.length);r.writeUInt32BE(b.length);t.copy(r,4);b.copy(r,8);r.writeUInt32BE((c^0xffffffff)>>>0,r.length-4);return r;};
+ const hdr=Buffer.alloc(13);hdr.writeUInt32BE(w);hdr.writeUInt32BE(h,4);hdr[8]=8;hdr[9]=2;
+ const s=Buffer.alloc(h*(1+3*w));for(let z=0;z<h;z++)raw.copy(s,z*(1+w*3)+1,z*w*3,(z+1)*w*3);
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',hdr),chunk('IDAT',deflateSync(s,{level:6})),chunk('IEND',Buffer.alloc(0))]);
+}
+class Glb {
+ constructor(){this.g={asset:{version:'2.0',generator:'VIL portable world exporter'},scene:0,scenes:[{nodes:[0]}],nodes:[],meshes:[],materials:[],buffers:[{}],bufferViews:[],accessors:[]};this.parts=[];this.size=0;}
+ view(bytes,target){const b=Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength);const n=this.g.bufferViews.push({buffer:0,byteOffset:this.size,byteLength:b.length,...(target?{target}:{})})-1;this.parts.push(b);this.size+=b.length;const pad=(4-this.size%4)%4;if(pad){this.parts.push(Buffer.alloc(pad));this.size+=pad;}return n;}
+ acc(vals,ct,type,target,minmax=false,normalized=false){const c={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[type];const A={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}[ct];const arr=A.from(vals);const a={bufferView:this.view(arr,target),componentType:ct,count:arr.length/c,type,...(normalized?{normalized:true}:{})};if(minmax){a.min=Array(c).fill(Infinity);a.max=Array(c).fill(-Infinity);for(let i=0;i<arr.length;i++){a.min[i%c]=Math.min(a.min[i%c],arr[i]);a.max[i%c]=Math.max(a.max[i%c],arr[i]);}} return this.g.accessors.push(a)-1;}
+ mat(name,color,roughness=1,metallic=0){return this.g.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...color.map(x=>linear(x/255)),1],roughnessFactor:roughness,metallicFactor:metallic}})-1;}
+ textureMaterial(bytes){this.g.images=[{name:'Local terrain albedo',mimeType:'image/png',bufferView:this.view(bytes)}];this.g.samplers=[{wrapS:33071,wrapT:33071,magFilter:9729,minFilter:9987}];this.g.textures=[{source:0,sampler:0}];const m=this.mat('Earth, paths and crops',[255,255,255]);this.g.materials[m].pbrMetallicRoughness.baseColorTexture={index:0};return m;}
+ prim(data,mat){const p={attributes:{POSITION:this.acc(data.pos,5126,'VEC3',34962,true),NORMAL:this.acc(data.nor,5126,'VEC3',34962)},indices:this.acc(data.idx,data.pos.length/3>65535?5125:5123,'SCALAR',34963),material:mat};if(data.uv?.length)p.attributes.TEXCOORD_0=this.acc(data.uv,5126,'VEC2',34962);if(data.col?.length)p.attributes.COLOR_0=this.acc(data.col,5121,'VEC4',34962,false,true);return p;}
+ mesh(name,primitives){return this.g.meshes.push({name,primitives})-1;}
+ node(o,parent){const n=this.g.nodes.push(o)-1;if(parent!==undefined)(this.g.nodes[parent].children??=[]).push(n);return n;}
+ finish(){this.g.buffers[0].byteLength=this.size;const s=Buffer.from(JSON.stringify(this.g));const js=Buffer.alloc((s.length+3)&~3,32);s.copy(js);const bin=Buffer.concat(this.parts,this.size);const out=Buffer.alloc(28+js.length+bin.length);out.writeUInt32LE(0x46546c67);out.writeUInt32LE(2,4);out.writeUInt32LE(out.length,8);out.writeUInt32LE(js.length,12);out.writeUInt32LE(0x4e4f534a,16);js.copy(out,20);out.writeUInt32LE(bin.length,20+js.length);out.writeUInt32LE(0x004e4942,24+js.length);bin.copy(out,28+js.length);return out;}
+}
+const blank=()=>({pos:[],nor:[],idx:[],col:[],uv:[]});
+function tri(d,a,b,c,rgb,force){const n=force||norm([(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]),(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])]);const base=d.pos.length/3;d.pos.push(...a,...b,...c);d.nor.push(...n,...n,...n);d.idx.push(base,base+1,base+2);if(rgb){const col=rgb.map(v=>Math.round(linear(v/255)*255));d.col.push(...col,255,...col,255,...col,255);}}
+function quad(d,a,b,c,e,col){tri(d,a,b,c,col);tri(d,a,c,e,col);}
+function box(d,x,y,z,w,h,l,c){const a=[x-w/2,y,z-l/2],b=[x+w/2,y,z-l/2],e=[x+w/2,y,z+l/2],f=[x-w/2,y,z+l/2];const top=p=>[p[0],p[1]+h,p[2]],A=top(a),B=top(b),E=top(e),F=top(f);
+ quad(d,b,a,A,B,c);quad(d,e,b,B,E,c);quad(d,f,e,E,F,c);quad(d,a,f,F,A,c);quad(d,F,E,B,A,c);quad(d,a,b,e,f,c);}
+function ring(d,x,z,y,r,y2,r2,n,c){for(let i=0;i<n;i++){const a=tau*i/n,b=tau*(i+1)/n;const p=(theta,rr,yy)=>[x+rr*Math.cos(theta),yy,z+rr*Math.sin(theta)];quad(d,p(b,r,y),p(a,r,y),p(a,r2,y2),p(b,r2,y2),tint(c,.94+.12*(i%2)));}}
+function prototype(kind){const d=blank();const wood=[117,80,51],tin=[120,137,137],roof=[109,89,73];
+ if(['house','workshop','shop','teaStall'].includes(kind)){
+ const shop=kind!=='house';const w=shop?8:6.6,l=shop?5:5.4,h=shop?3.1:2.9,wy=.32;
+ const wall=shop?[169,130,87]:[156,146,113];box(d,0,0,0,w+.44,wy,l+.45,[123,108,88]);box(d,0,wy,0,w,h,l,wall);
+ const f=z=>[-w/2-.46,h+wy-.05,z],r=z=>[w/2+.46,h+wy-.05,z],t=x=>[x,h+wy+1.35,0];const zz=l/2+.60;
+ quad(d,f(zz),r(zz),t(w/2+.46),t(-w/2-.46),tin);quad(d,r(-zz),f(-zz),t(-w/2-.46),t(w/2+.46),tint(tin,.88));
+ for(const x of[-w/2,w/2]){let a=[x,h+wy,l/2],b=[x,h+wy,-l/2],c=[x,h+wy+1.27,0];if(x<0)tri(d,a,b,c,wall);else tri(d,b,a,c,wall);}
+ box(d,0,wy,l/2+.025,1.05,2.15,.045,[65,83,75]);
+ for(const x of[-w*.32,w*.32]){box(d,x,1.14,l/2+.035,1.05,1.08,.07,[61,83,80]);box(d,x,1.19,l/2+.082,.08,.97,.05,wood);}
+ if(shop){box(d,0,2.65,l/2+.78,w+.36,.14,1.78,roof);for(const x of[-w*.42,w*.42])box(d,x,0,l/2+1.52,.12,2.66,.12,wood);box(d,-w*.25,.4,l/2+.77,2.1,.15,.45,wood);}
+ }else if(kind==='tree'){
+ ring(d,0,0,0,.23,3,.17,7,wood);for(const [x,z,y,r] of [[0,0,2.3,2.2],[-1,.3,2.8,1.55],[1,.2,3.05,1.6]]){ring(d,x,z,y,.26,y+1.0,r,8,[61,101,49]);ring(d,x,z,y+1.0,r,y+2.65,.10,8,[79,122,59]);}
+ }else if(kind==='palm'){
+ ring(d,0,0,0,.22,6,.105,8,[122,108,76]);for(let k=0;k<10;k++){const a=k*tau/10,dx=Math.cos(a),dz=Math.sin(a),vx=-dz*.34,vz=dx*.34;const base=[0,6.1,0],tip=[dx*3.05,5.35+(k%3)*.12,dz*3.05],m=[dx*1.22,6.70,dz*1.22],L=[m[0]+vx,m[1]-.20,m[2]+vz],R=[m[0]-vx,m[1]-.20,m[2]-vz];quad(d,base,L,tip,m,[70,110,55]);quad(d,base,m,tip,R,[81,131,62]);}
+ }else if(kind==='ghat'){for(let i=0;i<7;i++)box(d,0,0,1.25-i*.4,3.0,.14*(i+1),.46,[144,117,87]);}
+ else if(kind==='bridge'){box(d,0,.55,0,4,.4,12,[130,113,89]);for(const side of[-1,1]){for(let i=-2;i<=2;i++)box(d,side*1.85,.95,i*2.6,.11,.95,.11,wood);box(d,side*1.85,1.80,0,.13,.13,11.8,wood);}}
+ else if(kind==='boat'){const a=[0,.07,-2.6],b=[0,.07,2.6],l=[-.72,.54,0],r=[.72,.54,0],lo=[0,-.12,0];tri(d,a,l,b,wood);tri(d,a,b,r,wood);tri(d,a,lo,l,tint(wood,.8));tri(d,b,l,lo,tint(wood,.8));tri(d,a,r,lo,wood);tri(d,b,lo,r,wood);}
+ else return null;return d;}
+const heroKit={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
+const kitCache=new Map();
+function getKit(key){
+ if(kitCache.has(key))return kitCache.get(key);
+ const b=readFileSync(new URL('../assets/models/'+key+'.glb',import.meta.url));if(b.toString('ascii',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('Invalid hero GLB: '+key);
+ const n=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+n)),bin=b.subarray(28+n),roots=g.scenes[g.scene??0].nodes;
+ // The checked-in kit is static and flattened at export. Reject incompatible replacements rather than slip misplaced art into the world.
+ if(g.buffers.length!==1||g.buffers[0].uri||g.extensionsRequired?.length||g.animations?.length||g.skins?.length||g.nodes.some(o=>o.translation||o.rotation||o.scale||o.matrix||o.children||o.mesh===undefined))throw Error('Unsupported hero structure in '+key);
+ const dims={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]};for(const node of roots)for(const p of g.meshes[g.nodes[node].mesh].primitives){const acc=g.accessors[p.attributes.POSITION];for(let a=0;a<3;a++){dims.lo[a]=Math.min(dims.lo[a],acc.min[a]);dims.hi[a]=Math.max(dims.hi[a],acc.max[a]);}}
+ const result={g,bin,roots,sha256:sha(b),size:dims.hi.map((v,a)=>v-dims.lo[a])};kitCache.set(key,result);return result;
+}
+function appendKit(glb,k){
+ const {g,bin}=k, dst=glb.g;
+ const views=g.bufferViews.map(v=>{const ofs=v.byteOffset??0,id=glb.view(bin.subarray(ofs,ofs+v.byteLength),v.target);if(v.byteStride)dst.bufferViews[id].byteStride=v.byteStride;return id;});
+ const acc=g.accessors.map(a=>{if(a.sparse||a.bufferView===undefined)throw Error('No sparse kit accessors supported');return dst.accessors.push({...a,bufferView:views[a.bufferView]})-1;});
+ const images=g.images.map(o=>dst.images.push({...o,bufferView:views[o.bufferView]})-1);
+ const samplers=g.samplers.map(o=>dst.samplers.push({...o})-1);
+ const textures=g.textures.map(o=>dst.textures.push({...o,source:images[o.source],...(o.sampler!==undefined?{sampler:samplers[o.sampler]}:{})})-1);
+ const materials=g.materials.map(o=>{const m=structuredClone(o),p=m.pbrMetallicRoughness??{};for(const q of [p.baseColorTexture,p.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture])if(q)q.index=textures[q.index];return dst.materials.push(m)-1;});
+ const meshes=g.meshes.map(m=>glb.mesh(m.name,m.primitives.map(p=>({...p,attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,a])=>[k,acc[a]])),indices:acc[p.indices],material:materials[p.material]}))));
+ return k.roots.map(id=>({name:g.nodes[id].name,mesh:meshes[g.nodes[id].mesh]}));
+}
+function protoSize(data){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<data.pos.length;i++){const v=data.pos[i],j=i%3;lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v);}return hi.map((v,i)=>v-lo[i]);}
+const known=new Set(['house','workshop','shop','teaStall','tree','palm','ghat','boat','bridge']);
+const colors={land:[115,126,68],field:[123,141,63],road:[160,138,105],water:[76,99,82]};
+function colorAt(s,x,z){
+ let c=colors[s.kind]||colors.land;
+ if(s.kind==='field'){const f=typeof s.fieldTone==='number'?s.fieldTone:.5;const palettes=[[105,134,65],[139,148,73],[102,144,80],[152,145,75]];const i=Math.floor(Math.abs(f)*4)%4;c=palettes[i];}
+ if(s.kind==='road'&&/pav|major|trunk/.test(s.roadType||''))c=[120,119,109];
+ const wave=.96+.025*Math.sin(x*.031+z*.102)+.025*Math.sin(x*.104-z*.050)+(s.kind==='field'?.045*Math.cos(x*.54+z*.25):0);return tint(c,wave);
+}
+function waterTri(out,pts,ds,Y){const poly=[];for(let i=0;i<3;i++){const j=(i+1)%3;if(ds[i]<=0)poly.push([pts[i][0],Y,pts[i][2]]);
+ if((ds[i]<=0)!==(ds[j]<=0)){const t=clamp(ds[i]/(ds[i]-ds[j]),0,1);poly.push([mix(pts[i][0],pts[j][0],t),Y,mix(pts[i][2],pts[j][2],t)]);}}
+ for(let k=1;k<poly.length-1;k++){const [a,b,c]=[poly[0],poly[k],poly[k+1]];if(Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))>1e-7)tri(out,a,b,c,null,[0,1,0]);}}
+function optionsFor(api,tx,tz,N,T){
+ const {width,depth,tileSize:L}=api.WORLD;
+ const cols=width/L,rows=depth/L;
+ if(!Number.isInteger(cols)||!Number.isInteger(rows)||L<=0||!isInt(tx,0,cols-1)||!isInt(tz,0,rows-1)||!isInt(N,4,256)||!isInt(T,8,1024))throw Error('Tile or quality outside supported bounds');
+ return {width,depth,L,ox:tx*L,oz:tz*L};
+}
+export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true}={}){
+ const N=segments,T=textureSize,{width,depth,L,ox,oz}=optionsFor(api,tx,tz,N,T);
+ const glb=new Glb(),land=blank(),water=blank(),tile=api.tileAt(tx,tz),features=tile.features;
+ if(!Array.isArray(features))throw Error('tileAt must return a feature array');
+ const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const c=colorAt(api.sampleAt(X,Z),X,Z);const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
+ const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
+ const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
+ const root=glb.node({name:'VIL_scene'}),base=glb.node({name:'Tile_'+tx+'_'+tz,translation:[ox,0,oz]},root);
+ const dist=[], vert=[];const waterY=Number.isFinite(api.WORLD.waterLevel)?api.WORLD.waterLevel:.6;
+ for(let z=0;z<=N;z++)for(let x=0;x<=N;x++){
+ const lx=x*L/N,lz=z*L/N,X=ox+lx,Z=oz+lz;const y=api.heightAt(X,Z);if(!Number.isFinite(y))throw Error('Invalid height at '+X+','+Z);
+ const x1=clamp(X-1,0,width),x2=clamp(X+1,0,width),z1=clamp(Z-1,0,depth),z2=clamp(Z+1,0,depth);
+ const normal=norm([-(api.heightAt(x2,Z)-api.heightAt(x1,Z))/(x2-x1),1,-(api.heightAt(X,z2)-api.heightAt(X,z1))/(z2-z1)]);
+ const s=api.sampleAt(X,Z);let d=Number.isFinite(s.waterDistance)?s.waterDistance:(s.kind==='water'?-1:1);if(s.kind==='water')d=-Math.abs(d);else if(s.kind)d=Math.abs(d);
+ vert.push([lx,y,lz]);land.pos.push(lx,y,lz);land.nor.push(...normal);land.uv.push(x/N,z/N);dist.push(d);
+ }
+ for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,e=c+1;for(const ids of[[a,c,b],[b,c,e]]){land.idx.push(...ids);waterTri(water,ids.map(i=>vert[i]),ids.map(i=>dist[i]),waterY);}}
+ glb.node({name:'Terrain',mesh:glb.mesh('Terrain',[glb.prim(land,mLand)])},base);
+ if(water.idx.length)glb.node({name:'Water',mesh:glb.mesh('Water',[glb.prim(water,mWater)])},base);
+ const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0;
+ for(const f of features){
+ if(!known.has(f.kind))continue;
+ const rot=f.rotation??0;const scale=Number.isFinite(f.scale)?[f.scale,f.scale,f.scale]:Array.isArray(f.scale)&&f.scale.length===3?f.scale.map(Number):[1,1,1];
+ let y=Number.isFinite(f.y)?f.y:api.heightAt(f.x,f.z);
+ const hero=heroKit[f.kind],near=api.WORLD.seed!==undefined&&Math.hypot(f.x-api.WORLD.spawn.x,f.z-api.WORLD.spawn.z)<130;
+ if(includeHero&&hero&&(f.hero||f.landmark||near)){
+  const k=getKit(hero);if(!kitBindings.has(hero))kitBindings.set(hero,appendKit(glb,k));
+  const sx=f.kind==='ghat'?(f.scale??1):(f.width??k.size[0])/k.size[0],sz=f.kind==='ghat'?(f.scale??1):(f.depth??k.size[2])/k.size[2];
+  const parent=glb.node({name:named(f.id??f.kind+'_'+modeled),translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale:[sx,clamp(Math.sqrt(sx*sz),.8,1.35),sz],extras:{kind:f.kind,authoredKit:hero,sourceSha256:k.sha256}},objects);
+  for(const part of kitBindings.get(hero))glb.node({...part},parent);modeled++;heroCount++;continue;
+ }
+ let def=prototypes.get(f.kind);if(def===undefined){const data=prototype(f.kind);def={mesh:glb.mesh(f.kind,[glb.prim(data,mKit)]),size:protoSize(data)};prototypes.set(f.kind,def);}
+ if(f.kind!=='bridge'){for(const [a,d] of [[0,f.width],[1,f.height],[2,f.depth]])if(Number.isFinite(d))scale[a]=d/def.size[a];}
+ if(f.kind==='bridge'){if(Number.isFinite(f.width))scale[0]=f.width/4;if(Number.isFinite(f.length))scale[2]=f.length/12;if(Number.isFinite(f.deckHeight))y=f.deckHeight-.95*scale[1];}
+ glb.node({name:named(f.id??f.kind+'_'+modeled),mesh:def.mesh,translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale,extras:{kind:f.kind}},objects);modeled++;}
+ const bytes=glb.finish();
+ return {bytes,features,tile:{tx,tz,origin:[ox,0,oz],size:L,groundVertices:land.pos.length/3,groundTriangles:land.idx.length/3,waterTriangles:water.idx.length/3,proceduralModelInstances:modeled-heroCount,authoredModelInstances:heroCount,authoredModelSources:Object.fromEntries([...kitBindings.keys()].sort().map(k=>[k,getKit(k).sha256])),featureCount:features.length,bytes:bytes.length,sha256:sha(bytes)}};
+}
+export function selectTiles(W,selection){
+ const nx=W.width/W.tileSize,nz=W.depth/W.tileSize;let cells=[];
+ if(selection.all){for(let z=0;z<nz;z++)for(let x=0;x<nx;x++)cells.push([x,z]);}
+ else if(selection.rect){const [x,z,w,h]=selection.rect;if(!isInt(w,1,nx)||!isInt(h,1,nz)||!isInt(x,0,nx-w)||!isInt(z,0,nz-h))throw Error('Invalid rectangle: x,z,width,height in tile units');for(let dz=0;dz<h;dz++)for(let dx=0;dx<w;dx++)cells.push([x+dx,z+dz]);}
+ else if(selection.tiles?.length)cells=selection.tiles;
+ else cells=[[Math.floor(W.spawn.x/W.tileSize),Math.floor(W.spawn.z/W.tileSize)]];
+ if(cells.some(([x,z])=>!isInt(x,0,nx-1)||!isInt(z,0,nz-1)))throw Error('Tile outside world');
+ return [...new Map(cells.map(p=>[p.join(','),p])).values()].sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+export async function exportWorld(api,options){
+ const out=resolve(options.out);const cells=selectTiles(api.WORLD,options);await mkdir(out,{recursive:true});
+ const final=resolve(out,'world.json');
+ if(!options.overwrite){try{await stat(final);throw Error('Output already has world.json. Choose a new directory or pass --overwrite.');}catch(e){if(e.code!=='ENOENT')throw e;}}
+ const W=api.WORLD,records=[];let total=0;
+ for(const [x,z] of cells){const r=buildTile(api,x,z,options);const stem='tiles/'+x+'-'+z;const model=stem+'.glb',instances=stem+'.placements.json';await mkdir(dirname(resolve(out,model)),{recursive:true});
+ await writeFile(resolve(out,model+'.tmp'),r.bytes);await rename(resolve(out,model+'.tmp'),resolve(out,model));
+ const placementBytes=Buffer.from(json({schema:'vil.placements.1',coordinateSystem:'world-meters-X-east-Y-up-Z-south',tile:[x,z],features:r.features}));await writeFile(resolve(out,instances+'.tmp'),placementBytes);await rename(resolve(out,instances+'.tmp'),resolve(out,instances));
+ records.push({...r.tile,model,placements:instances,placementsSha256:sha(placementBytes)});total+=r.bytes.length;
+ if(options.progress&&(records.length===cells.length||records.length%50===0))options.progress(records.length,cells.length);}
+ const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Shared lightweight geometry elsewhere; placement IDs support replacing it.',artifactBytes:total,tiles:records};
+ await writeFile(final+'.tmp',json(manifest));await rename(final+'.tmp',final);return manifest;
+}
+function parse(args){const o={tiles:[]};const num=(t)=>{if(t===undefined||!/^\d+$/.test(t))throw Error('Expected a non-negative whole number');return Number(t);};
+ const csv=(s,n)=>{const a=(s??'').split(',').map(num);if(a.length!==n)throw Error('Wrong coordinate count');return a;};
+ for(let i=0;i<args.length;i++){const a=args[i];if(a==='--out')o.out=args[++i];else if(a==='--tile')o.tiles.push(csv(args[++i],2));else if(a==='--rect')o.rect=csv(args[++i],4);else if(a==='--segments')o.segments=num(args[++i]);else if(a==='--texture')o.textureSize=num(args[++i]);else if(a==='--all')o.all=true;else if(a==='--overwrite')o.overwrite=true;else if(a==='--help')o.help=true;else throw Error('Unknown option: '+a);}
+ if(+!!o.all+ +!!o.rect + +!!o.tiles.length>1)throw Error('Choose one of --all, --rect or --tile');return o;}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+ try{const o=parse(process.argv.slice(2));if(o.help||!o.out){console.log('node tools/export-world.mjs --out DIR [--tile X,Z ... | --rect X,Z,W,H | --all] [--segments 32] [--texture 96] [--overwrite]');process.exitCode=o.help?0:2;}
+ else {const api=await import('../src/world.mjs');const m=await exportWorld(api,{...o,progress:(n,all)=>console.error('Export '+n+'/'+all)});console.log(m.tileCount+' tiles; '+m.coveredAreaKm2+' km²; '+m.artifactBytes+' GLB bytes.');}}
+ catch(e){console.error(e.message);process.exitCode=1;}}

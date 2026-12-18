@@ -1,0 +1,41 @@
+# Take the world into Blender, Unity or another engine
+
+The exporter writes **real mesh geometry** in binary glTF 2.0. No GIS, proprietary dataset, external image host or browser is needed to generate it. This is a deterministic Bangladesh-inspired environment, not surveyed village topography. A world extent is not a promise of hand-authored detail.
+
+The [starting-district recipe](../examples/starting-district) produces four neighboring GLBs; their scene positions are already correct. Run the commands below from the repository root (Node 22+):
+
+```sh
+# The 250 m tile containing the starting point
+node tools/export-world.mjs --out ./build/spawn
+
+# Four neighboring tiles, by tile index. Rectangles use x,z,width,height.
+node tools/export-world.mjs --out ./build/district --rect 27,19,2,2
+
+# Individual, noncontiguous locations
+node tools/export-world.mjs --out ./build/selected --tile 0,0 --tile 55,39
+
+# All 56 × 40 tiles (2,240), covering 14 × 10 km = 140 km²
+node tools/export-world.mjs --out ./build/region --all
+
+# A richer terrain bake for a neighborhood, not a new survey
+node tools/export-world.mjs --out ./build/near --tile 28,20 --segments 64 --texture 256
+```
+
+The default tile has 32 × 32 ground quads and a 96 × 96 generated albedo texture. `--segments` accepts 4–256; the texture size accepts 8–1024. Fine paths and small waterways can disappear at lower resolutions. Nearby tiles should have the **same grid resolution** so shared edges stitch. Pick a new export directory for each selection; `--overwrite` replaces named output files without deleting unrelated files, and the manifest is written last. A partially completed directory without a fresh manifest is not a complete export. Use `world.json` to enumerate the current export, not a filesystem glob.
+
+**What travels:** tile-local terrain vertices, shared heightfield normals, coordinate-aligned UVs and an embedded terrain texture; a separate planar delta water surface clipped to banks at the sampled resolution; and shared village, boat, bridge and vegetation meshes instantiated at placements. Near the starting neighborhood, the three detailed assets in the authored kit (homestead, tea stall and pond landing, each with multiple editable parts) replaces its lower-detail counterparts, including its packed base color, normal and material atlas. Every tile stands alone. Per-tile JSON retains stable IDs, world positions, types and orientation for your own substitutions. The rest of the region uses lightweight distance models; there is no automatic game-physics collision bake or dynamic water simulation. Preserve repository attribution for any future sourced additions.
+
+**Coordinates:** one unit is one metre; X east, Y up, Z south; [0,14000] × [0,10000] in X/Z. Each GLB has an identity scene root and a translated tile node. Do not apply the tile offset again. All assets use standard glTF materials; appearance will also depend on your engine's lighting, tone mapping and textures.
+
+**Blender:** File → Import → glTF 2.0, select one or several tile GLBs. Blender handles glTF’s Y-up conversion; import all at their original transforms. Test a 2 × 2 region before a 2,240-tile import. Set the camera clipping/floating origin for large coordinate values. Retain separate meshes to author collision, materials or game logic. See `world.json` for per-file byte counts and SHA-256 checksums.
+
+**Unity:** install a glTF 2.0 importer with Unity Editor project-asset import (for example [Unity glTFast](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.0/manual/index.html)). Copy a selected export's entire directory, including `world.json` and `tiles/`, into `Assets/`. Copy `unity/Editor/VilWorldImporter.cs` into an `Assets/Editor/` directory. When import completes, run **Tools → VIL → Place exported GLB tiles into open scene** and choose the copied manifest. The script references imported model prefabs rather than rebaking them; the importer handles handedness. It does not create a project, change your render pipeline or ship a Unity runtime streamer. Cull distant tiles or stream their prefabs in your game. If you use an importer that doesn't expose the GLB as a GameObject asset, import the tile files into a scene manually. Unity Editor/device verification is distinct from Blender and export verification.
+
+**Verification:** `node --test tests/export.test.mjs` checks exact adjoining positions/normals, embedded/portable GLB data, checksum integrity, deduplication, and the real starting district’s authored assets. With Blender installed, this repeats the cold file check (from the repository root):
+
+```sh
+blender -b --factory-startup --disable-autoexec --threads 1 --python-exit-code 1 \
+  --python tests/blender-export.py -- build/district
+```
+
+It verifies imported terrain bounds in metres, every authored instance, triangle counts, materials' packed textures, and nonempty meshes. This is file-format verification, not a Unity frame-rate or playability certification.
