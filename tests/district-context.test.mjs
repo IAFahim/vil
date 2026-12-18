@@ -68,7 +68,7 @@ test('exact sealed art is unchanged; 12 selected grove anchors follow measured d
 });
 test('context uses existing instanced draw groups and does not replace any seeded feature',()=>{
  for(const [tx,tz] of owner){
-  const now=w.tileAt(tx,tz),same=now.features.filter(f=>!f.art&&!f.contextShade);
+  const now=w.tileAt(tx,tz),same=now.features.filter(f=>!f.art&&!f.contextShade&&f.kind!=='arrival');
   assert.equal(digest(JSON.stringify(same)),planned.tiles[[tx,tz].join(',')]);
   const meshes=[same,now.features].map(rows=>makeScenery(rows,now.origin,w.heightAt));
   const groups=s=>s.children.filter(m=>m.isInstancedMesh).map(m=>m.userData.shape).sort();

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {contextDeckAt,contextGroundAt} from './district-context.mjs';
+import {haatArrivalDistance,haatArrivalGeometry} from './haat-arrival.mjs';
 import {WORLD,GHAT,heightAt,surfaceHeightAt,sampleAt,tileAt,terrainGridAt,ROADS,RIVERS,PONDS} from './world.mjs';
 import {makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
 import {verges,floraKits,floraStatus} from './verges.mjs';
@@ -101,6 +102,25 @@ async function start(){
   for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
   return q;
  }
+ let arrivalMaterial;
+ function arrivalScene(f,origin){
+  const lod=new Map();
+  let live=null;
+  function fill(detail){
+   const shaped=haatArrivalGeometry(f,heightAt,sampleAt,{detail});
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(shaped.pos,3));
+   g.setAttribute('normal',new T.Float32BufferAttribute(shaped.nor,3));
+   g.setAttribute('color',new T.Uint8BufferAttribute(shaped.col,4,true));g.setIndex(shaped.idx);
+   lod.set(detail,g);return {g,solids:shaped.solids};
+  }
+  const first=fill('far'),mesh=new T.Mesh(first.g,arrivalMaterial??=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-.48,polygonOffsetUnits:-.65}));
+  mesh.receiveShadow=mesh.castShadow=true;mesh.position.set(f.x-origin.x,0,f.z-origin.z);live='far';
+  return {mesh,solids:first.solids,refresh(x,z){
+   const d=haatArrivalDistance(f.id,x,z),show=d<=(live==='far'?55:64)?'near':'far';
+   if(show!==live){mesh.geometry=(lod.get(show)??fill(show).g);live=show;lastShadowTiles=-1;reflectionRevision++;}
+  },dispose(){for(const g of lod.values())g.dispose();}};
+ }
  const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
  function build(tx,tz){const timer=performance.now(),key=tx+','+tz;if(zones.has(key))return;
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
@@ -108,13 +128,15 @@ async function start(){
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled});chunk.add(scenery);scenery.position.set(0,0,0);
   if(teaEnabled&&scenery.userData.teaCounter)teaSlot=scenery.userData.teaCounter;
-  const verge=verges(tx,tz,data.features);chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,colliders:[...scenery.userData.colliders,...verge.userData.trunks]});made++;reflectionRevision++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
+  const verge=verges(tx,tz,data.features),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  for(const a of arrival)chunk.add(a.mesh);
+  chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]});made++;reflectionRevision++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
  }
  function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
   if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
   queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
-  for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();zones.delete(k);dropped++;reflectionRevision++;}
+  for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();for(const a of v.arrival)a.dispose();zones.delete(k);dropped++;reflectionRevision++;}
   if(!zones.has(id))build(tx,tz);
  }
  function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
@@ -191,7 +213,7 @@ async function start(){
  function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
    const g=mesh.geometry,n=(g.index?.count??g.attributes.position.count)/3*(mesh.isInstancedMesh?mesh.count:1);totals[name]=(totals[name]??0)+n;});}
-  for(const z of zones.values()){count('terrain',z.ground);count('buildingsAndTrees',z.scenery);count('understory',z.verge);if(z.road)count('roads',z.road);count('water',z.water);}count('horizon',horizonMesh);districts?.forEachVisible?.(asset=>count('districts',asset));return totals;
+  for(const z of zones.values()){count('terrain',z.ground);count('buildingsAndTrees',z.scenery);count('understory',z.verge);for(const a of z.arrival)count('marketArrival',a.mesh);if(z.road)count('roads',z.road);count('water',z.water);}count('horizon',horizonMesh);districts?.forEachVisible?.(asset=>count('districts',asset));return totals;
  }
  Object.defineProperty(window,'villageBudget',{value:budget});Object.defineProperty(window,'villageStatus',{value:stats});let last=performance.now();
  function render(now){
@@ -220,6 +242,7 @@ async function start(){
   for(const v of zones.values()){const o=v.chunk.position,dx=Math.max(o.x-x,0,x-o.x-U),dz=Math.max(o.z-z,0,z-o.z-U),nearest=Math.hypot(dx,dz);
    v.verge.visible=fine||nearest<145;if(v.verge.visible)v.verge.userData.update(x,z,overview,fine);
    v.scenery.userData.setFar?.(!fine&&nearest>210);
+   for(const a of v.arrival)a.refresh(x,z);
   }
   let wet=sampleAt(x,z).waterDistance,wx=sampleAt(x+1,z).waterDistance-wet,wz=sampleAt(x,z+1).waterDistance-wet;
   let waterFacing=(Math.sin(yaw)*wx+Math.cos(yaw)*wz)/Math.max(.0001,Math.hypot(wx,wz));

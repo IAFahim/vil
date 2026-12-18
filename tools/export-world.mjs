@@ -6,6 +6,7 @@ import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
 import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
+import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
 import { dressUnits } from '../src/instance-shapes.mjs';
 import { Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
 
@@ -202,6 +203,14 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   if(dirt===undefined)dirt=glb.mat('Dirt access paths',[158,136,95]);
   glb.node({name:f.id+'-path',mesh:glb.mesh(def.name+' | dirt access',[glb.prim(trail,dirt)]),translation:[f.x-ox,0,f.z-oz],extras:{districtPath:f.id}},objects);
   modeled++;heroCount++;continue;
+ }
+ if(f.kind==='arrival'){
+  const expected=haatArrivalOwner(f.id);
+  if(!expected||expected.tx!==tx||expected.tz!==tz||f.x!==expected.x||f.z!==expected.z)throw Error('Arrival owner mismatch: '+f.id);
+  const shape=haatArrivalGeometry(expected,api.heightAt,api.sampleAt,{tileSize:L,segments:N});
+  const mesh=glb.mesh(f.style,[glb.prim(shape,mKit)]);
+  glb.node({name:named(f.id),mesh,translation:[f.x-ox,0,f.z-oz],extras:{kind:'arrival',arrivalArt:f.id}},objects);
+  modeled++;continue;
  }
  if(f.kind==='dressing'){
   if(Math.floor(f.x/L)!==tx||Math.floor(f.z/L)!==tz)throw Error('Context owner mismatch '+f.id);

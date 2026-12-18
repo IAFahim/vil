@@ -1,0 +1,191 @@
+{
+  "evidence": "Measured at identical frozen poses in one Chromium/SwiftShader pass. No FPS/Unity performance claim.",
+  "browser": "143.0.7499.0",
+  "home": {
+    "home": {
+      "calls": 79,
+      "triangles": 199751,
+      "scene": {
+        "terrain": 25068,
+        "buildingsAndTrees": 108352,
+        "understory": 62679,
+        "roads": 2796,
+        "water": 16
+      }
+    },
+    "homeAssetFetches": [
+      "areca.glb",
+      "banana.glb",
+      "homestead.glb",
+      "mango-shade-lod1.glb",
+      "mango-shade.glb",
+      "pond-ghat.glb",
+      "reedbed.glb",
+      "tea-stall.glb"
+    ]
+  },
+  "poses": [
+    {
+      "id": "street-to-market",
+      "eye": [
+        6897.889266443812,
+        4.4076193534554395,
+        1997.1740923354978
+      ],
+      "camera": [
+        2.059315690312075,
+        -0.078
+      ],
+      "calls": [
+        66,
+        68
+      ],
+      "triangles": [
+        130496,
+        137864
+      ],
+      "delta": [
+        2,
+        7368
+      ],
+      "beforeSha256": "c09905fbcbeffd56483f0ffb7e8f954ff37166cd71232e06edf3f30a8329f48f",
+      "afterSha256": "ed4328e629261cb77616c2b0a1a2ad2f4185c980cb13a279d087fcb865a7f60a",
+      "pairedWebpSha256": "45d6fa8e86ebfff45066481628efbff2d9c6ee3767f814bf0b53b15aab976c35"
+    },
+    {
+      "id": "market-to-water",
+      "eye": [
+        6902.386,
+        4.273,
+        1990.107
+      ],
+      "camera": [
+        1.4423,
+        -0.07884
+      ],
+      "calls": [
+        74,
+        76
+      ],
+      "triangles": [
+        147836,
+        155204
+      ],
+      "delta": [
+        2,
+        7368
+      ],
+      "beforeSha256": "61c7ea5fca62752d95a6ba3a5ccd3b7af14e26c4c35101431c77197f5ba0b931",
+      "afterSha256": "b532e4dc86ff0ea4121d001fcabcf7778436338400d3164b3041fd0c615d4a79",
+      "pairedWebpSha256": "b426c429cc5010df9a64906c09e947cd370872034d1a77f4d3d99906b397edf6"
+    },
+    {
+      "id": "timber-landing",
+      "eye": [
+        6886.183901465798,
+        3.446018790001334,
+        1984.6947081066392
+      ],
+      "camera": [
+        -0.2362310080617224,
+        -0.24
+      ],
+      "calls": [
+        75,
+        76
+      ],
+      "triangles": [
+        104518,
+        107426
+      ],
+      "delta": [
+        1,
+        2908
+      ],
+      "beforeSha256": "986278470f0a941b947c137849683939ca6a5bde3bffabbf3537da5ac31a9390",
+      "afterSha256": "30568209aea0d06dd32c52d9b08733225c5139bb42a1f5699725230ac5d39c78",
+      "pairedWebpSha256": "d8bdeb37871c14ac4ae3fa335d4e240ff44a7b32316609a19e76c9aa27020d51"
+    },
+    {
+      "id": "growing-beds",
+      "eye": [
+        6859.006961110089,
+        4.378126104841735,
+        2042.4401539262205
+      ],
+      "camera": [
+        -0.6594648160976934,
+        -0.115
+      ],
+      "calls": [
+        62,
+        64
+      ],
+      "triangles": [
+        99678,
+        107046
+      ],
+      "delta": [
+        2,
+        7368
+      ],
+      "beforeSha256": "60fe28ed061058f5aa510e27b9c14ec97535f0e9b007e038c1336dfaf7addbf9",
+      "afterSha256": "8812864d29aba60237762a32bb3806d317efaf0cbf2319ee6a4f3287acd81176",
+      "pairedWebpSha256": "b2b9b8472944e179576b20bad5b02650ec977996f7a39c4a3377ede809f69e15"
+    },
+    {
+      "id": "far-arrival",
+      "eye": [
+        6875.346816237366,
+        4.467985039560933,
+        2098.240706203233
+      ],
+      "camera": [
+        -0.02471804423969606,
+        -0.044
+      ],
+      "calls": [
+        64,
+        66
+      ],
+      "triangles": [
+        132470,
+        136942
+      ],
+      "delta": [
+        2,
+        4472
+      ],
+      "beforeSha256": "c2b79127250c1d340ab13944a18dcb8dc6785668c8a0402948035183c877945b",
+      "afterSha256": "9bac50da3b1c59826f5b7587dbd4b1aaa8dca99a209ef1a6e1f161fc8becd665",
+      "pairedWebpSha256": "ae66835a4e73feebccb403fa8463d8e771375d9fe151ff668e198fe6b9d1d6d1"
+    }
+  ],
+  "traversal": {
+    "waypoints": 14,
+    "deckFloorsCm": [
+      195,
+      180,
+      168,
+      156,
+      144,
+      133,
+      122,
+      111,
+      100,
+      96
+    ]
+  },
+  "tiles": [
+    {
+      "id": "27-7",
+      "glb": "cbc67ba1e23a3028a761bc061cb44f7ec40c3071770b4712753bd52a5c38e2b8",
+      "placements": "963807ec4d238cf68398b25d54a395a26379664de4f487ce3143621e4ca60aca"
+    },
+    {
+      "id": "27-8",
+      "glb": "3d9549f4399068db9339997b75c458ae1c41d1c29efe1cb6a446e2dbb748d1a0",
+      "placements": "34832881a03adce6279c4b749a9bd78e02e3ff7d4bcae9ff06992dc87d0fa1a1"
+    }
+  ]
+}
