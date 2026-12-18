@@ -11,6 +11,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.
 - [Authored GLB buildings and environment props](assets/models): reusable assets in metre units.
 - [Canal haat](assets/canal-market/README.md): a walk-in market with eight stalls and its own editable source. This standalone asset is not yet placed in the playable world.
+- [Riverside school](assets/districts/riverside-school/README.md): a reusable three-classroom campus with an open assembly pavilion. Not yet placed in the playable world.
 - [Editable Blender source](assets/source/delta-heritage-kit.blend): original meshes and materials.
 - [Terrain and procedural world model](docs/world-model.md): metric coordinates, waterways, roads, and repeatable placement.
 - [Mapped center atlas](reference.html) (serve it locally) and [data guide](docs/geodata.md): a separately attributed OpenStreetMap extract around Kadamtala, not the source of the full playable terrain.

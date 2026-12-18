@@ -1,0 +1,164 @@
+{
+  "id": "riverside-learning-court",
+  "provenance": "Original fictional school. No verified geographic placement.",
+  "unitMetres": 1,
+  "front": "+Z glTF, -Y Blender",
+  "gltfBounds": {
+    "min": [
+      -11.55,
+      -0.085,
+      -7.48
+    ],
+    "max": [
+      12.56,
+      5.681,
+      10.0
+    ]
+  },
+  "portsLocalXZ": {
+    "courtyard": [
+      0,
+      9.95
+    ],
+    "stair": [
+      0,
+      3.0
+    ],
+    "rampToe": [
+      11.7,
+      9.68
+    ]
+  },
+  "floorAboveGradeM": 0.6,
+  "glbBytes": 955508,
+  "blendBytes": 327868,
+  "sha256": {
+    "glb": "0064270bb7691e68e0b0817bcb2ec9faad0702ad0fc404e26427c6245064c1a8",
+    "blend": "3e7f6d1a47c638343416ebba3c0850e7e00ac0b0bb6b7d173a5345ab09047436"
+  },
+  "meshes": 11,
+  "triangles": 12212,
+  "materials": 1,
+  "meshPrimitives": 11,
+  "coldBlenderResults": {
+    "blend": {
+      "meshes": 11,
+      "triangles": 12212,
+      "blenderBounds": [
+        [
+          -11.55,
+          -10.0,
+          -0.085
+        ],
+        [
+          12.56,
+          7.48,
+          5.681
+        ]
+      ],
+      "routes": {
+        "classroom -7.1": {
+          "probes": 162,
+          "maxCentreStepM": 0,
+          "minOverheadM": 2.337
+        },
+        "classroom 0": {
+          "probes": 162,
+          "maxCentreStepM": 0,
+          "minOverheadM": 2.337
+        },
+        "classroom 7.1": {
+          "probes": 162,
+          "maxCentreStepM": 0,
+          "minOverheadM": 2.337
+        },
+        "gallery": {
+          "probes": 531,
+          "maxCentreStepM": 0.004,
+          "minOverheadM": 3.143
+        },
+        "ramp": {
+          "probes": 273,
+          "maxCentreStepM": 0.0103,
+          "minOverheadM": 3.131
+        },
+        "stairs": {
+          "probes": 99,
+          "maxCentreStepM": 0.153,
+          "minOverheadM": 2.965
+        },
+        "assembly": {
+          "probes": 123,
+          "maxCentreStepM": 0.0,
+          "minOverheadM": 3.555
+        }
+      },
+      "boardBackingChecks": 9,
+      "closedDoorControls": 3
+    },
+    "glb": {
+      "meshes": 11,
+      "triangles": 12212,
+      "blenderBounds": [
+        [
+          -11.55,
+          -10.0,
+          -0.085
+        ],
+        [
+          12.56,
+          7.48,
+          5.681
+        ]
+      ],
+      "routes": {
+        "classroom -7.1": {
+          "probes": 162,
+          "maxCentreStepM": 0,
+          "minOverheadM": 2.337
+        },
+        "classroom 0": {
+          "probes": 162,
+          "maxCentreStepM": 0,
+          "minOverheadM": 2.337
+        },
+        "classroom 7.1": {
+          "probes": 162,
+          "maxCentreStepM": 0,
+          "minOverheadM": 2.337
+        },
+        "gallery": {
+          "probes": 531,
+          "maxCentreStepM": 0.004,
+          "minOverheadM": 3.143
+        },
+        "ramp": {
+          "probes": 273,
+          "maxCentreStepM": 0.0103,
+          "minOverheadM": 3.131
+        },
+        "stairs": {
+          "probes": 99,
+          "maxCentreStepM": 0.153,
+          "minOverheadM": 2.965
+        },
+        "assembly": {
+          "probes": 123,
+          "maxCentreStepM": 0.0,
+          "minOverheadM": 3.555
+        }
+      },
+      "boardBackingChecks": 9,
+      "closedDoorControls": 3
+    }
+  },
+  "notCertified": [
+    "site survey",
+    "cyclone shelter",
+    "flood level",
+    "code compliance",
+    "Unity runtime",
+    "engine collision or navmesh",
+    "device performance"
+  ]
+}
