@@ -1,0 +1,65 @@
+{
+  "browser": "143.0.7499.0",
+  "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    1000,
+    650
+  ],
+  "firstRenderedMs": 1608,
+  "nearTilesReadyMs": 5862,
+  "home": {
+    "detail": "balanced",
+    "drawCalls": 79,
+    "visibleTriangles": 199751,
+    "heroInstances": 9,
+    "activeTiles": 25,
+    "kit": [
+      "pond-ghat",
+      "tea-stall",
+      "homestead"
+    ]
+  },
+  "walkDeltaMetres": 0.54,
+  "atlasJumpMetres": 6166.7,
+  "evicted": 35,
+  "stairRoute": {
+    "stepSupportMm": [
+      2140,
+      1975,
+      1810,
+      1645,
+      1480,
+      1315,
+      1150,
+      985,
+      820,
+      655
+    ],
+    "unbridgedWaterCrossings": 0,
+    "from": [
+      7008.4,
+      5001
+    ],
+    "lastWalkable": [
+      7028.38,
+      5001
+    ],
+    "eyeDrop": 2.37,
+    "stopDrift": 0,
+    "ground": {
+      "ghat": true,
+      "kind": "water",
+      "water": -0.20500660233098245,
+      "height": 0.655
+    }
+  },
+  "files": [
+    "hero-lane",
+    "hero-overview",
+    "canal-landing",
+    "bank-overlook",
+    "bank-overlook-high"
+  ],
+  "consoleErrors": [],
+  "externalRequests": []
+}
