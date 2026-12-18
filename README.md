@@ -14,6 +14,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 - [Canal haat](assets/canal-market/README.md): a walk-in market with eight stalls and its own editable source. Visit it from the atlas and walk across the vendor hall from the street ramp or canal stairs.
 - [Riverside school](assets/districts/riverside-school/README.md): a reusable three-classroom campus with an open assembly pavilion. Visit it from the atlas and enter all three classrooms from the verandah.
 - [Editable Blender source](assets/source/delta-heritage-kit.blend): original meshes and materials.
+- [School shade and the working canal landing](docs/district-context.md): ramps, a market loading route, the timber dock, and a moored dingi.
 - [School and market district guide](docs/secondary-districts.md): walking routes, actual terrain placement and import cells.
 - [Terrain and procedural world model](docs/world-model.md): metric coordinates, waterways, roads, and repeatable placement.
 - [Mapped center atlas](reference.html) (serve it locally) and [data guide](docs/geodata.md): a separately attributed OpenStreetMap extract around Kadamtala, not the source of the full playable terrain.

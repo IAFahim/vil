@@ -1,11 +1,11 @@
 import * as T from 'three';
+import {dressUnits} from './instance-shapes.mjs';
+import {contextRecipe} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 
 const A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3(),Q=new T.Quaternion(),S=new T.Vector3(),Y=new T.Vector3(0,1,0),M=new T.Matrix4(),R=new T.Matrix4(),C=new T.Color();
 const unit={
- box:new T.BoxGeometry(1,1,1),
- pole:new T.CylinderGeometry(.5,.58,1,7),
- tuft:new T.IcosahedronGeometry(1,1),
+ ...dressUnits,
  cloud:new T.IcosahedronGeometry(1,0),
  plane:new T.ConeGeometry(.7,1,4)
 };
@@ -51,6 +51,17 @@ export function makeScenery(features,origin,heightAt,opts={}){
   let pw=f.width??(kind==='shop'?5.2:6.8), pd=f.depth??f.length??(kind==='shop'?4:5);
   const isBuilding=['house','shop','workshop','teaStall','homestead','tea-stall'].includes(kind);
   const key=nativeKeys[kind]??(kind==='homestead'||kind==='tea-stall'||kind==='pond-ghat'?kind:null);
+  if(kind==='dressing'){
+   const recipe=contextRecipe(f.art);
+   if(!recipe)throw Error('Unknown context art: '+f.art);
+   for(const p of recipe.parts){
+    if(p.shape==='beam')beam(b,p.a,p.b,p.w,p.color);
+    else push(p.shape,b,...p.point,...p.scale,p.color,p.roll,p.pitch,p.yaw);
+   }
+   const c=Math.cos(f.rotation),s=Math.sin(f.rotation);
+   for(const o of recipe.solids)colliders.push({x:f.x+o.x*c+o.z*s,z:f.z-o.x*s+o.z*c,w:o.w,d:o.d,yaw:f.rotation+o.yaw});
+   continue;
+  }
   if(key&&isHero&&library.has(key)){
    const obj=library.get(key).clone(true),bb=new T.Box3().setFromObject(obj),dims=bb.getSize(new T.Vector3());let sx=pw/Math.max(1,dims.x),sz=pd/Math.max(1,dims.z);
    if(kind==='ghat'){sx=sz=f.scale??1}
@@ -119,7 +130,7 @@ export function makeScenery(features,origin,heightAt,opts={}){
    const scale=f.scale??1;const h=f.height??(kind==='palm'?(9+variant*5):(5.5+variant*5))*scale;
    const radius=f.radius??f.crownRadius??(kind==='palm'?h*.37:h*.36);
    if(kind==='palm'){
-    const bend=(variant-.5)*.6;beam(b,[0,0,0],[bend,h*.57,0],.29+variant*.12,0x857760);beam(b,[bend,h*.56,0],[bend*3,h,0],.23+variant*.1,0x81785c);
+    const bend=(variant-.5)*.6*(f.contextShade?.45:1);beam(b,[0,0,0],[bend,h*.57,0],.29+variant*.12,0x857760);beam(b,[bend,h*.56,0],[bend*3,h,0],.23+variant*.1,0x81785c);
     for(let k=0;k<10;k++){let yaw=k*2.399+variant;
      push('frond',b,bend*3,h-.10,0,radius*.64,1.2+radius*.57,radius*(.78+.28*rnd(seed+k+41)),rgb([0x637535,0x718440,0x505c31,0x778a42][k%4],.09*rnd(seed+k)),(k%3-1)*.25,.10+.18*(k%3),yaw);
     }
@@ -130,7 +141,7 @@ export function makeScenery(features,origin,heightAt,opts={}){
      if(k<3)beam(b,[0,h*.40,0],[ox,yy,oz],.23,0x76634e);
      push('tuft',b,ox,yy,oz,rr,rr*(.69+.10*rnd(seed+k)),rr,rgb([0x506533,0x516738,0x6b7c40,0x657a3d,0x738345,0x526531][k],(variant-.5)*.21),.1,0,an);
     }
-   }continue;
+   }if(f.contextShade)colliders.push({x:f.x,z:f.z,w:.64,d:.64,yaw:f.rotation});continue;
   }
   if(kind==='ghat'||kind==='pond-ghat'){
    let w=f.width??4.2;

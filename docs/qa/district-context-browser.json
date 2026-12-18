@@ -1,0 +1,336 @@
+{
+  "stats": [
+    {
+      "version": "baseline",
+      "view": "school-perch",
+      "camera": [
+        8416.19613590338,
+        4.842243023888107,
+        7654.771461135015,
+        -2.4232016674224157,
+        -0.1
+      ],
+      "calls": 66,
+      "triangles": 140028,
+      "medianFrameMs": 221,
+      "p90FrameMs": 255.2
+    },
+    {
+      "version": "baseline",
+      "view": "school-ramp",
+      "camera": [
+        8420.597002599101,
+        4.832106876570778,
+        7687.616198496219,
+        -0.6454231494792453,
+        -0.06
+      ],
+      "calls": 71,
+      "triangles": 110200,
+      "medianFrameMs": 236.5,
+      "p90FrameMs": 256.7
+    },
+    {
+      "version": "baseline",
+      "view": "market-entry",
+      "camera": [
+        6884.463742721411,
+        4.370384099199891,
+        2019.9176147711112,
+        0.355482332929339,
+        -0.035
+      ],
+      "calls": 62,
+      "triangles": 117144,
+      "medianFrameMs": 349.9,
+      "p90FrameMs": 444.7
+    },
+    {
+      "version": "baseline",
+      "view": "weighing-shed",
+      "camera": [
+        6882.641917193598,
+        4.373031816698569,
+        2022.3560470023224,
+        2.1303873580306956,
+        -0.1
+      ],
+      "calls": 73,
+      "triangles": 128374,
+      "medianFrameMs": 421,
+      "p90FrameMs": 714.6
+    },
+    {
+      "version": "baseline",
+      "view": "shore-landing",
+      "camera": [
+        6886.183901465798,
+        3.446018790001334,
+        1984.6947081066392,
+        -0.2362310080617224,
+        -0.24
+      ],
+      "calls": 72,
+      "triangles": 93618,
+      "medianFrameMs": 146,
+      "p90FrameMs": 186.8
+    },
+    {
+      "version": "baseline",
+      "view": "working-shore",
+      "camera": [
+        6902.386,
+        4.273,
+        1990.107,
+        1.4423,
+        -0.07884
+      ],
+      "calls": 74,
+      "triangles": 140064,
+      "medianFrameMs": 200.9,
+      "p90FrameMs": 355.9
+    },
+    {
+      "version": "candidate",
+      "view": "school-perch",
+      "camera": [
+        8416.19613590338,
+        4.842243023888107,
+        7654.771461135015,
+        -2.4232016674224157,
+        -0.1
+      ],
+      "calls": 66,
+      "triangles": 145076,
+      "medianFrameMs": 319.4,
+      "p90FrameMs": 450.9
+    },
+    {
+      "version": "candidate",
+      "view": "school-ramp",
+      "camera": [
+        8420.597002599101,
+        4.832106876570778,
+        7687.616198496219,
+        -0.6454231494792453,
+        -0.06
+      ],
+      "calls": 71,
+      "triangles": 115248,
+      "medianFrameMs": 341.1,
+      "p90FrameMs": 581.6
+    },
+    {
+      "version": "candidate",
+      "view": "market-entry",
+      "camera": [
+        6884.463742721411,
+        4.370384099199891,
+        2019.9176147711112,
+        0.355482332929339,
+        -0.035
+      ],
+      "calls": 62,
+      "triangles": 125516,
+      "medianFrameMs": 439.5,
+      "p90FrameMs": 809.8
+    },
+    {
+      "version": "candidate",
+      "view": "weighing-shed",
+      "camera": [
+        6882.641917193598,
+        4.373031816698569,
+        2022.3560470023224,
+        2.1303873580306956,
+        -0.1
+      ],
+      "calls": 75,
+      "triangles": 136254,
+      "medianFrameMs": 295,
+      "p90FrameMs": 558.5
+    },
+    {
+      "version": "candidate",
+      "view": "shore-landing",
+      "camera": [
+        6886.183901465798,
+        3.446018790001334,
+        1984.6947081066392,
+        -0.2362310080617224,
+        -0.24
+      ],
+      "calls": 73,
+      "triangles": 101246,
+      "medianFrameMs": 147.1,
+      "p90FrameMs": 173.6
+    },
+    {
+      "version": "candidate",
+      "view": "working-shore",
+      "camera": [
+        6902.386,
+        4.273,
+        1990.107,
+        1.4423,
+        -0.07884
+      ],
+      "calls": 74,
+      "triangles": 147836,
+      "medianFrameMs": 134.1,
+      "p90FrameMs": 154.6
+    }
+  ],
+  "reports": [
+    {
+      "version": "baseline",
+      "home": {
+        "calls": 79,
+        "triangles": 199751
+      },
+      "glbFetchedAtHome": [
+        "homestead.glb",
+        "tea-stall.glb",
+        "pond-ghat.glb",
+        "mango-shade.glb",
+        "mango-shade-lod1.glb",
+        "banana.glb",
+        "areca.glb",
+        "reedbed.glb"
+      ]
+    },
+    {
+      "version": "candidate",
+      "home": {
+        "calls": 79,
+        "triangles": 199751
+      },
+      "glbFetchedAtHome": [
+        "homestead.glb",
+        "tea-stall.glb",
+        "pond-ghat.glb",
+        "mango-shade.glb",
+        "mango-shade-lod1.glb",
+        "banana.glb",
+        "areca.glb",
+        "reedbed.glb"
+      ]
+    },
+    {
+      "walkingWaypoints": [
+        {
+          "end": [
+            -17,
+            0.24
+          ],
+          "world": [
+            6886.259881998883,
+            1990.2764045934232
+          ],
+          "floor": 2.398
+        },
+        {
+          "end": [
+            -19.32,
+            0.85
+          ],
+          "world": [
+            6886.602024980159,
+            1987.870611963051
+          ],
+          "floor": 2.099
+        },
+        {
+          "end": [
+            -21.31,
+            1.73
+          ],
+          "world": [
+            6886.562155815053,
+            1985.8084223305748
+          ],
+          "floor": 1.884
+        },
+        {
+          "end": [
+            -22.21,
+            2.24
+          ],
+          "world": [
+            6886.448410437862,
+            1984.7946333921525
+          ],
+          "floor": 1.78
+        },
+        {
+          "end": [
+            -24.1,
+            2.24
+          ],
+          "world": [
+            6887.100868802941,
+            1983.020824472954
+          ],
+          "floor": 1.56
+        },
+        {
+          "end": [
+            -26.45,
+            2.24
+          ],
+          "world": [
+            6887.987404154261,
+            1980.8632885632899
+          ],
+          "floor": 1
+        },
+        {
+          "end": [
+            -28.56,
+            2.24
+          ],
+          "world": [
+            6888.81833104575,
+            1978.8536730797648
+          ],
+          "floor": 0.96
+        },
+        {
+          "end": [
+            -26.3,
+            2.24
+          ],
+          "world": [
+            6888.030204594559,
+            1980.7597350744468
+          ],
+          "floor": 1
+        },
+        {
+          "end": [
+            -22.7,
+            2.24
+          ],
+          "world": [
+            6886.674733706649,
+            1984.037903876471
+          ],
+          "floor": 1.8
+        }
+      ],
+      "recordedTreadsCm": [
+        195,
+        180,
+        168,
+        156,
+        144,
+        133,
+        122,
+        111,
+        100,
+        96
+      ]
+    }
+  ],
+  "browser": "143.0.7499.0"
+}

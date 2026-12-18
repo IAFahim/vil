@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
+import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
+import { dressUnits } from '../src/instance-shapes.mjs';
+import { Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const vec = (x,y,z) => [x,y,z];
@@ -102,7 +105,7 @@ function appendKit(glb,k){
 }
 function addKitNodes(glb,nodes,parent){for(const r of nodes){const id=glb.node({...r.node},parent);addKitNodes(glb,r.children,id);}}
 function pathGeometry(def,f,api,options){
- const {positions:pos,indices:idx}=districtPathMesh(def,f,api.heightAt,options),nor=Array(pos.length).fill(0);
+ const {positions:pos,indices:idx}=districtPathMesh(contextPathDef(def),f,api.heightAt,options),nor=Array(pos.length).fill(0);
  for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
   const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
   if(!(y>0))throw Error('Invalid district approach triangle in '+def.id);
@@ -118,6 +121,29 @@ function checkedDistricts(api,features,tx,tz,L){const definitions=new Map();
   const shared=districtPlacement(def,api.heightAt);for(const axis of ['x','y','z','scale','rotation'])if(!Number.isFinite(shared[axis])||f[axis]!==shared[axis])throw Error('District transform mismatch '+f.id+' ('+axis+')');
   definitions.set(f.id,def);
  }return definitions;
+}
+function contextGeometry(art){
+ const recipe=contextRecipe(art);if(!recipe)throw Error('Unknown context recipe: '+art);
+ const d=blank(),A=new Vector3(),B=new Vector3(),P=new Vector3(),N=new Vector3(),Y=new Vector3(0,1,0),S=new Vector3();
+ const Q=new Quaternion(),M=new Matrix4(),normal=new Matrix3();
+ for(const p of recipe.parts){
+  let geo;
+  if(p.shape==='beam'){
+   A.fromArray(p.a);B.fromArray(p.b).sub(A);const scale=B.length();
+   Q.setFromUnitVectors(Y,B.clone().normalize());A.addScaledVector(B,.5);S.set(p.w,scale,p.w);geo=dressUnits.pole;
+  }else{
+   A.fromArray(p.point);S.fromArray(p.scale);Q.setFromEuler(new Euler(p.pitch??0,p.yaw??0,p.roll??0,'YXZ'));geo=dressUnits[p.shape];
+  }
+  M.compose(A,Q,S);normal.getNormalMatrix(M);
+  const pos=geo.getAttribute('position'),nor=geo.getAttribute('normal'),base=d.pos.length/3,idx=geo.index;
+  const col=[16,8,0].map(n=>Math.round(linear(((p.color>>n)&255)/255)*255));
+  for(let i=0;i<pos.count;i++){
+    P.fromBufferAttribute(pos,i).applyMatrix4(M);N.fromBufferAttribute(nor,i).applyNormalMatrix(normal);
+    d.pos.push(P.x,P.y,P.z);d.nor.push(N.x,N.y,N.z);d.col.push(...col,255);
+  }
+  for(let i=0;i<(idx?.count??pos.count);i++)d.idx.push(base+(idx?idx.getX(i):i));
+ }
+ return d;
 }
 function protoSize(data){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  for(let i=0;i<data.pos.length;i++){const v=data.pos[i],j=i%3;lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v);}return hi.map((v,i)=>v-lo[i]);}
@@ -176,6 +202,13 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   if(dirt===undefined)dirt=glb.mat('Dirt access paths',[158,136,95]);
   glb.node({name:f.id+'-path',mesh:glb.mesh(def.name+' | dirt access',[glb.prim(trail,dirt)]),translation:[f.x-ox,0,f.z-oz],extras:{districtPath:f.id}},objects);
   modeled++;heroCount++;continue;
+ }
+ if(f.kind==='dressing'){
+  if(Math.floor(f.x/L)!==tx||Math.floor(f.z/L)!==tz)throw Error('Context owner mismatch '+f.id);
+  let art=prototypes.get(f.art);if(!art){art=glb.mesh(f.style,[glb.prim(contextGeometry(f.art),mKit)]);prototypes.set(f.art,art);}
+  glb.node({name:named(f.id),mesh:art,translation:[f.x-ox,f.y,f.z-oz],
+   rotation:[0,Math.sin(f.rotation*.5),0,Math.cos(f.rotation*.5)],extras:{kind:f.kind,contextArt:f.art}},objects);
+  modeled++;continue;
  }
  if(!known.has(f.kind))continue;
  const rot=f.rotation??0;const scale=Number.isFinite(f.scale)?[f.scale,f.scale,f.scale]:Array.isArray(f.scale)&&f.scale.length===3?f.scale.map(Number):[1,1,1];

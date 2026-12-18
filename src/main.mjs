@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {contextDeckAt,contextGroundAt} from './district-context.mjs';
 import {WORLD,GHAT,heightAt,surfaceHeightAt,sampleAt,tileAt,terrainGridAt,ROADS,RIVERS,PONDS} from './world.mjs';
 import {makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
 import {verges,floraKits,floraStatus} from './verges.mjs';
@@ -91,7 +92,9 @@ async function start(){
   for(const r of rows){const d=(r.w+r.d)*.5+.31;xmin=Math.min(xmin,r.x-d);xmax=Math.max(xmax,r.x+d);zmin=Math.min(zmin,r.z-d);zmax=Math.max(zmax,r.z+d);}
   if(rows.length)districtSolids.set(id,{rows,xmin,xmax,zmin,zmax});else districtSolids.delete(id);
  }
- function navSample(px,pz){const q=sampleAt(px,pz);
+ function navSample(px,pz){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
+  if(y!==null)return {...q,surfaceHeight:Math.max(y,q.surfaceHeight),districtFloor:true,contextDeck:true};
+  const approach=contextGroundAt(px,pz,heightAt,q.surfaceHeight);if(approach!==null)return {...q,surfaceHeight:approach,districtFloor:true};
   for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
   return q;
  }
@@ -111,7 +114,7 @@ async function start(){
   if(!zones.has(id))build(tx,tz);
  }
  function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
-  const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat)return false;
+  const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
   const blocked=o=>{let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
    return Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28;};
   for(const {rows,xmin,xmax,zmin,zmax} of districtSolids.values())if(x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax&&rows.some(blocked))return false;

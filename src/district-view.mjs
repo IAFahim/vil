@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {contextPathDef} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 import {WORLD,heightAt,tileAt} from './world.mjs';
 import {DISTRICTS,districtFloorAt,districtPathMesh,districtSolids,districtToWorld} from './districts.mjs';
@@ -26,7 +27,7 @@ export function installDistricts(scene,ui){
    root.scale.setScalar(placement.scale);
    root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
    asset.add(root);
-   const {positions,indices}=districtPathMesh(def,placement,heightAt,{tileSize:WORLD.tileSize});
+   const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
    const trail=new T.Mesh(g,mat);

@@ -1,0 +1,229 @@
+{
+  "tiles": {
+    "27,7": "414b5bc6a49fcf4cc951f7727b3c794824a0c6754ad448d48b999647a251e880",
+    "27,8": "d726f986d0c247f17a7f2d174ae92fd35d3fbe959a817c2d77b7813b4f2610c6",
+    "33,30": "0242cc14d7b8b4a8a43a0e1f76dc59d257a4951863ee0c077e7c05e7f5b1ee9b",
+    "28,20": "8167591360ec83063263a244878947fc22675e20eeba6bd1a27b677451a718a9"
+  },
+  "sourceGroveRerun": "4f384c951435fd6ce63b628edd4a8fe55b7ed5cbbdc36d4cb4029b97d1ae4c7c",
+  "districts": [
+    [
+      "district-riverside-school",
+      [
+        {
+          "id": "district-riverside-school-grove-1",
+          "kind": "tree",
+          "x": 8423.3928,
+          "z": 7656.3811,
+          "u": -16.5,
+          "v": 8,
+          "radius": 3.2,
+          "clearance": {
+            "boundary": 1.75,
+            "path": 12.679,
+            "other": 6.555,
+            "grove": 100,
+            "dry": 55.952,
+            "road": 6.154
+          }
+        },
+        {
+          "id": "district-riverside-school-grove-2",
+          "kind": "palm",
+          "x": 8417.273,
+          "z": 7655.4875,
+          "u": -18,
+          "v": 14,
+          "radius": 1.7,
+          "clearance": {
+            "boundary": 5.89,
+            "path": 15.635,
+            "other": 5.722,
+            "grove": 1.285,
+            "dry": 56.883,
+            "road": 1.774
+          }
+        },
+        {
+          "id": "district-riverside-school-grove-5",
+          "kind": "tree",
+          "x": 8442.4975,
+          "z": 7656.4743,
+          "u": -14.5,
+          "v": -11,
+          "radius": 3,
+          "clearance": {
+            "boundary": 1.593,
+            "path": 21.707,
+            "other": 5.902,
+            "grove": 3.316,
+            "dry": 60.424,
+            "road": 25.119
+          }
+        },
+        {
+          "id": "district-riverside-school-grove-7",
+          "kind": "tree",
+          "x": 8446.138,
+          "z": 7682.7421,
+          "u": 12,
+          "v": -12,
+          "radius": 3.2,
+          "clearance": {
+            "boundary": 1.32,
+            "path": 17.322,
+            "other": 7.422,
+            "grove": 12.735,
+            "dry": 35.489,
+            "road": 23.724
+          }
+        },
+        {
+          "id": "district-riverside-school-grove-9",
+          "kind": "tree",
+          "x": 8434.0016,
+          "z": 7691.9999,
+          "u": 20,
+          "v": 1,
+          "radius": 3,
+          "clearance": {
+            "boundary": 4.44,
+            "path": 8.002,
+            "other": 1.22,
+            "grove": 2.916,
+            "dry": 23.896,
+            "road": 10.303
+          }
+        },
+        {
+          "id": "district-riverside-school-grove-10",
+          "kind": "palm",
+          "x": 8427.9317,
+          "z": 7691.6039,
+          "u": 19,
+          "v": 7,
+          "radius": 1.6,
+          "clearance": {
+            "boundary": 4.84,
+            "path": 5.38,
+            "other": 3.939,
+            "grove": 1.483,
+            "dry": 24.257,
+            "road": 5.783
+          }
+        }
+      ]
+    ],
+    [
+      "district-canal-haat",
+      [
+        {
+          "id": "district-canal-haat-grove-1",
+          "kind": "palm",
+          "x": 6893.6261,
+          "z": 1992.7022,
+          "u": -17.5,
+          "v": -7.5,
+          "radius": 1.8,
+          "clearance": {
+            "boundary": 2.473,
+            "path": 1.661,
+            "other": 6.942,
+            "grove": 100,
+            "dry": 10.868,
+            "road": 1.748
+          }
+        },
+        {
+          "id": "district-canal-haat-grove-4",
+          "kind": "palm",
+          "x": 6874.7466,
+          "z": 1995.1648,
+          "u": -8,
+          "v": 9,
+          "radius": 1.65,
+          "clearance": {
+            "boundary": 1.617,
+            "path": 8.218,
+            "other": 1.748,
+            "grove": 11.516,
+            "dry": 14.84,
+            "road": 20.932
+          }
+        },
+        {
+          "id": "district-canal-haat-grove-5",
+          "kind": "palm",
+          "x": 6870.3785,
+          "z": 2003.097,
+          "u": 1,
+          "v": 10,
+          "radius": 1.65,
+          "clearance": {
+            "boundary": 2.617,
+            "path": 14.657,
+            "other": 10.783,
+            "grove": 5.755,
+            "dry": 23.075,
+            "road": 26.436
+          }
+        },
+        {
+          "id": "district-canal-haat-grove-6",
+          "kind": "tree",
+          "x": 6866.5517,
+          "z": 2012.3358,
+          "u": 11,
+          "v": 10,
+          "radius": 2.6,
+          "clearance": {
+            "boundary": 1.667,
+            "path": 12.264,
+            "other": 17.885,
+            "grove": 5.75,
+            "dry": 31.624,
+            "road": 30.661
+          }
+        },
+        {
+          "id": "district-canal-haat-grove-7",
+          "kind": "palm",
+          "x": 6868.4923,
+          "z": 2020.7164,
+          "u": 18,
+          "v": 5,
+          "radius": 1.9,
+          "clearance": {
+            "boundary": 2.704,
+            "path": 10.79,
+            "other": 15.886,
+            "grove": 4.102,
+            "dry": 40.536,
+            "road": 30.687
+          }
+        },
+        {
+          "id": "district-canal-haat-grove-9",
+          "kind": "palm",
+          "x": 6889.1731,
+          "z": 2015.2116,
+          "u": 5,
+          "v": -12,
+          "radius": 1.8,
+          "clearance": {
+            "boundary": 3.89,
+            "path": 1.91,
+            "other": 1.025,
+            "grove": 9.128,
+            "dry": 33.613,
+            "road": 9.514
+          }
+        }
+      ]
+    ]
+  ],
+  "native": {
+    "assets/districts/riverside-school/riverside-school.glb": "0064270bb7691e68e0b0817bcb2ec9faad0702ad0fc404e26427c6245064c1a8",
+    "assets/canal-market/kadamtala-canal-haat.glb": "88b6bd9c687c2630b414ce093b3bcfedcf36f4f8988d114300a044f10e139318"
+  }
+}

@@ -128,6 +128,7 @@ test('ghat export uses the renderer land samples, dry stairs and bank with unaff
 
 test('placed school and haat are packed only in their world owner, with native scene transforms and finite access meshes',async()=>{
  const w=await import('../src/world.mjs'),{DISTRICTS,districtPlacement,districtPathMesh,districtFloorAt,districtToWorld}=await import('../src/districts.mjs'),options={segments:32,textureSize:8};
+ const {contextPathDef}=await import('../src/district-context.mjs');
  for(const d of DISTRICTS){
   const f=districtPlacement(d,w.heightAt),tx=Math.floor(f.x/250),tz=Math.floor(f.z/250),r=buildTile(w,tx,tz,options),packed=readGlb(r.bytes);
   assert.deepEqual(r.features.filter(a=>a.id===f.id),[f]);
@@ -149,7 +150,7 @@ test('placed school and haat are packed only in their world owner, with native s
    assert.ok(Number.isFinite(want)&&Math.abs(found-want)<.025,`packed support at ${d.id} local ${u},${v}: ${found} versus ${want}`);}
   const [outsideX,outsideZ]=districtToWorld(f,20,20);assert.equal(rayY(tris,outsideX,outsideZ),-Infinity);
   const trail=packed.g.nodes.find(a=>a.name===d.id+'-path');assert.ok(trail);assert.deepEqual(trail.translation,[f.x-r.tile.origin[0],0,f.z-r.tile.origin[2]]);assert.equal(trail.rotation,undefined);
-  const geom=districtPathMesh(d,f,w.heightAt,{tileSize:w.WORLD.tileSize,segments:options.segments}),p=packed.g.meshes[trail.mesh].primitives[0];
+  const geom=districtPathMesh(contextPathDef(d),f,w.heightAt,{tileSize:w.WORLD.tileSize,segments:options.segments}),p=packed.g.meshes[trail.mesh].primitives[0];
   assert.deepEqual(acc(packed,p.attributes.POSITION),geom.positions.map(Math.fround));assert.deepEqual(acc(packed,p.indices),geom.indices);
   for(let i=0;i<geom.indices.length;i+=3){const [a,b,c]=geom.indices.slice(i,i+3).map(k=>geom.positions.slice(3*k,3*k+3));assert.ok((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0,'approach winding must face up');}
   const size=w.WORLD.tileSize,owner=tx+','+tz,neighbors=new Map([[owner,terrain(r,options.segments)]]);
