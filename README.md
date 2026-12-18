@@ -12,7 +12,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 - [Authored GLB buildings and environment props](assets/models): reusable assets in metre units.
 - [Editable Blender source](assets/source/delta-heritage-kit.blend): original meshes and materials.
 - [Terrain and procedural world model](docs/world-model.md): metric coordinates, waterways, roads, and repeatable placement.
-- [Mapped center reference](docs/geodata.md): a separately attributed OpenStreetMap extract around Kadamtala, not the source of the full playable terrain.
+- [Mapped center atlas](reference.html) (serve it locally) and [data guide](docs/geodata.md): a separately attributed OpenStreetMap extract around Kadamtala, not the source of the full playable terrain.
 - [Unity Editor placement helper](unity/Editor/VilWorldImporter.cs): uses imported glTF assets. It does not include a Unity runtime streamer or certify performance on a Unity device.
 
 ```sh
