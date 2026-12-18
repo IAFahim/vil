@@ -27,7 +27,7 @@ const hashes=[
  '0064270bb7691e68e0b0817bcb2ec9faad0702ad0fc404e26427c6245064c1a8',
  '88b6bd9c687c2630b414ce093b3bcfedcf36f4f8988d114300a044f10e139318'
 ];
-for(const [i,d] of DISTRICTS.entries()){
+for(const [i,d] of [school,haat].entries()){
  const tx=Math.floor(d.x/WORLD.tileSize),tz=Math.floor(d.z/WORLD.tileSize);
  const p=tileAt(tx,tz).features.find(f=>f.id===d.id);assert(p);
  records.set(d.id,p);meshes.set(d.id,await readAsset(d.asset,hashes[i]));
@@ -54,7 +54,7 @@ function samplesIn(d,p,nx,nz){
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)out.push(sampleAt(...districtToWorld(p,a+(c-a)*i/nx,b+(e-b)*j/nz)));
  return out;
 }
-for(const d of DISTRICTS){
+for(const d of [school,haat]){
  test(d.atlas+': one metric tile record without encroaching on road or water',()=>{
   const p=records.get(d.id),world=districtPlacement(d,heightAt);
   assert.deepEqual(p,world);assert.equal(p.scale,1);

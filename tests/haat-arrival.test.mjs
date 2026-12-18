@@ -43,8 +43,9 @@ test('all 2,240 original tile records are unchanged, including every starter and
  const hash=createHash('sha256'),changed=[];
  let count=0;
  for(let z=0;z<w.WORLD.tilesZ;z++)for(let x=0;x<w.WORLD.tilesX;x++){
-  const tile=w.tileAt(x,z),ordinary=tile.features.filter(f=>f.kind!=='arrival');
-  if(ordinary.length!==tile.features.length)changed.push([x,z,tile.features.length-ordinary.length]);
+  const tile=w.tileAt(x,z),ordinary=tile.features.filter(f=>f.kind!=='arrival'&&f.id!=='district-kashbank-hamlet');
+  const arrivals=tile.features.filter(f=>f.kind==='arrival').length;
+  if(arrivals)changed.push([x,z,arrivals]);
   hash.update(JSON.stringify(ordinary)+'\n');count+=ordinary.length;
  }
  assert.equal(count,baseline.features);assert.equal(hash.digest('hex'),baseline.placementFingerprint);

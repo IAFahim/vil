@@ -1,0 +1,126 @@
+{
+  "name": "Kashbank River Court",
+  "scope": "Standalone artwork and opt-in collider contract only; no viewer mount, remote write, browser walk, device timing or Unity import.",
+  "blenderVersion": "4.3.2",
+  "mesh": {
+    "reopenedFormats": [
+      "native Blender",
+      "Blender glTF importer from a blank scene"
+    ],
+    "glbSha256": "4b06f58937d0b21ce3d98befc9cfd9ed2319dd91444a9930f35b2dc3cedcee40",
+    "blendSha256": "c9758bbe9fa1d4700ee6e64a8f89b180e1c206fe1fc00cfa775f09e0ec9f0b64",
+    "gltfMeshNodes": 26,
+    "trianglesInBothFormats": 34456,
+    "physicalProbesPerFormat": 546,
+    "wallAndRoofControlsPerFormat": 6,
+    "namedCounts": {
+      "leveeRamp": 189,
+      "dryBankTrack": 69,
+      "riverStairs": 60,
+      "courtSpine": 42,
+      "h1-lime-house": 30,
+      "h1-lime-house-cross-court": 21,
+      "h2-blue-house": 30,
+      "h2-blue-house-cross-court": 21,
+      "h3-net-family": 30,
+      "h3-net-family-cross-court": 42,
+      "workVeranda": 12
+    },
+    "localBoundsMeters": [
+      [
+        -19.19,
+        -0.079,
+        -22.3
+      ],
+      [
+        19.14,
+        6.509,
+        37.873
+      ]
+    ],
+    "materialCount": 1,
+    "packedMaps": [
+      "base color",
+      "metallic roughness",
+      "normal"
+    ]
+  },
+  "engineFloorContract": {
+    "sweep": 6907,
+    "largestRise": 0.15188,
+    "largestCoordDelta": 4.662605871662072e-13,
+    "worldSolids": 67,
+    "negativeControls": 15
+  },
+  "twoPinTerrain": {
+    "checked": 2549,
+    "tile": [
+      7,
+      25
+    ],
+    "index": 1407,
+    "maxDeltaM": 0,
+    "analyticVsRenderedM": 0.04277,
+    "meshGradeM": [
+      2.70609,
+      2.75572
+    ],
+    "endStepAboveTerrainM": {
+      "levee": [
+        0.036,
+        0.036
+      ],
+      "riverBank": [
+        0.026,
+        0.026
+      ]
+    },
+    "allFeatures": [
+      {
+        "checked": 192,
+        "closestM": 27.3544,
+        "blocks": 0
+      },
+      {
+        "checked": 192,
+        "closestM": 27.3544,
+        "blocks": 0
+      }
+    ]
+  },
+  "crossPinPublicSources": {
+    "older": "56c01f3099295bb0f6665ad23b753dca546cf9ba",
+    "newer": "a9f033a5229f593d510ac49b51944439954ae498",
+    "heightEquality": true
+  },
+  "siting": {
+    "tile": [
+      7,
+      25
+    ],
+    "flatTileIndex": 1407,
+    "axis": "world +X east, +Y up, +Z south",
+    "courtWorldYM": 3.37,
+    "centerRiverShoreWorldX": 1834.297,
+    "maxExtentGroundMeters": [
+      2.70479,
+      2.75817
+    ],
+    "approxRoadWalkRunM": 24.893069999999998,
+    "rightOfRiverDryOffsetAtTrackEndM": 12.2
+  },
+  "rejectedTrackWitness": {
+    "plannedOffsetFromShoreM": 7.7,
+    "sampleLocalXZ": [
+      -1.12,
+      -25.775609783918078
+    ],
+    "terrainLocalY": -0.14587,
+    "analyticLocalY": 0.00819,
+    "proposedLocalY": 0.03419,
+    "proposedLiftOverRenderedGroundM": 0.18006,
+    "projectAllowedLiftM": 0.17,
+    "resolution": "Do not modify terrain. End the dry-bank track 12.20 m from the modeled shoreline; final track/road edge rests 26/36 mm above the corresponding rendered ground."
+  },
+  "presentation": "Exact GLB rendered in Blender; preview uses the measured procedural bank triangles and an extracted west-levy centerline, with preview-only indoor light for legibility. None of the presentation environment is baked into the asset."
+}

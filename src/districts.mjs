@@ -1,3 +1,5 @@
+import {KASHBANK} from './kashbank-site.mjs';
+
 const slab=(x0,z0,x1,z1,y)=>({x0,z0,x1,z1,y});
 const solid=(x,z,w,d)=>({x,z,w,d});
 const span=(x0,x1,z,d)=>solid((x0+x1)/2,z,x1-x0,d);
@@ -71,7 +73,8 @@ export const DISTRICTS=Object.freeze([
    {width:1.42,points:[[-16.94,-16.60],[-13.07,-10.02],[-10,-7.42],[-4.7,-7.45],[5.0,-7.58],[8.70,-7.42],[9.89,-6.80],[9.70,-5.52],[7.98,-5.52]]},
    {width:1.25,points:[[-10.2,-7.45],[-13.25,-6.45],[-14.75,-4.30],[-14.78,-.50],[-14.18,0],[-13.395,0]]}
   ]
- })
+ }),
+ KASHBANK
 ]);
 export const districtById=id=>DISTRICTS.find(d=>d.id===id);
 export function districtToWorld(placement,x,z){
@@ -84,7 +87,7 @@ export function districtToLocal(placement,x,z){
 }
 export function districtPlacement(def,heightAt){
  const [x0,y0,z0,x1,y1,z1]=def.bounds;
- const y=Math.min(...def.grade.map(p=>heightAt(...districtToWorld(def,...p))))-def.bury;
+ const y=def.y??Math.min(...def.grade.map(p=>heightAt(...districtToWorld(def,...p))))-def.bury;
  return {kind:'district',id:def.id,name:def.name,asset:def.asset,x:def.x,y,z:def.z,rotation:def.rotation,scale:1,width:x1-x0,depth:z1-z0,height:y1-y0};
 }
 export const districtsInTile=(tx,tz,edge,heightAt)=>DISTRICTS

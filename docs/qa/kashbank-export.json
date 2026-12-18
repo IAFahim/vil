@@ -1,0 +1,179 @@
+{
+  "scope": "Nine dry/wet environment tiles and native visual geometry; no Unity Editor/game physics or 140 km\u00b2 rebake claim.",
+  "coldVerifier": {
+    "tiles": 9,
+    "complete": false,
+    "km2": 0.5625,
+    "glbBytes": 3336852,
+    "groundTriangles": 18432,
+    "waterTriangles": 2794,
+    "uniquePlacements": 193,
+    "authoredModelInstances": 1,
+    "distanceModelInstances": 192,
+    "matchingSharedBorders": 12,
+    "refinedTiles": 0,
+    "stitchedRefinementSamples": 0,
+    "districtModels": 1,
+    "districtPaths": 0
+  },
+  "blender": {
+    "blender": "4.3.2",
+    "tiles": [
+      {
+        "tile": [
+          6,
+          24
+        ],
+        "terrainTris": 2048,
+        "meshes": 52,
+        "authored": 0,
+        "bounds": [
+          1500.0,
+          -6250.0,
+          0.8638,
+          1750.0,
+          -6000.0,
+          3.3382
+        ]
+      },
+      {
+        "tile": [
+          7,
+          24
+        ],
+        "terrainTris": 2048,
+        "meshes": 30,
+        "authored": 0,
+        "bounds": [
+          1750.0,
+          -6250.0,
+          -4.0,
+          2000.0,
+          -6000.0,
+          3.1518
+        ]
+      },
+      {
+        "tile": [
+          8,
+          24
+        ],
+        "terrainTris": 2048,
+        "meshes": 1,
+        "authored": 0,
+        "bounds": [
+          2000.0,
+          -6250.0,
+          2.4889,
+          2250.0,
+          -6000.0,
+          3.0729
+        ]
+      },
+      {
+        "tile": [
+          6,
+          25
+        ],
+        "terrainTris": 2048,
+        "meshes": 45,
+        "authored": 0,
+        "bounds": [
+          1500.0,
+          -6500.0,
+          -4.0,
+          1750.0,
+          -6250.0,
+          3.3424
+        ]
+      },
+      {
+        "tile": [
+          7,
+          25
+        ],
+        "terrainTris": 2048,
+        "meshes": 50,
+        "authored": 1,
+        "bounds": [
+          1750.0,
+          -6500.0,
+          -4.0,
+          2000.0,
+          -6250.0,
+          3.2382
+        ]
+      },
+      {
+        "tile": [
+          8,
+          25
+        ],
+        "terrainTris": 2048,
+        "meshes": 4,
+        "authored": 0,
+        "bounds": [
+          2000.0,
+          -6500.0,
+          2.3331,
+          2250.0,
+          -6250.0,
+          3.0752
+        ]
+      },
+      {
+        "tile": [
+          6,
+          26
+        ],
+        "terrainTris": 2048,
+        "meshes": 10,
+        "authored": 0,
+        "bounds": [
+          1500.0,
+          -6750.0,
+          -4.0,
+          1750.0,
+          -6500.0,
+          3.2378
+        ]
+      },
+      {
+        "tile": [
+          7,
+          26
+        ],
+        "terrainTris": 2048,
+        "meshes": 16,
+        "authored": 0,
+        "bounds": [
+          1750.0,
+          -6750.0,
+          -4.0,
+          2000.0,
+          -6500.0,
+          3.3794
+        ]
+      },
+      {
+        "tile": [
+          8,
+          26
+        ],
+        "terrainTris": 2048,
+        "meshes": 24,
+        "authored": 0,
+        "bounds": [
+          2000.0,
+          -6750.0,
+          2.3577,
+          2250.0,
+          -6500.0,
+          3.1087
+        ]
+      }
+    ],
+    "packed_images": 12,
+    "materials": 25
+  }
+}

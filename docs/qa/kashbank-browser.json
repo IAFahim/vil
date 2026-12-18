@@ -1,0 +1,1618 @@
+{
+  "scope": "Original assets and unmodified runtime served over localhost. Atlas, keyboard, drag and GUI survey only, no test teleports or source rewriting. Headless software rendering; no hardware or Unity claim.",
+  "viewport": [
+    520,
+    340
+  ],
+  "sourceSha256": {
+    "/src/main.mjs": "e3b95b89c75eafe09fb7c81ac89f7c20b71fddeeab4c800858e53ea823dc5024",
+    "/src/district-view.mjs": "1f7bd510773d95834243138079437a27ec4883b60de676b27faed847e0f704c3",
+    "/src/kashbank-site.mjs": "c7a31adaf8e378a10eef52ae468f84ca62aa0a0f40502d9ccd0776d7ef21463e",
+    "/src/kashbank-view.mjs": "554a8e16b79a0ea9e549368d5df224c8d41bcbb902723bbe9c80d3f3ae9c40b1",
+    "/src/districts.mjs": "834fd4dd0e752df027392c1b3cf82f2ad87ae5ecb37903f86982abda93a8d0fd",
+    "/assets/districts/char-hamlet/kashbank-river-court.glb": "4b06f58937d0b21ce3d98befc9cfd9ed2319dd91444a9930f35b2dc3cedcee40",
+    "/assets/districts/char-hamlet/design/layout-site.json": "bbacc0fdb2c745556e2283be4aa7c3706b849a890200a17df4b037719bb2c617"
+  },
+  "captures": [
+    {
+      "label": "base-default",
+      "frame": 26,
+      "cam": [
+        7000,
+        4.690646633886438,
+        5000,
+        0.98,
+        -0.045
+      ],
+      "calls": 77,
+      "triangles": 198355,
+      "floor": 3.0206466338864377,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 0,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "visible": {
+        "terrain": 25068,
+        "buildingsAndTrees": 106956,
+        "understory": 62679,
+        "roads": 2796,
+        "water": 16
+      },
+      "local": [
+        1282.0000000000002,
+        5131.2029999999995
+      ],
+      "photo": "base-default.png"
+    },
+    {
+      "label": "candidate-default",
+      "frame": 26,
+      "cam": [
+        7000,
+        4.690646633886438,
+        5000,
+        0.98,
+        -0.045
+      ],
+      "calls": 77,
+      "triangles": 198355,
+      "floor": 3.0206466338864377,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 0,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": false,
+        "visible": false,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 0,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 25068,
+        "buildingsAndTrees": 106956,
+        "understory": 62679,
+        "roads": 2796,
+        "water": 16
+      },
+      "local": [
+        1282.0000000000002,
+        5131.2029999999995
+      ],
+      "photo": "candidate-default.png"
+    },
+    {
+      "label": "west-levee-before-mount",
+      "frame": 90,
+      "cam": [
+        1909.097,
+        4.514491485203241,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 82,
+      "triangles": 228210,
+      "floor": 2.8444914852032404,
+      "on": false,
+      "profile": "high",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 2,
+        "reused": 1
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": false,
+        "visible": false,
+        "loading": true,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 155952,
+        "understory": 13698,
+        "roads": 4638,
+        "water": 22,
+        "horizon": 30532
+      },
+      "local": [
+        2.4676633002819138e-15,
+        40.299999999999955
+      ]
+    },
+    {
+      "label": "west-levee-after-mount",
+      "frame": 106,
+      "cam": [
+        1909.097,
+        4.514491485203241,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 108,
+      "triangles": 262666,
+      "floor": 2.8444914852032404,
+      "on": false,
+      "profile": "high",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 2
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 155952,
+        "understory": 13698,
+        "roads": 4638,
+        "water": 22,
+        "horizon": 30532,
+        "districts": 34456
+      },
+      "local": [
+        2.4676633002819138e-15,
+        40.299999999999955
+      ],
+      "photo": "west-levee-after-mount.png"
+    },
+    {
+      "label": "levee-approach",
+      "frame": 146,
+      "cam": [
+        1902.8688349999977,
+        4.625062922115042,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 93,
+      "triangles": 175324,
+      "floor": 2.95117898634668,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112000,
+        "understory": 840,
+        "roads": 4638,
+        "water": 22,
+        "districts": 34456
+      },
+      "local": [
+        2.0862981836911965e-15,
+        34.07183499999769
+      ]
+    },
+    {
+      "label": "kashbank-court",
+      "frame": 263,
+      "cam": [
+        1869.0010099999854,
+        5.054119613704248,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 87,
+      "triangles": 165878,
+      "floor": 3.37,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112000,
+        "understory": 2342,
+        "roads": 4152,
+        "water": 22,
+        "districts": 23994
+      },
+      "local": [
+        1.2492009673806975e-17,
+        0.20400999998537372
+      ],
+      "photo": "kashbank-court.png"
+    },
+    {
+      "label": "h1-lime-house",
+      "frame": 375,
+      "cam": [
+        1861.8502609052468,
+        5.216996607048141,
+        6290.458646135599,
+        0.7061963267948963,
+        -0.1402
+      ],
+      "calls": 73,
+      "triangles": 144378,
+      "floor": 3.547,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 18432,
+        "buildingsAndTrees": 95956,
+        "understory": 2788,
+        "roads": 3096,
+        "water": 18,
+        "districts": 23248
+      },
+      "local": [
+        -8.458646135599338,
+        -6.946739094753183
+      ],
+      "photo": "h1-lime-house.png"
+    },
+    {
+      "label": "h2-blue-house",
+      "frame": 564,
+      "cam": [
+        1861.7913540549375,
+        5.2110034055163625,
+        6274.711772235849,
+        0.8007963267948967,
+        -0.1402
+      ],
+      "calls": 69,
+      "triangles": 140804,
+      "floor": 3.5410000000000004,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 18432,
+        "buildingsAndTrees": 96976,
+        "understory": 2788,
+        "roads": 3612,
+        "water": 18,
+        "districts": 18138
+      },
+      "local": [
+        7.288227764151088,
+        -7.005645945062498
+      ],
+      "photo": "h2-blue-house.png"
+    },
+    {
+      "label": "h3-net-family",
+      "frame": 761,
+      "cam": [
+        1874.7419329252104,
+        5.21700108937617,
+        6270.501955535608,
+        1.2737963267948964,
+        -0.30080000000000007
+      ],
+      "calls": 80,
+      "triangles": 158114,
+      "floor": 3.547,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 18432,
+        "buildingsAndTrees": 107904,
+        "understory": 3812,
+        "roads": 4134,
+        "water": 18,
+        "districts": 22974
+      },
+      "local": [
+        11.498044464391569,
+        5.944932925210423
+      ],
+      "photo": "h3-net-family.png"
+    },
+    {
+      "label": "net-mending-shed",
+      "frame": 936,
+      "cam": [
+        1874.3493453844087,
+        5.040805160105127,
+        6293.622345661256,
+        3.095396326794896,
+        -0.30080000000000007
+      ],
+      "calls": 78,
+      "triangles": 135142,
+      "floor": 3.37,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 26624,
+        "buildingsAndTrees": 85224,
+        "understory": 1764,
+        "roads": 3588,
+        "water": 26,
+        "districts": 17076
+      },
+      "local": [
+        -11.622345661256077,
+        5.5523453844086825
+      ],
+      "photo": "net-mending-shed.png"
+    },
+    {
+      "label": "shed-bench-blocks-walker",
+      "frame": 966,
+      "cam": [
+        1874.2772212728744,
+        5.042817934184626,
+        6293.757107596412,
+        3.082196326794896,
+        -0.30080000000000007
+      ],
+      "calls": 78,
+      "triangles": 135142,
+      "floor": 3.37,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 26624,
+        "buildingsAndTrees": 85224,
+        "understory": 1764,
+        "roads": 3588,
+        "water": 26,
+        "districts": 17076
+      },
+      "local": [
+        -11.757107596412425,
+        5.480221272874361
+      ]
+    },
+    {
+      "label": "dry-river-track",
+      "frame": 1121,
+      "cam": [
+        1847.2126656026958,
+        4.434251498939982,
+        6282.014275351878,
+        7.849596326794896,
+        -0.30080000000000007
+      ],
+      "calls": 69,
+      "triangles": 145142,
+      "floor": 2.75787225711408,
+      "on": true,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 108876,
+        "roads": 3120,
+        "water": 22,
+        "understory": 1502,
+        "districts": 8254
+      },
+      "local": [
+        -0.01427535187758754,
+        -21.584334397304247
+      ],
+      "photo": "dry-river-track.png"
+    },
+    {
+      "label": "survey-far-detail",
+      "frame": 1157,
+      "cam": [
+        1973.8969999999997,
+        50.86137669544935,
+        6282,
+        1.5707963267948966,
+        -0.2693999999999999
+      ],
+      "calls": 101,
+      "triangles": 183660,
+      "floor": 2.881629623578062,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": true,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "far",
+        "triangles": 32260,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 24576,
+        "buildingsAndTrees": 87952,
+        "understory": 2310,
+        "roads": 5166,
+        "water": 24,
+        "horizon": 30532,
+        "districts": 32260
+      },
+      "local": [
+        6.435518929519321e-15,
+        105.09999999999968
+      ]
+    },
+    {
+      "label": "outside-eviction-range",
+      "frame": 1170,
+      "cam": [
+        2101.697,
+        51.021914066721806,
+        6282,
+        1.5707963267948966,
+        -0.2693999999999999
+      ],
+      "calls": 61,
+      "triangles": 116286,
+      "floor": 3.0100637861587543,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 30,
+      "tiles": 25,
+      "queued": 0,
+      "overview": true,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": false,
+        "visible": false,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 1,
+        "evictions": 1,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 57120,
+        "understory": 3192,
+        "roads": 2052,
+        "water": 22,
+        "horizon": 30532
+      },
+      "local": [
+        1.4261011976070935e-14,
+        232.9000000000001
+      ]
+    },
+    {
+      "label": "revisited-and-remounted",
+      "frame": 1177,
+      "cam": [
+        1909.097,
+        4.514491485203241,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 95,
+      "triangles": 176076,
+      "floor": 2.8444914852032404,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 35,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 3,
+        "reused": 4
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 2,
+        "evictions": 1,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112752,
+        "understory": 840,
+        "roads": 4638,
+        "water": 22,
+        "districts": 34456
+      },
+      "local": [
+        2.4676633002819138e-15,
+        40.299999999999955
+      ]
+    },
+    {
+      "label": "404-keeps-west-levee",
+      "frame": 54,
+      "cam": [
+        1909.097,
+        4.514491485203241,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 69,
+      "triangles": 141620,
+      "floor": 2.8444914852032404,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": false,
+        "visible": false,
+        "loading": false,
+        "error": true,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "HTTP 404",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112752,
+        "understory": 840,
+        "roads": 4638,
+        "water": 22
+      },
+      "local": [
+        2.4676633002819138e-15,
+        40.299999999999955
+      ],
+      "photo": "404-keeps-west-levee.png"
+    },
+    {
+      "label": "404-no-invisible-courtyard",
+      "frame": 84,
+      "cam": [
+        1865.8970000000002,
+        4.394170767205565,
+        6282,
+        1.5707963267948966,
+        -0.045
+      ],
+      "calls": 71,
+      "triangles": 172056,
+      "floor": 2.724170767205565,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": false,
+        "visible": false,
+        "loading": false,
+        "error": true,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 1,
+        "evictions": 0,
+        "errorText": "HTTP 404",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 111640,
+        "understory": 2342,
+        "roads": 4152,
+        "water": 22,
+        "horizon": 30532
+      },
+      "local": [
+        -1.7757378587635786e-16,
+        -2.8999999999998636
+      ]
+    },
+    {
+      "label": "pending-while-under-court",
+      "frame": 97,
+      "cam": [
+        1865.8970000000002,
+        4.394170767205565,
+        6282,
+        1.5707963267948966,
+        -0.045
+      ],
+      "calls": 70,
+      "triangles": 141884,
+      "floor": 2.724170767205565,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": false,
+        "visible": false,
+        "loading": true,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 2,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112000,
+        "understory": 2342,
+        "roads": 4152,
+        "water": 22
+      },
+      "local": [
+        -1.7757378587635786e-16,
+        -2.8999999999998636
+      ]
+    },
+    {
+      "label": "ready-but-no-invisible-court-or-walls",
+      "frame": 99,
+      "cam": [
+        1865.8970000000002,
+        4.394170767205565,
+        6282,
+        1.5707963267948966,
+        -0.045
+      ],
+      "calls": 70,
+      "triangles": 141884,
+      "floor": 2.724170767205565,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": false,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": null,
+        "triangles": 0,
+        "loads": 2,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": true
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112000,
+        "understory": 2342,
+        "roads": 4152,
+        "water": 22
+      },
+      "local": [
+        -1.7757378587635786e-16,
+        -2.8999999999998636
+      ]
+    },
+    {
+      "label": "safe-return-applies-retry",
+      "frame": 102,
+      "cam": [
+        1909.097,
+        4.514491485203241,
+        6282,
+        1.5707963267948966,
+        -0.05
+      ],
+      "calls": 95,
+      "triangles": 176076,
+      "floor": 2.8444914852032404,
+      "on": false,
+      "profile": "balanced",
+      "evicted": 25,
+      "tiles": 25,
+      "queued": 0,
+      "overview": false,
+      "reflection": {
+        "captures": 0,
+        "reused": 0
+      },
+      "missing": [],
+      "site": {
+        "id": "district-kashbank-hamlet",
+        "loaded": true,
+        "visible": true,
+        "loading": false,
+        "error": false,
+        "position": [
+          1868.797,
+          2.724,
+          6282
+        ],
+        "rotation": 1.5707963267948966,
+        "lod": "near",
+        "triangles": 34456,
+        "loads": 2,
+        "evictions": 0,
+        "errorText": "",
+        "deferred": false
+      },
+      "visible": {
+        "terrain": 22528,
+        "buildingsAndTrees": 112752,
+        "understory": 840,
+        "roads": 4638,
+        "water": 22,
+        "districts": 34456
+      },
+      "local": [
+        2.4676633002819138e-15,
+        40.299999999999955
+      ]
+    }
+  ],
+  "errors": [],
+  "network": [
+    {
+      "tab": "base",
+      "p": "/"
+    },
+    {
+      "tab": "base",
+      "p": "/style.css"
+    },
+    {
+      "tab": "base",
+      "p": "/src/main.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/vendor/three-0.180.0/build/three.module.min.js"
+    },
+    {
+      "tab": "base",
+      "p": "/src/district-context.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/haat-arrival.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/world.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/scenery.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/verges.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/ground-detail.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/bank-water.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/horizon.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/districts.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/world-network.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/instance-shapes.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/vendor/three-0.180.0/loaders/GLTFLoader.js"
+    },
+    {
+      "tab": "base",
+      "p": "/src/flora-lod.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/src/reflection-sources.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/vendor/three-0.180.0/build/three.core.min.js"
+    },
+    {
+      "tab": "base",
+      "p": "/vendor/three-0.180.0/utils/BufferGeometryUtils.js"
+    },
+    {
+      "tab": "base",
+      "p": "/src/district-view.mjs"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/models/homestead.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/models/tea-stall.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/models/pond-ghat.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/flora/shade-tree/mango-shade.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/flora/shade-tree/mango-shade-lod1.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/flora/banana.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/flora/areca.glb"
+    },
+    {
+      "tab": "base",
+      "p": "/assets/flora/reedbed.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/"
+    },
+    {
+      "tab": "normal",
+      "p": "/style.css"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/main.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/vendor/three-0.180.0/build/three.module.min.js"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/district-context.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/haat-arrival.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/world.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/scenery.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/verges.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/ground-detail.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/bank-water.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/horizon.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/districts.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/instance-shapes.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/vendor/three-0.180.0/loaders/GLTFLoader.js"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/flora-lod.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/world-network.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/reflection-sources.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/vendor/three-0.180.0/build/three.core.min.js"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/kashbank-site.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/vendor/three-0.180.0/utils/BufferGeometryUtils.js"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/district-view.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/models/homestead.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/models/tea-stall.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/models/pond-ghat.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/flora/shade-tree/mango-shade.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/flora/shade-tree/mango-shade-lod1.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/flora/banana.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/flora/areca.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/flora/reedbed.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/src/kashbank-view.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/districts/char-hamlet/navigation.mjs"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/districts/char-hamlet/kashbank-river-court.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/districts/char-hamlet/design/layout-site.json"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/districts/char-hamlet/kashbank-river-court.glb"
+    },
+    {
+      "tab": "normal",
+      "p": "/assets/districts/char-hamlet/design/layout-site.json"
+    },
+    {
+      "tab": "fallback",
+      "p": "/"
+    },
+    {
+      "tab": "fallback",
+      "p": "/style.css"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/main.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/vendor/three-0.180.0/build/three.module.min.js"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/district-context.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/haat-arrival.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/world.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/scenery.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/verges.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/ground-detail.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/bank-water.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/horizon.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/districts.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/instance-shapes.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/vendor/three-0.180.0/loaders/GLTFLoader.js"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/world-network.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/flora-lod.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/reflection-sources.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/vendor/three-0.180.0/build/three.core.min.js"
+    },
+    {
+      "tab": "fallback",
+      "p": "/vendor/three-0.180.0/utils/BufferGeometryUtils.js"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/kashbank-site.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/district-view.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/models/homestead.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/models/tea-stall.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/models/pond-ghat.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/flora/shade-tree/mango-shade.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/flora/shade-tree/mango-shade-lod1.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/flora/banana.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/flora/areca.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/flora/reedbed.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/src/kashbank-view.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/districts/char-hamlet/navigation.mjs"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/districts/char-hamlet/kashbank-river-court.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/districts/char-hamlet/design/layout-site.json"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/districts/char-hamlet/kashbank-river-court.glb"
+    },
+    {
+      "tab": "fallback",
+      "p": "/assets/districts/char-hamlet/design/layout-site.json"
+    }
+  ],
+  "external": [],
+  "browser": "143.0.7499.0",
+  "riverRiserFloors": [
+    3.2181,
+    3.0663,
+    2.9144,
+    2.7625
+  ],
+  "defaultBeforeAfter": {
+    "baselinePngSha256": "469d44ab0e9d5bf2f0df3f71a13aace5a66c835c5c5dc3d9c163cb6b1ceb28b4",
+    "candidatePngSha256": "4d2a508582c43b77fb1388e88176c9d7e97bd15a7c39e2cf08749f826393364b",
+    "draws": [
+      77,
+      77
+    ],
+    "triangles": [
+      198355,
+      198355
+    ],
+    "pixelsChanged": 5,
+    "max8bitChannelDifference": 1,
+    "viewportPixels": 176800,
+    "baselineRequests": 29,
+    "candidateRequests": 30,
+    "onlyExtraRequest": "/src/kashbank-site.mjs",
+    "renderClock": "ordinary live clock on both reads"
+  },
+  "photos": {
+    "west-levee-after-mount": {
+      "file": "docs/previews/kashbank-west-levee.webp",
+      "rawSha256": "388f46525de2ea6fbd00d38f021e565c17d66162064f975b1e554ac73c992f5f",
+      "webpSha256": "97a2caf72be045dc63807f5c664fa19e208f687e14d0ea42a41b083346dcb22b"
+    },
+    "kashbank-court": {
+      "file": "docs/previews/kashbank-court.webp",
+      "rawSha256": "d0b92c49fc93992fe440bfc1632f9b6b4bb43ffb914a9df4778f8bbf6f54027c",
+      "webpSha256": "37bc5d92dce1330034225cfccc1c3634813f758769030989c9a098379c244e0c"
+    },
+    "h1-lime-house": {
+      "file": "docs/previews/kashbank-lime-house.webp",
+      "rawSha256": "68238423ee74c0e2e7fdcc4f1599f17d26bd63d634ab36187e0e6df101098a15",
+      "webpSha256": "83de1a4b31022df3157d5df20c1edcd7d194340e0a177ada3eaee8b669f93ded"
+    },
+    "h2-blue-house": {
+      "file": "docs/previews/kashbank-blue-house.webp",
+      "rawSha256": "b679a64883708486e8f056f791c95d3acc49a49d01c5887e43a450875e366b65",
+      "webpSha256": "fe0b42cae723eebe2e99cc7392b50386d2614ec0cdbed5326abc82f17229255f"
+    },
+    "h3-net-family": {
+      "file": "docs/previews/kashbank-net-house.webp",
+      "rawSha256": "ffce83ca5073cfffcd2aca9e460b1710d553309bbdfdec7e08e645e6416c8340",
+      "webpSha256": "88f3a29442e461b18a4467c4f8f674028523a3e704799a02ae521817db64681d"
+    },
+    "net-mending-shed": {
+      "file": "docs/previews/kashbank-work-shed.webp",
+      "rawSha256": "5e02912e809d6bd0687d482e22289f48dd4d5c2c631b23b3624aa5d46e02b51f",
+      "webpSha256": "6382d29f1d7839e19eb6908ab86635b751839cbf036595b7be16e0db256ddbb6"
+    },
+    "dry-river-track": {
+      "file": "docs/previews/kashbank-dry-river-track.webp",
+      "rawSha256": "bbbaa2784c98d3a6dd673897ebb7b448ea4235836a6913ca1fc6613cb72d142b",
+      "webpSha256": "0cd8def385bfe8a84ee8731682b42a7d6fcc24e2edcceee24ff4c227fd330ce3"
+    }
+  },
+  "mountOrderingRegression": {
+    "beforeFix": {
+      "worldXZ": [
+        1865.8970000000002,
+        6282
+      ],
+      "baseFloor": 2.724170767205565,
+      "unexpectedMountedFloor": 3.37,
+      "onDistrict": true
+    },
+    "afterFix": {
+      "worldXZ": [
+        1865.8970000000002,
+        6282
+      ],
+      "floorWithBytesPending": 2.724170767205565,
+      "floorAfterBytesReady": 2.724170767205565,
+      "onDistrictFloor": false,
+      "residentModelDeferred": true
+    }
+  }
+}

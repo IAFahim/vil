@@ -200,8 +200,10 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const parent=glb.node({name:f.id,translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],scale:[f.scale,f.scale,f.scale],extras:{kind:f.kind,authoredKit:f.id,sourceSha256:k.sha256}},objects);
   addKitNodes(glb,kitBindings.get(f.id),parent);
   const trail=pathGeometry(def,f,api,{tileSize:L,segments:N});
-  if(dirt===undefined)dirt=glb.mat('Dirt access paths',[158,136,95]);
-  glb.node({name:f.id+'-path',mesh:glb.mesh(def.name+' | dirt access',[glb.prim(trail,dirt)]),translation:[f.x-ox,0,f.z-oz],extras:{districtPath:f.id}},objects);
+  if(trail.idx.length){
+   if(dirt===undefined)dirt=glb.mat('Dirt access paths',[158,136,95]);
+   glb.node({name:f.id+'-path',mesh:glb.mesh(def.name+' | dirt access',[glb.prim(trail,dirt)]),translation:[f.x-ox,0,f.z-oz],extras:{districtPath:f.id}},objects);
+  }
   modeled++;heroCount++;continue;
  }
  if(f.kind==='arrival'){
@@ -255,7 +257,7 @@ export async function exportWorld(api,options){
  const placementBytes=Buffer.from(json({schema:'vil.placements.1',coordinateSystem:'world-meters-X-east-Y-up-Z-south',tile:[x,z],features:r.features}));await writeFile(resolve(out,instances+'.tmp'),placementBytes);await rename(resolve(out,instances+'.tmp'),resolve(out,instances));
  records.push({...r.tile,model,placements:instances,placementsSha256:sha(placementBytes)});total+=r.bytes.length;
  if(options.progress&&(records.length===cells.length||records.length%50===0))options.progress(records.length,cells.length);}
- const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Where selected, native school and market include their access paths. Shared lightweight geometry elsewhere; placement IDs support replacing it.',artifactBytes:total,tiles:records};
+ const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Where selected, native school and market include their access paths and Kashbank includes its original walkways. Shared lightweight geometry elsewhere; placement IDs support replacing it.',artifactBytes:total,tiles:records};
  await writeFile(final+'.tmp',json(manifest));await rename(final+'.tmp',final);return manifest;
 }
 function parse(args){const o={tiles:[]};const num=(t)=>{if(t===undefined||!/^\d+$/.test(t))throw Error('Expected a non-negative whole number');return Number(t);};

@@ -1,15 +1,55 @@
 import * as T from 'three';
+import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
 import {contextPathDef} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
-import {WORLD,heightAt,tileAt} from './world.mjs';
+import {WORLD,heightAt,sampleAt,tileAt} from './world.mjs';
 import {DISTRICTS,districtFloorAt,districtPathMesh,districtSolids,districtToWorld} from './districts.mjs';
 
 export function installDistricts(scene,ui){
  const mat=new T.MeshStandardMaterial({color:0x9e885f,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
  const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,
+  ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
   placement:tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
  const near=(p,x,z,r)=>Math.hypot(p.def.x-x,p.def.z-z)<r;
  let serial=0;
+ function showScoped(p,visible){
+  if(p.asset.visible===visible)return;
+  p.asset.visible=visible;
+  ui.setFloor(p.def.id,visible?p.scope.floor:null);ui.setSolids(p.def.id,visible?p.scope.solids:[]);
+  ui.invalidateShadows?.();
+ }
+ function refreshScoped(p,x,z,overview){
+  const close=kashbankNear(p.distance,p.close);
+  if(close!==p.close){p.close=close;p.scope.detail(close);if(p.asset.visible)ui.invalidateShadows?.();}
+  const wait=p.wanted&&!p.asset.visible&&!p.scope.safe(x,z,sampleAt(x,z).surfaceHeight,overview);
+  if(wait&&!p.deferred)ui.note?.('Kashbank is ready. Step back to the levee to enter by its raised path.');
+  p.deferred=wait;
+  showScoped(p,p.wanted&&!wait);
+ }
+ function releaseScoped(p){
+  p.abort?.abort();
+  if(!p.asset)return;
+  showScoped(p,false);p.scope.dispose();p.scope=null;p.asset=null;p.close=false;p.deferred=false;p.evictions++;
+ }
+ function loadScoped(p){
+  const c=p.abort=new AbortController();p.loads++;
+  p.task=(async()=>{
+   const {loadKashbank}=await import('./kashbank-view.mjs');
+   c.signal.throwIfAborted();
+   const scope=await loadKashbank(p.placement,c.signal);
+   if(c.signal.aborted){scope.dispose();return null;}
+   p.scope=scope;p.asset=scope.root;p.asset.visible=false;
+   scope.detail(p.close);scene.add(p.asset);
+   return p.asset;
+  })().catch(e=>{
+   if(!c.signal.aborted){
+    p.error=true;p.errorText=e.message;c.abort();
+    if(p.distance<70)ui.note?.('Kashbank could not load. West Levee remains walkable; choose Kashbank in the Atlas to retry.');
+   }
+   return null;
+  }).finally(()=>{p.abort=null;p.task=null;});
+  return p.task;
+ }
  function load(p,retry=false){
   if(p.asset)return Promise.resolve(p.asset);
   if(p.task)return p.task;
@@ -46,6 +86,12 @@ export function installDistricts(scene,ui){
  }
  async function focus(id){
   const p=places.find(p=>p.def.id===id);if(!p)return false;
+  if(p.def===KASHBANK){
+   serial++;p.error=false;p.errorText='';
+   const [x,z]=districtToWorld(p.placement,...p.def.spawn),[lx,lz]=districtToWorld(p.placement,...p.def.look);
+   ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:-.05,label:'Kashbank River Court · follow the levee path west'});
+   return true;
+  }
   const t=++serial,button=p.button;
   if(button)button.setAttribute('aria-busy','true');
   ui.note?.('Opening '+p.def.atlas.toLowerCase()+'…');
@@ -75,6 +121,14 @@ export function installDistricts(scene,ui){
   cancelFocus(){serial++;},
   update(x,z,overview){
    for(const p of places){
+    if(p.def===KASHBANK){
+     p.distance=Math.hypot(p.def.x-x,p.def.z-z);
+     if(p.distance>KASHBANK_RANGE.evict){releaseScoped(p);p.wanted=false;p.error=false;p.errorText='';continue;}
+     p.wanted=p.distance<=(p.asset?.visible?KASHBANK_RANGE.hide:KASHBANK_RANGE.show);
+     if(p.asset)refreshScoped(p,x,z,overview);
+     else if(p.distance<=KASHBANK_RANGE.fetch&&!p.task&&!p.error)void loadScoped(p);
+     continue;
+    }
     const wanted=near(p,x,z,overview?220:135);
     if(wanted!==p.wanted){
      p.wanted=wanted;
@@ -84,7 +138,8 @@ export function installDistricts(scene,ui){
    }
   },
   status:()=>places.map(p=>({id:p.def.id,loaded:!!p.asset,visible:p.asset?.visible??false,loading:!!p.task,error:p.error,
-   position:[p.placement.x,p.placement.y,p.placement.z],rotation:p.placement.rotation})),
+   position:[p.placement.x,p.placement.y,p.placement.z],rotation:p.placement.rotation,
+   ...(p.def===KASHBANK?{lod:p.asset?.visible?(p.close?'near':'far'):null,triangles:p.asset?.visible?p.scope.triangles(p.close):0,loads:p.loads,evictions:p.evictions,errorText:p.errorText,deferred:p.deferred}:{})})),
   forEachVisible(fn){for(const p of places)if(p.asset?.visible)fn(p.asset);},
   drawMap(ctx,sx,sz){
    ctx.save();ctx.lineWidth=1.4;ctx.strokeStyle='#302e16';ctx.fillStyle='#eccd73';

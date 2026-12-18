@@ -39,7 +39,7 @@ const dist=(x,z,[a,b],[c,d])=>{
 function routes(d){return {original:d.paths,visible:contextPathDef(d).paths};}
 function boundsFor(f){return records.filter(p=>p!==f&&near(p,f)<25);}
 test('exact sealed art is unchanged; 12 selected grove anchors follow measured dry/road bounds',async()=>{
- for(const [d,rows] of DISTRICTS.map((d,i)=>[d,planned.districts[i][1]])){
+ for(const [d,rows] of [school,market].map((d,i)=>[d,planned.districts[i][1]])){
   const select=trees.filter(f=>f.district===d.id);assert.equal(select.length,6);
   for(const f of select){
    const expected=rows.find(p=>p.id===f.id);assert(expected);

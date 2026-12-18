@@ -129,7 +129,7 @@ test('ghat export uses the renderer land samples, dry stairs and bank with unaff
 test('placed school and haat are packed only in their world owner, with native scene transforms and finite access meshes',async()=>{
  const w=await import('../src/world.mjs'),{DISTRICTS,districtPlacement,districtPathMesh,districtFloorAt,districtToWorld}=await import('../src/districts.mjs'),options={segments:32,textureSize:8};
  const {contextPathDef}=await import('../src/district-context.mjs');
- for(const d of DISTRICTS){
+ for(const d of DISTRICTS.filter(d=>d.paths.length)){
   const f=districtPlacement(d,w.heightAt),tx=Math.floor(f.x/250),tz=Math.floor(f.z/250),r=buildTile(w,tx,tz,options),packed=readGlb(r.bytes);
   assert.deepEqual(r.features.filter(a=>a.id===f.id),[f]);
   const model=packed.g.nodes.find(a=>a.name===d.id&&a.extras?.kind==='district');assert.ok(model,'the district tile must contain its original native scene, not just a sidecar record');

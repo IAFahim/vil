@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { authoredAssetPath } from './export-world.mjs';
+import { districtById } from '../src/districts.mjs';
+import { contextPathDef } from '../src/district-context.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const assetDigest=new Map();
 export function checkTerrainSeam(a,b,axis,label='terrain seam'){
@@ -48,7 +50,8 @@ export async function verifyWorld(directory,{checkSource=true}={}){
    if(o.extras.kind==='district'){
     districtModels++;const f=ps.features.find(f=>f.id===k);assert.equal(o.name,k);assert.equal(f?.asset,source);assert.equal(f.kind,'district');
     assert.equal(Math.floor(f.x/t.size),t.tx);assert.equal(Math.floor(f.z/t.size),t.tz);assert.deepEqual(o.translation,[f.x-t.origin[0],f.y,f.z-t.origin[2]]);assert.deepEqual(o.rotation,[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)]);assert.deepEqual(o.scale,[f.scale,f.scale,f.scale]);
-    const paths=direct.filter(p=>p.extras?.districtPath===k);assert.equal(paths.length,1);const path=paths[0];assert.deepEqual(path.translation,[f.x-t.origin[0],0,f.z-t.origin[2]]);assert.equal(path.rotation,undefined);assert.ok(path.mesh!==undefined&&g.meshes[path.mesh].primitives.length);districtPaths++;
+    const paths=direct.filter(p=>p.extras?.districtPath===k),want=Number(contextPathDef(districtById(k)).paths.length>0);
+    assert.equal(paths.length,want,k+' separate access path');if(!want)continue;const path=paths[0];assert.deepEqual(path.translation,[f.x-t.origin[0],0,f.z-t.origin[2]]);assert.equal(path.rotation,undefined);assert.ok(path.mesh!==undefined&&g.meshes[path.mesh].primitives.length);districtPaths++;
    }
   }
   const get=(id,i,c)=>{const a=g.accessors[id],v=g.bufferViews[a.bufferView];assert.equal(a.componentType,5126);return bin.readFloatLE((v.byteOffset??0)+(a.byteOffset??0)+(v.byteStride??12)*i+c*4);};

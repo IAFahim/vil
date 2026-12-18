@@ -23,7 +23,7 @@ try{
  const progress=(name,info='')=>console.error(new Date().toISOString(),name,info);
  const photo=async name=>{if(!process.env.VIL_SCREEN_DIR)return;progress('photo',name);await fs.mkdir(process.env.VIL_SCREEN_DIR,{recursive:true});await p.screenshot({timeout:120000,path:path.join(process.env.VIL_SCREEN_DIR,name+'.png')});progress('photo done',name);};
  await p.goto(url,{waitUntil:'domcontentloaded'});await gate(()=>window.villageStatus?.().ready);
- let start=await state();assert.equal(start.districts.length,2);assert.ok(start.districts.every(d=>!d.loaded));assert.equal(fetched.length,0);
+ let start=await state();assert.deepEqual(start.districts.map(d=>d.id),[...ids,'district-kashbank-hamlet']);assert.ok(start.districts.every(d=>!d.loaded));assert.equal(fetched.length,0);
  const traces=[],hRecords=[];
  async function visit(id){
   await p.keyboard.press('m');const btn=p.locator('[data-district="'+id+'"]');assert.ok(await btn.isVisible());await btn.click();
