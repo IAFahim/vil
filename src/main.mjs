@@ -1,3 +1,4 @@
+import {isGuavaDeck} from './guava-landing.mjs';
 import * as T from 'three';
 import {contextDeckAt,contextGroundAt} from './district-context.mjs';
 import {haatArrivalDistance,haatArrivalGeometry} from './haat-arrival.mjs';
@@ -99,7 +100,7 @@ async function start(){
  function navSample(px,pz){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
   if(y!==null)return {...q,surfaceHeight:Math.max(y,q.surfaceHeight),districtFloor:true,contextDeck:true};
   const approach=contextGroundAt(px,pz,heightAt,q.surfaceHeight);if(approach!==null)return {...q,surfaceHeight:approach,districtFloor:true};
-  for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
+  for(const [id,ground] of districtFloors){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true,districtDeck:isGuavaDeck(id,px,pz)};}
   return q;
  }
  let arrivalMaterial;
@@ -140,7 +141,7 @@ async function start(){
   if(!zones.has(id))build(tx,tz);
  }
  function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
-  const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
+  const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck&&!q.districtDeck)return false;
   const blocked=o=>{let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
    return Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28;};
   for(const {rows,xmin,xmax,zmin,zmax} of districtSolids.values())if(x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax&&rows.some(blocked))return false;

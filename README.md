@@ -13,6 +13,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 - [Bank plants and mango tree](assets/flora/README.md): editable, game-scale near-field vegetation, with a lower-detail shade tree.
 - [Authored GLB buildings and environment props](assets/models): reusable assets in metre units.
 - [Canal haat](assets/canal-market/README.md): a walk-in market with eight stalls and its own editable source. Visit it from the atlas and walk across the vendor hall from the street ramp or canal stairs.
+- [Kalabari Guava Landing](assets/districts/guava-landing/README.md): visit **M → Guava landing** on the northern canal bridge. A walk-in fruit weigh-house, brick stairs and plank jetty serve three loaded orchard boats.
 - [Kashbank River Court](docs/kashbank.md): three furnished walk-in homes, a net-mending shed, and connected dry approaches on the West Tidal Reach. Editable Blender and portable GLB are included.
 - [Riverside school](assets/districts/riverside-school/README.md): a reusable three-classroom campus with an open assembly pavilion. Visit it from the atlas and enter all three classrooms from the verandah.
 - [Editable Blender source](assets/source/delta-heritage-kit.blend): original meshes and materials.

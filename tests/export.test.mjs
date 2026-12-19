@@ -145,7 +145,7 @@ test('placed school and haat are packed only in their world owner, with native s
      assert.deepEqual(acc(packed,pp[k].indices),acc(source,sp[k].indices));assert.deepEqual(materialImages(packed,pp[k].material),materialImages(source,sp[k].material));}}
    const children=orig.children??[];assert.equal((copy.children??[]).length,children.length);for(let q=0;q<children.length;q++)compare(children[q],copy.children[q]);};
   assert.equal(model.children.length,native.length);for(let i=0;i<native.length;i++)compare(native[i],model.children[i]);
-  const tris=placedModelTriangles(r,d.id),probes=d.id.endsWith('school')?[[0,9.95],[0,2.62],[11.7,9.52],[11.7,5.5],[.2,.7],[0,-3.7],[7.1,-3.7]]:[[0,4.82],[0,1],[1.4,-5.4],[4.5,-5.4],[8.75,-5.4],[12.55,0],[-12.55,0]];
+  const tris=placedModelTriangles(r,d.id),probes=d.id.endsWith('guava')?[[-3,0],[0,0],...Array.from({length:11},(_,i)=>[4.2+i*.42,0]),[10.3,.12],[13.21,.51]]:d.id.endsWith('school')?[[0,9.95],[0,2.62],[11.7,9.52],[11.7,5.5],[.2,.7],[0,-3.7],[7.1,-3.7]]:[[0,4.82],[0,1],[1.4,-5.4],[4.5,-5.4],[8.75,-5.4],[12.55,0],[-12.55,0]];
   for(const [u,v] of probes){const [x,z]=districtToWorld(f,u,v),want=districtFloorAt(d,f,x,z,-Infinity),found=rayY(tris,x,z,false,want+.025);
    assert.ok(Number.isFinite(want)&&Math.abs(found-want)<.025,`packed support at ${d.id} local ${u},${v}: ${found} versus ${want}`);}
   const [outsideX,outsideZ]=districtToWorld(f,20,20);assert.equal(rayY(tris,outsideX,outsideZ),-Infinity);

@@ -1,0 +1,22 @@
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';import {readFile,writeFile,mkdir} from 'node:fs/promises';import {resolve,extname} from 'node:path';import assert from 'node:assert/strict';
+const root=resolve(process.argv[2]||'.'),out=resolve(process.argv[3]||'./build/guava-browser');
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright');
+const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.glb':'model/gltf-binary','.json':'application/json','.webp':'image/webp'};
+const server=createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost').pathname,s=resolve(root,'.'+(u==='/'?'/index.html':u));if(!s.startsWith(root+'/'))throw Error();res.writeHead(200,{'Content-Type':types[extname(s)]||'application/octet-stream'}).end(await readFile(s));}catch{res.writeHead(404).end();}});
+await mkdir(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
+const page=await browser.newPage({viewport:{width:448,height:300},deviceScaleFactor:1});const errors=[],net=[],vis=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().includes('guava'))net.push([r.url().split('/').pop(),r.status()]);});
+await page.goto('http://127.0.0.1:'+server.address().port);const wait=async(f,arg,timeout=60000)=>page.waitForFunction(f,arg,{timeout,polling:'raf'});
+await wait(()=>globalThis.villageStatus?.().ready&&villageStatus().queued===0);const id='district-kalabari-guava';
+assert(!net.some(([p])=>p.endsWith('.glb')));await page.keyboard.press('m');await page.getByRole('button',{name:'Guava landing',exact:true}).click();
+await wait(id=>villageStatus().districts.find(d=>d.id===id)?.visible&&villageStatus().queued===0,id);assert(net.some(([p,s])=>p.endsWith('.glb')&&s===200));
+const state=()=>page.evaluate(()=>{const s=villageStatus();return {x:s.x-6908,z:s.z-1130,h:s.floorHeight,yaw:s.yaw,pitch:s.pitch,on:s.onDistrict,missing:s.missingKits,frame:s.frame};});
+async function capture(k){console.log('capture',k,await state());await page.setViewportSize({width:840,height:480});await page.screenshot({path:out+'/'+k+'.png',timeout:45000});vis.push({k,...await state()});await page.setViewportSize({width:448,height:300});}
+async function aim(x,z,pitch=-.065){const s=await state(),yaw=Math.atan2(s.x-x,s.z-z);let dx=Math.atan2(Math.sin(s.yaw-yaw),Math.cos(s.yaw-yaw))/.0022,dy=(s.pitch-pitch)/.0022;while(Math.abs(dx)>1||Math.abs(dy)>1){let u=Math.round(Math.max(-157,Math.min(157,dx))),v=Math.round(Math.max(-60,Math.min(60,dy)));await page.mouse.move(216,161);await page.mouse.down();await page.mouse.move(216+u,161+v);await page.mouse.up();dx-=u;dy-=v;}}
+async function walk(x,z,margin=.35){const a=await state();console.log('walk',x,z,JSON.stringify(a));if(Math.hypot(a.x-x,a.z-z)<margin)return;await aim(x,z);await page.keyboard.down('ShiftLeft');await page.keyboard.down('KeyW');
+try{await wait(({x,z,margin})=>{const q=villageStatus();return Math.hypot(q.x-6908-x,q.z-1130-z)<margin;},{x,z,margin},90000);}catch(e){throw Error('Walking to '+[x,z]+' stopped at '+JSON.stringify(await state()));}finally{await page.keyboard.up('KeyW');await page.keyboard.up('ShiftLeft');}}
+await capture('bridge-arrival');await walk(-10.4,21.7);await walk(-13.6,14.2);await walk(-13.6,1.7);await walk(-4.4,0);await aim(6,0,-.015);await capture('weigh-house');await walk(1,0);await walk(10.2,0);await walk(12.85,0);await aim(16,-2,-.13);await capture('jetty-and-boats');
+const s=await state();assert(s.on&&Math.abs(s.h-1.24)<.002);await aim(18,0);await page.keyboard.down('KeyW');await wait(()=>villageStatus().x>=6908+13.25);await page.waitForTimeout(1200);await page.keyboard.up('KeyW');assert((await state()).x<13.55,'walking off the jetty must not grant bare-water traversal');
+await walk(2,0);await walk(-6.,0);await page.keyboard.press('h');await wait(()=>Math.abs(villageStatus().x-7000)<.1);assert.deepEqual(errors,[]);await writeFile(out+'/observed.json',JSON.stringify({browser:await browser.version(),net,vis,errors},null,2));console.log(JSON.stringify(vis));
+}finally{await browser?.close();server.close();}
