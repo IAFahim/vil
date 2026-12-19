@@ -53,3 +53,24 @@ The default export adds local triangles at bridge ends instead of raising the re
 Run `node --test tests/bridge-export.test.mjs` for all 41 bridges. At 32 terrain subdivisions, 2,234 probes across three walking lanes and ten tile-boundary crossings found a maximum surface-height error of 9 mm (rounded up), down from 1.49 m; the maximum deck-to-bank step 5 cm beyond a deck was 3 mm (rounded up). A separate Blender 4.3.2 import of the West Tidal tile checked 393 physical surface intersections. This improves export geometry; it does not install Unity colliders or certify a character controller.
 
 Against the same pre-fix full world, 65 of 2,240 GLB files changed. Total GLB size rose from 222,471,724 to 227,694,684 bytes (+2.35%); all 4,384 shared terrain borders passed and all placement files were identical.
+
+### Include the Bokul Uthan school preview
+
+To include the authored shell and pivoted hardware in the actual tile GLBs, add
+`--bokul`. Use `--bokul-interiors` **instead** to include the independently
+named classroom/wash furniture node as well. The stock export without either
+switch is unchanged.
+
+```sh
+node tools/export-world.mjs --out build/bokul --rect 13,27,1,2 --bokul
+node tools/verify-world.mjs build/bokul
+```
+
+Bokul's parts are embedded in the owner GLB `tiles/13-28.glb` only; the adjacent
+`13-27` tile supplies the existing north road. For full regional coverage, use
+`--all --bokul`. Import both local GLBs with the same Unity workflow above.
+Do not also import the separate raw campus GLBs as scene objects; that creates
+a duplicate campus. The tile import preserves metre positions, texture bytes,
+and separate transforms, not the browser's movement, colliders or door
+interaction. A real Unity Editor/Player run is still required to validate
+native appearance, controls and performance.

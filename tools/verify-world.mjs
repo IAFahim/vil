@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { authoredAssetPath } from './export-world.mjs';
+import { authoredAssetPath, bokulFeatures, bokulOwner } from './export-world.mjs';
 import { districtById } from '../src/districts.mjs';
 import { contextPathDef } from '../src/district-context.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
@@ -32,6 +32,8 @@ export function checkTerrainSeam(a,b,axis,label='terrain seam'){
 export async function verifyWorld(directory,{checkSource=true}={}){
  const dir=resolve(directory),m=JSON.parse(await readFile(resolve(dir,'world.json')));
  assert.equal(m.schema,'vil.world.1');assert.equal(m.tiles.length,m.tileCount);assert.equal(m.tileCount*m.tileSizeM**2,m.coveredAreaKm2*1e6);assert.deepEqual(m.grid.map(x=>x*m.tileSizeM),[m.boundsMeters.x[1],m.boundsMeters.z[1]]);
+ assert.ok(m.bokulPreview===undefined||['exterior','with-interiors'].includes(m.bokulPreview),'Bokul preview mode');
+ if(m.bokulPreview){const [x,z]=bokulOwner(m.tileSizeM);assert.ok(m.tiles.some(t=>t.tx===x&&t.tz===z),'Bokul owner missing');}
  const borders=new Map(),ids=new Set();let glbBytes=0,ground=0,water=0,near=0,far=0,joins=0,refined=0,stitchedSamples=0,districtModels=0,districtPaths=0;
  for(const t of m.tiles){const tag=`${t.tx}-${t.tz}`,stem=`tiles/${tag}`;
   assert.equal(t.model,stem+'.glb');assert.equal(t.placements,stem+'.placements.json');assert.deepEqual(t.origin,[t.tx*m.tileSizeM,0,t.tz*m.tileSizeM]);assert.ok(!borders.has(tag)&&t.tx>=0&&t.tz>=0&&t.tx<m.grid[0]&&t.tz<m.grid[1]);
@@ -47,6 +49,17 @@ export async function verifyWorld(directory,{checkSource=true}={}){
   const featureParent=positioned.children.map(i=>g.nodes[i]).find(o=>o.name==='Village assets');assert.ok(featureParent);
   const direct=(featureParent.children??[]).map(i=>g.nodes[i]),featured=direct.filter(o=>o.extras?.kind),auth=featured.filter(o=>o.extras?.authoredKit);
   assert.equal(featured.length,t.featureCount);assert.equal(auth.length,t.authoredModelInstances);assert.equal(featured.length-auth.length,t.proceduralModelInstances);
+  const bokul=m.bokulPreview?bokulFeatures(m.tileSizeM,t.tx,t.tz,m.bokulPreview==='with-interiors'):[];
+  assert.deepEqual(ps.features.filter(f=>f.kind==='bokul-preview'),bokul,'Bokul placement set');
+  const models=featured.filter(o=>o.extras.kind==='bokul-preview');
+  assert.deepEqual(models.map(o=>o.name),bokul.map(f=>f.id),'Bokul owner models');
+  for(let i=0;i<bokul.length;i++){
+   const f=bokul[i],o=models[i];
+   assert.equal(o.extras.authoredKit,f.id,'Bokul source identity');
+   assert.deepEqual(o.translation,[f.x-t.origin[0],f.y,f.z-t.origin[2]],'Bokul registration');
+   assert.deepEqual(o.rotation,[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],'Bokul rotation');
+   assert.ok(o.scale===undefined&&o.matrix===undefined&&o.children?.length,'Bokul original metre geometry');
+  }
   for(const o of auth){const k=o.extras.authoredKit,h=o.extras.sourceSha256,source=authoredAssetPath(k);assert.ok(source);assert.equal(t.authoredModelSources[k],h);
    if(checkSource){if(!assetDigest.has(k))assetDigest.set(k,digest(await readFile(new URL('../'+source,import.meta.url))));assert.equal(h,assetDigest.get(k),'embedded source hash '+k);}
    if(o.extras.kind==='district'){

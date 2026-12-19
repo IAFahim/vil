@@ -1,4 +1,5 @@
 import { bridgeGround } from './bridge-ground.mjs';
+import { BOKUL_PREVIEW } from '../src/bokul-preview.mjs';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile, rename, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -66,9 +67,20 @@ function prototype(kind){const d=blank();const wood=[117,80,51],tin=[120,137,137
  else return null;return d;}
 const heroKit={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
 const kitCache=new Map();
+const bokulKits=Object.fromEntries(['shell','hardware','interiors'].map((part,i)=>[
+ BOKUL_PREVIEW.id+'-'+part,[BOKUL_PREVIEW.asset,...BOKUL_PREVIEW.accessories][i]
+]));
+export function bokulOwner(size){return [Math.floor(BOKUL_PREVIEW.x/size),Math.floor(BOKUL_PREVIEW.z/size)];}
+export function bokulFeatures(size,tx,tz,interiors){
+ const [x,z]=bokulOwner(size);
+ if(x!==tx||z!==tz)return [];
+ return Object.entries(bokulKits).slice(0,interiors?3:2).map(([id,asset])=>({
+  id,kind:'bokul-preview',asset,x:BOKUL_PREVIEW.x,y:BOKUL_PREVIEW.y,z:BOKUL_PREVIEW.z,rotation:BOKUL_PREVIEW.rotation,scale:1
+ }));
+}
 export function authoredAssetPath(key){
  if(['homestead','tea-stall','pond-ghat'].includes(key))return 'assets/models/'+key+'.glb';
- return districtById(key)?.asset??null;
+ return (Object.hasOwn(bokulKits,key)?bokulKits[key]:districtById(key)?.asset)??null;
 }
 function atlasKeys(g,bin){
  const slots=new Map(),add=(kind,info)=>{
@@ -82,7 +94,7 @@ function atlasKeys(g,bin){
   add('normal',m.normalTexture);add('occlusion',m.occlusionTexture);add('emissive',m.emissiveTexture);
  }
  const accessorViews=new Set(g.accessors.map(o=>o.bufferView));
- return g.images.map((image,i)=>{
+ return (g.images??[]).map((image,i)=>{
   const {bufferView,...metadata}=image,v=g.bufferViews[bufferView];
   if(image.mimeType!=='image/png'||accessorViews.has(bufferView)||
     g.images.some((o,j)=>i!==j&&o.bufferView===bufferView)||
@@ -98,7 +110,7 @@ function getKit(key){
  const source=authoredAssetPath(key);if(!source)throw Error('Unknown authored asset '+key);
  const b=readFileSync(new URL('../'+source,import.meta.url));if(b.toString('ascii',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('Invalid authored GLB: '+key);
  const n=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+n)),bin=b.subarray(28+n),roots=g.scenes[g.scene??0].nodes;
- const flat=!districtById(key);
+ const flat=!districtById(key)&&!Object.hasOwn(bokulKits,key);
  if(g.buffers.length!==1||g.buffers[0].uri||g.buffers[0].byteLength>bin.length||g.extensionsRequired?.length||g.extensionsUsed?.length||g.animations?.length||g.skins?.length||g.cameras?.length||g.images?.some(i=>i.uri||i.bufferView===undefined)||g.nodes.some(o=>o.skin!==undefined||o.camera!==undefined||o.weights))throw Error('Unsupported static asset structure in '+key);
  const seen=new Set();function validateNode(id){const o=g.nodes[id];if(!o||seen.has(id))throw Error('Invalid authored node hierarchy in '+key);seen.add(id);
   if(o.mesh!==undefined&&!g.meshes[o.mesh])throw Error('Invalid authored mesh node in '+key);for(const j of o.children??[])validateNode(j);}
@@ -125,14 +137,14 @@ function appendKit(glb,k){
   return id;
  });
  const acc=g.accessors.map(a=>{if(a.sparse||a.bufferView===undefined)throw Error('No sparse kit accessors supported');return dst.accessors.push({...a,bufferView:views[a.bufferView]})-1;});
- const images=g.images.map((o,i)=>{
+ const images=(g.images??[]).map((o,i)=>{
   if(prior[i])return prior[i].image;
   const view=views[o.bufferView],image=dst.images.push({...o,bufferView:view})-1,entry=k.atlas[i];
   if(entry)written.set(entry.key,{bytes:entry.bytes,view,image});
   return image;
  });
- const samplers=g.samplers.map(o=>dst.samplers.push({...o})-1);
- const textures=g.textures.map(o=>dst.textures.push({...o,source:images[o.source],...(o.sampler!==undefined?{sampler:samplers[o.sampler]}:{})})-1);
+ const samplers=(g.samplers??[]).map(o=>dst.samplers.push({...o})-1);
+ const textures=(g.textures??[]).map(o=>dst.textures.push({...o,source:images[o.source],...(o.sampler!==undefined?{sampler:samplers[o.sampler]}:{})})-1);
  const materials=g.materials.map(o=>{const m=structuredClone(o),p=m.pbrMetallicRoughness??{};for(const q of [p.baseColorTexture,p.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture])if(q)q.index=textures[q.index];return dst.materials.push(m)-1;});
  const meshes=g.meshes.map(m=>glb.mesh(m.name,m.primitives.map(p=>{
   if(p.targets)throw Error('Morph targets are not supported in the static village kit');
@@ -205,11 +217,13 @@ function optionsFor(api,tx,tz,N,T){
  if(!Number.isInteger(cols)||!Number.isInteger(rows)||L<=0||!isInt(tx,0,cols-1)||!isInt(tz,0,rows-1)||!isInt(N,4,256)||!isInt(T,8,1024))throw Error('Tile or quality outside supported bounds');
  return {width,depth,L,ox:tx*L,oz:tz*L};
 }
-export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true}={}){
+export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true,bokul=false,bokulInteriors=false}={}){
  const N=segments,T=textureSize,{width,depth,L,ox,oz}=optionsFor(api,tx,tz,N,T);
- const glb=new Glb(),land=blank(),water=blank(),tile=api.tileAt(tx,tz),features=tile.features;
- if(!Array.isArray(features))throw Error('tileAt must return a feature array');
- const districts=checkedDistricts(api,features,tx,tz,L);
+ const glb=new Glb(),land=blank(),water=blank(),tile=api.tileAt(tx,tz);
+ if(!Array.isArray(tile.features))throw Error('tileAt must return a feature array');
+ const preview=bokul||bokulInteriors?bokulFeatures(L,tx,tz,bokulInteriors):[];
+ const features=preview.length?[...tile.features,...preview]:tile.features;
+ const districts=checkedDistricts(api,tile.features,tx,tz,L);
  const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const c=colorAt(api.sampleAt(X,Z),X,Z);const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
@@ -255,6 +269,13 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   }
   modeled++;heroCount++;continue;
  }
+ if(f.kind==='bokul-preview'){
+  if(!preview.includes(f))throw Error('Unexpected Bokul preview feature '+f.id);
+  const k=getKit(f.id),nodes=appendKit(glb,k);
+  kitBindings.set(f.id,nodes);
+  const parent=glb.node({name:f.id,translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],extras:{kind:f.kind,authoredKit:f.id,sourceSha256:k.sha256}},objects);
+  addKitNodes(glb,nodes,parent);modeled++;heroCount++;continue;
+ }
  if(f.kind==='arrival'){
   const expected=haatArrivalOwner(f.id);
   if(!expected||expected.tx!==tx||expected.tz!==tz||f.x!==expected.x||f.z!==expected.z)throw Error('Arrival owner mismatch: '+f.id);
@@ -297,23 +318,26 @@ export function selectTiles(W,selection){
  return [...new Map(cells.map(p=>[p.join(','),p])).values()].sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 export async function exportWorld(api,options){
- const out=resolve(options.out);const cells=selectTiles(api.WORLD,options);await mkdir(out,{recursive:true});
+ const out=resolve(options.out),W=api.WORLD,cells=selectTiles(W,options);
+ const bokulMode=options.bokulInteriors?'with-interiors':options.bokul?'exterior':null;
+ if(bokulMode){const [x,z]=bokulOwner(W.tileSize);if(!cells.some(p=>p[0]===x&&p[1]===z))throw Error('Bokul export requires owner tile '+x+','+z);}
+ await mkdir(out,{recursive:true});
  const final=resolve(out,'world.json');
  if(!options.overwrite){try{await stat(final);throw Error('Output already has world.json. Choose a new directory or pass --overwrite.');}catch(e){if(e.code!=='ENOENT')throw e;}}
- const W=api.WORLD,records=[];let total=0;
+ const records=[];let total=0;
  for(const [x,z] of cells){const r=buildTile(api,x,z,options);const stem='tiles/'+x+'-'+z;const model=stem+'.glb',instances=stem+'.placements.json';await mkdir(dirname(resolve(out,model)),{recursive:true});
  await writeFile(resolve(out,model+'.tmp'),r.bytes);await rename(resolve(out,model+'.tmp'),resolve(out,model));
  const placementBytes=Buffer.from(json({schema:'vil.placements.1',coordinateSystem:'world-meters-X-east-Y-up-Z-south',tile:[x,z],features:r.features}));await writeFile(resolve(out,instances+'.tmp'),placementBytes);await rename(resolve(out,instances+'.tmp'),resolve(out,instances));
  records.push({...r.tile,model,placements:instances,placementsSha256:sha(placementBytes)});total+=r.bytes.length;
  if(options.progress&&(records.length===cells.length||records.length%50===0))options.progress(records.length,cells.length);}
- const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Where selected, the school, canal hall and Kalabari Guava Landing include their access paths, and Kashbank includes its original walkways. Shared lightweight geometry elsewhere; placement IDs support replacing it.',artifactBytes:total,tiles:records};
+ const manifest={schema:'vil.world.1',description:'Original procedural Bangladesh-inspired landscape; not a cadastral or terrain survey.',units:'meters',axis:'X east, Y up, Z south',boundsMeters:{x:[0,W.width],z:[0,W.depth]},fullWorldAreaKm2:W.width*W.depth/1e6,tileSizeM:W.tileSize,grid:[W.width/W.tileSize,W.depth/W.tileSize],tileCount:records.length,coveredAreaKm2:records.length*W.tileSize*W.tileSize/1e6,coverageComplete:records.length===W.width*W.depth/(W.tileSize*W.tileSize),spawn:W.spawn,segments:options.segments??32,textureSize:options.textureSize??96,geometry:'Local vertices; each GLB includes an explicit world-origin translation inside an identity scene. Import all files at identity.',featureArt:'Authored homestead, tea stall and pond landing near the starting neighborhood. Where selected, the school, canal hall and Kalabari Guava Landing include their access paths, and Kashbank includes its original walkways. Shared lightweight geometry elsewhere; placement IDs support replacing it.',...(bokulMode?{bokulPreview:bokulMode}:{}),artifactBytes:total,tiles:records};
  await writeFile(final+'.tmp',json(manifest));await rename(final+'.tmp',final);return manifest;
 }
 function parse(args){const o={tiles:[]};const num=(t)=>{if(t===undefined||!/^\d+$/.test(t))throw Error('Expected a non-negative whole number');return Number(t);};
  const csv=(s,n)=>{const a=(s??'').split(',').map(num);if(a.length!==n)throw Error('Wrong coordinate count');return a;};
- for(let i=0;i<args.length;i++){const a=args[i];if(a==='--out')o.out=args[++i];else if(a==='--tile')o.tiles.push(csv(args[++i],2));else if(a==='--rect')o.rect=csv(args[++i],4);else if(a==='--segments')o.segments=num(args[++i]);else if(a==='--texture')o.textureSize=num(args[++i]);else if(a==='--all')o.all=true;else if(a==='--overwrite')o.overwrite=true;else if(a==='--help')o.help=true;else throw Error('Unknown option: '+a);}
+ for(let i=0;i<args.length;i++){const a=args[i];if(a==='--out')o.out=args[++i];else if(a==='--tile')o.tiles.push(csv(args[++i],2));else if(a==='--rect')o.rect=csv(args[++i],4);else if(a==='--segments')o.segments=num(args[++i]);else if(a==='--texture')o.textureSize=num(args[++i]);else if(a==='--all')o.all=true;else if(a==='--bokul')o.bokul=true;else if(a==='--bokul-interiors')o.bokulInteriors=true;else if(a==='--overwrite')o.overwrite=true;else if(a==='--help')o.help=true;else throw Error('Unknown option: '+a);}
  if(+!!o.all+ +!!o.rect + +!!o.tiles.length>1)throw Error('Choose one of --all, --rect or --tile');return o;}
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
- try{const o=parse(process.argv.slice(2));if(o.help||!o.out){console.log('node tools/export-world.mjs --out DIR [--tile X,Z ... | --rect X,Z,W,H | --all] [--segments 32] [--texture 96] [--overwrite]');process.exitCode=o.help?0:2;}
+ try{const o=parse(process.argv.slice(2));if(o.help||!o.out){console.log('node tools/export-world.mjs --out DIR [--tile X,Z ... | --rect X,Z,W,H | --all] [--segments 32] [--texture 96] [--bokul | --bokul-interiors] [--overwrite]');process.exitCode=o.help?0:2;}
  else {const api=await import('../src/world.mjs');const m=await exportWorld(api,{...o,progress:(n,all)=>console.error('Export '+n+'/'+all)});console.log(m.tileCount+' tiles; '+m.coveredAreaKm2+' km²; '+m.artifactBytes+' GLB bytes.');}}
  catch(e){console.error(e.message);process.exitCode=1;}}
