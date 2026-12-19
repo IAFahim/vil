@@ -3,7 +3,7 @@ import {reflectedSources} from './reflection-sources.mjs';
 
 // A single low-resolution reflection is shared by all visible water tiles.
 // It uses the real, streamed scene, not a painted panorama or a stock image.
-export function bankReflection(renderer,scene,waterMat,waterY){
+export function bankReflection(renderer,scene,waterMat,waterY,shore=null){
  const rt=new T.WebGLRenderTarget(384,240,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
  rt.texture.generateMipmaps=false;const matrix=new T.Matrix4(),cam=new T.PerspectiveCamera(),dir=new T.Vector3(),flat=new T.Plane(new T.Vector3(0,1,0),-waterY-.025);
  const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
@@ -12,15 +12,16 @@ export function bankReflection(renderer,scene,waterMat,waterY){
  const sourceProof=reflectedSources(waterMat);
  const uniforms={tide:{value:0},bankMirror:{value:rt.texture},bankMatrix:{value:matrix},bankOn:{value:0}};
  waterMat.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,uniforms);
+  Object.assign(s.uniforms,uniforms,shore?.uniforms);
   s.vertexShader='varying vec3 vWater;varying vec4 vWaterUV;uniform mat4 bankMatrix;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 wp=(modelMatrix*vec4(transformed,1.));vWater=wp.xyz;vWaterUV=bankMatrix*wp;');
-  s.fragmentShader='uniform float tide;uniform float bankOn;uniform sampler2D bankMirror;varying vec3 vWater;varying vec4 vWaterUV;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  s.fragmentShader=(shore?.declarations??'')+'uniform float tide;uniform float bankOn;uniform sampler2D bankMirror;varying vec3 vWater;varying vec4 vWaterUV;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    float angle=clamp(abs(normalize(cameraPosition-vWater).y),0.,1.);
    vec2 rip=vec2(sin(vWater.x*.54+vWater.z*1.91+tide*.76)+.6*sin(vWater.x*2.3-vWater.z*.71-tide*.4),
             cos(vWater.z*.91+vWater.x*1.6+tide*.54)+.45*cos(vWater.z*2.1-vWater.x*.9));
    float nearBlend=1.-smoothstep(45.,190.,distance(vWater,cameraPosition));
    normal=normalize(normal+vec3(rip.x*.032,0.,rip.y*.03)*(.3+.7*nearBlend));
   `).replace('#include <opaque_fragment>',`
+   ${shore?.surface??''}
    vec2 puv=vWaterUV.xy/max(.001,vWaterUV.w);
    if(bankOn>.5&&vWaterUV.w>0.&&all(greaterThan(puv,vec2(.012)))&&all(lessThan(puv,vec2(.988)))){
     vec3 rcol=texture2D(bankMirror,puv+rip*(.0006+.0026*nearBlend)).rgb;
@@ -30,7 +31,7 @@ export function bankReflection(renderer,scene,waterMat,waterY){
    #include <opaque_fragment>`);
  };
  function update(camera,frame,time,waterDistance,allWater,skip,sourceRevision=null){
-  uniforms.tide.value=time;
+  uniforms.tide.value=time;shore?.enable(camera.position.x,camera.position.z);
   if(skip||waterDistance>110||camera.position.y<waterY+.15){uniforms.bankOn.value=0;if(passFrame>=0)sourceProof.clear();passFrame=-1;lastSource=null;return;}
   camera.updateMatrixWorld(true);camera.getWorldDirection(dir);
   // Re-capture on significant motion immediately; still water need not re-render every frame.

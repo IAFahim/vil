@@ -8,6 +8,7 @@ import {makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
 import {verges,floraKits,floraStatus} from './verges.mjs';
 import {bindGround,groundDetail} from './ground-detail.mjs';
 import {bankReflection} from './bank-water.mjs';
+import {kalabariWaterMaterial} from './kalabari-water.mjs';
 import {regionalHorizon} from './horizon.mjs';
 
 const $=s=>document.getElementById(s), lim=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -56,7 +57,7 @@ async function start(){
  terrainMat.userData.staticReflection=roadMat.userData.staticReflection=true;
  const groundAtlas=groundDetail(view);bindGround(terrainMat,groundAtlas,false);bindGround(roadMat,groundAtlas,true);
  const waterMat=new T.MeshStandardMaterial({color:0x3d5140,roughness:.36,metalness:.13});
- const reflections=bankReflection(view,scene,waterMat,WORLD.waterLevel);
+ const reflections=bankReflection(view,scene,waterMat,WORLD.waterLevel,kalabariWaterMaterial(T,skyShader.uniforms));
  const terrainCols=['#8c9b56','#8c9e52','#9aab65','#798e47','#a9a158'].map(c=>new T.Color(c)),roadSoil=new T.Color('#ac9878'),mud=new T.Color('#798453'),grass=new T.Color('#7c914c'),tg=new T.Color(),rng=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n)};
  function groundColor(s,x,z){let f=s.fieldTone??.4;
   tg.copy(s.kind==='field'?terrainCols[Math.min(4,Math.floor(f*5))]:s.kind==='road'?roadSoil:s.kind==='water'?mud:grass);

@@ -39,8 +39,10 @@ export async function verifyWorld(directory,{checkSource=true}={}){
   const ps=JSON.parse(p);assert.equal(ps.schema,'vil.placements.1');assert.deepEqual(ps.tile,[t.tx,t.tz]);assert.equal(ps.features.length,t.featureCount);for(const f of ps.features){assert.ok(!ids.has(f.id),tag+' duplicate placement '+f.id);ids.add(f.id);}
   assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);const off=20+b.readUInt32LE(12),g=JSON.parse(b.subarray(20,off)),bin=b.subarray(off+8);
   assert.equal(g.buffers[0].byteLength,bin.length);const ter=g.meshes.find(a=>a.name==='Terrain').primitives[0];const N=m.segments,[nx,nz]=t.groundGrid??[N+1,N+1];
-  assert.ok(Number.isInteger(nx)&&Number.isInteger(nz)&&nx>=N+1&&nz>=N+1);const ntri=2*(nx-1)*(nz-1);
-  assert.equal(g.accessors[ter.attributes.POSITION].count,nx*nz);assert.equal(g.accessors[ter.attributes.NORMAL].count,nx*nz);assert.equal(g.accessors[ter.indices].count,3*ntri);assert.equal(ntri,t.groundTriangles);assert.equal(nx*nz,t.groundVertices);if(t.groundGrid)refined++;
+  assert.ok(Number.isInteger(nx)&&Number.isInteger(nz)&&nx>=N+1&&nz>=N+1);const vertices=g.accessors[ter.attributes.POSITION].count;
+  const ntri=g.accessors[ter.indices].count/3;
+  if(t.bridgeGroundRefined){assert.ok(vertices>nx*nz&&ntri>2*(nx-1)*(nz-1));}else{assert.equal(vertices,nx*nz);assert.equal(ntri,2*(nx-1)*(nz-1));}
+  assert.equal(g.accessors[ter.attributes.NORMAL].count,vertices);assert.equal(g.accessors[ter.indices].count,3*ntri);assert.equal(ntri,t.groundTriangles);assert.equal(vertices,t.groundVertices);if(t.groundGrid)refined++;
   const positioned=g.nodes.find(o=>o.name===`Tile_${t.tx}_${t.tz}`);assert.deepEqual(positioned.translation,t.origin);
   const featureParent=positioned.children.map(i=>g.nodes[i]).find(o=>o.name==='Village assets');assert.ok(featureParent);
   const direct=(featureParent.children??[]).map(i=>g.nodes[i]),featured=direct.filter(o=>o.extras?.kind),auth=featured.filter(o=>o.extras?.authoredKit);
@@ -56,7 +58,21 @@ export async function verifyWorld(directory,{checkSource=true}={}){
   }
   const get=(id,i,c)=>{const a=g.accessors[id],v=g.bufferViews[a.bufferView];assert.equal(a.componentType,5126);return bin.readFloatLE((v.byteOffset??0)+(a.byteOffset??0)+(v.byteStride??12)*i+c*4);};
   const edge=(n,at)=>{const data=Buffer.alloc(n*24);for(let k=0;k<n;k++){const j=at(k);for(let c=0;c<3;c++){data.writeFloatLE(get(ter.attributes.POSITION,j,c)+t.origin[c],k*24+c*4);data.writeFloatLE(get(ter.attributes.NORMAL,j,c),k*24+(3+c)*4);}}return data;};
-  borders.set(tag,{left:edge(nz,k=>k*nx),right:edge(nz,k=>k*nx+nx-1),top:edge(nx,k=>k),bottom:edge(nx,k=>(nz-1)*nx+k)});
+  if(t.bridgeGroundRefined){
+   const limits={left:[],right:[],top:[],bottom:[]};
+   for(let i=0;i<vertices;i++){
+    const x=get(ter.attributes.POSITION,i,0),z=get(ter.attributes.POSITION,i,2);
+    if(x===0)limits.left.push(i);if(x===t.size)limits.right.push(i);
+    if(z===0)limits.top.push(i);if(z===t.size)limits.bottom.push(i);
+   }
+   const result={};
+   for(const [name,indices] of Object.entries(limits)){
+    const axis=name==='left'||name==='right'?2:0;
+    indices.sort((a,b)=>get(ter.attributes.POSITION,a,axis)-get(ter.attributes.POSITION,b,axis));
+    result[name]=edge(indices.length,j=>indices[j]);
+   }
+   borders.set(tag,result);
+  }else borders.set(tag,{left:edge(nz,k=>k*nx),right:edge(nz,k=>k*nx+nx-1),top:edge(nx,k=>k),bottom:edge(nx,k=>(nz-1)*nx+k)});
   ground+=t.groundTriangles;water+=t.waterTriangles;near+=t.authoredModelInstances;far+=t.proceduralModelInstances;
  }
  for(const {tx,tz} of m.tiles){const b=borders.get(`${tx}-${tz}`),e=borders.get(`${tx+1}-${tz}`),s=borders.get(`${tx}-${tz+1}`);if(e){stitchedSamples+=checkTerrainSeam(b.right,e.left,2,`seam ${tx},${tz} east`);joins++;}if(s){stitchedSamples+=checkTerrainSeam(b.bottom,s.top,0,`seam ${tx},${tz} south`);joins++;}}
