@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {openDistrictModels,STANDARD_DISTRICT_EVICT} from './district-asset-scope.mjs';
 import {BOKUL_PREVIEW} from './bokul-preview.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
 import {contextPathDef} from './district-context.mjs';
@@ -9,7 +10,8 @@ import {DISTRICTS,districtFloorAt,districtPathMesh,districtPlacement,districtSol
 export function installDistricts(scene,ui){
  const mat=new T.MeshStandardMaterial({color:0x9e885f,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
  const places=[...DISTRICTS,BOKUL_PREVIEW].map(def=>({def,asset:null,wanted:false,task:null,error:false,
-  ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
+  scope:null,abort:null,focusTicket:0,loads:0,evictions:0,errorText:'',
+  ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false}:{}),
   placement:def===BOKUL_PREVIEW?districtPlacement(def,heightAt):tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
  const near=(p,x,z,r)=>Math.hypot(p.def.x-x,p.def.z-z)<r;
  let serial=0;
@@ -51,51 +53,82 @@ export function installDistricts(scene,ui){
   }).finally(()=>{p.abort=null;p.task=null;});
   return p.task;
  }
+ function clearStandardSupport(id){
+  ui.unregisterWalker?.(id);ui.setFloor(id,null);ui.setSolids(id,[]);
+ }
+ function releaseStandard(p){
+  p.abort?.abort();
+  if(!p.asset)return;
+  clearStandardSupport(p.def.id);
+  p.asset.removeFromParent();p.scope.dispose();p.asset=null;p.scope=null;p.evictions++;
+  ui.invalidateShadows?.();
+ }
+ async function parseModel(loader,url,signal){
+  const response=await fetch(url,{signal});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const bytes=await response.arrayBuffer();
+  signal.throwIfAborted();
+  const {scene}=await loader.parseAsync(bytes,new URL('.',url).href);
+  return scene;
+ }
  function load(p,retry=false){
   if(p.asset)return Promise.resolve(p.asset);
-  if(p.task)return p.task;
+  if(p.task&&!p.abort.signal.aborted)return p.task;
   if(p.error&&!retry)return Promise.resolve(null);
-  p.error=false;
+  p.error=false;p.errorText='';p.loads++;
+  const c=p.abort=new AbortController();
   p.task=(async()=>{
    const {def,placement}=p;
-   const url=new URL('../'+placement.asset,import.meta.url);
+   const urls=[placement.asset,...(def.accessories??[])].map(path=>new URL('../'+path,import.meta.url));
    const loader=new GLTFLoader();
-   const [{scene:root},...extras]=await Promise.all([loader.loadAsync(url.href),...(def.accessories??[]).map(p=>loader.loadAsync(new URL('../'+p,import.meta.url).href))]);
-   for(const child of extras)root.add(child.scene);
-   const asset=new T.Group();
-   asset.name=def.id;
-   root.name=def.name;
-   root.position.set(placement.x,placement.y,placement.z);
-   root.rotation.y=placement.rotation;
-   root.scale.setScalar(placement.scale);
-   root.traverse(o=>{
-    if(!o.isMesh)return;
-    o.receiveShadow=true;
-    o.castShadow=!(def===BOKUL_PREVIEW&&/^North[ _]entrance/.test(o.name));
-   });
-   asset.add(root);
-   const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
-   const g=new T.BufferGeometry();
-   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
-   const trail=new T.Mesh(g,mat);
-   trail.name='Measured dirt access';trail.position.set(placement.x,0,placement.z);trail.receiveShadow=true;asset.add(trail);
-   const floor=(x,z,ground)=>districtFloorAt(def,placement,x,z,ground);
-   if(def===BOKUL_PREVIEW){
-    const {makeBokulNav,collectBokulTriangles}=await import('./bokul-floor-nav.mjs');
-    const nav=makeBokulNav(collectBokulTriangles(root,placement),(x,z)=>{
-     const q=sampleAt(x+placement.x,z+placement.z);
-     return q.waterDistance>=.1||q.bridge?q.surfaceHeight:null;
+   const model=await openDistrictModels(urls,{signal:c.signal,open:(url,signal)=>parseModel(loader,url,signal)});
+   const asset=new T.Group(),[root,...extras]=model.roots;
+   let access,attached=false;
+   try{
+    for(const child of extras)root.add(child);
+    asset.name=def.id;
+    root.name=def.name;
+    root.position.set(placement.x,placement.y,placement.z);
+    root.rotation.y=placement.rotation;
+    root.scale.setScalar(placement.scale);
+    root.traverse(o=>{
+     if(!o.isMesh)return;
+     o.receiveShadow=true;
+     o.castShadow=!(def===BOKUL_PREVIEW&&/^North[ _]entrance/.test(o.name));
     });
-    ui.registerWalker(def.id,placement,nav,floor);
-   }else{ui.setFloor(def.id,floor);ui.setSolids(def.id,districtSolids(def,placement));}
-   p.asset=asset;
-   asset.visible=p.wanted;
-   scene.add(asset);
-   ui.invalidateShadows?.();
-   return asset;
+    asset.add(root);
+    const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
+    access=new T.BufferGeometry();
+    access.setAttribute('position',new T.Float32BufferAttribute(positions,3));access.setIndex(indices);access.computeVertexNormals();
+    const trail=new T.Mesh(access,mat);
+    trail.name='Measured dirt access';trail.position.set(placement.x,0,placement.z);trail.receiveShadow=true;asset.add(trail);
+    const floor=(x,z,ground)=>districtFloorAt(def,placement,x,z,ground);
+    let nav;
+    if(def===BOKUL_PREVIEW){
+     const {makeBokulNav,collectBokulTriangles}=await import('./bokul-floor-nav.mjs');
+     nav=makeBokulNav(collectBokulTriangles(root,placement),(x,z)=>{
+      const q=sampleAt(x+placement.x,z+placement.z);
+      return q.waterDistance>=.1||q.bridge?q.surfaceHeight:null;
+     });
+    }
+    c.signal.throwIfAborted();
+    asset.visible=p.wanted;
+    scene.add(asset);attached=true;
+    if(nav)ui.registerWalker(def.id,placement,nav,floor);
+    else{ui.setFloor(def.id,floor);ui.setSolids(def.id,districtSolids(def,placement));}
+    p.scope={resources:{...model.stats,accessGeometries:1},dispose(){model.dispose();access.dispose();}};
+    p.asset=asset;
+    ui.invalidateShadows?.();
+    return asset;
+   }catch(e){
+    if(attached){asset.removeFromParent();clearStandardSupport(def.id);}
+    model.dispose();access?.dispose();
+    throw e;
+   }
   })().catch(e=>{
-   p.error=true;console.warn('District scene unavailable:',p.def.id,e.message);return null;
-  }).finally(()=>{p.task=null;});
+   if(!c.signal.aborted){p.error=true;p.errorText=e.message;console.warn('District scene unavailable:',p.def.id,e.message);}
+   return null;
+  }).finally(()=>{if(p.abort===c){p.abort=null;p.task=null;}});
   return p.task;
  }
  async function focus(id){
@@ -106,11 +139,11 @@ export function installDistricts(scene,ui){
    ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:-.05,label:'Kashbank River Court · follow the levee path west'});
    return true;
   }
-  const t=++serial,button=p.button;
+  const t=++serial,button=p.button;p.focusTicket=t;
   if(button)button.setAttribute('aria-busy','true');
   ui.note?.('Opening '+p.def.atlas.toLowerCase()+'…');
   const asset=await load(p,true);
-  if(button)button.removeAttribute('aria-busy');
+  if(p.focusTicket===t){p.focusTicket=0;button?.removeAttribute('aria-busy');}
   if(t!==serial)return false;
   if(!asset){ui.note?.(p.def.atlas+' could not load. Choose it again to retry.');return false;}
   const [x,z]=districtToWorld(p.placement,...p.def.spawn),[lx,lz]=districtToWorld(p.placement,...p.def.look);
@@ -144,6 +177,9 @@ export function installDistricts(scene,ui){
      continue;
     }
     const wanted=near(p,x,z,overview?220:135);
+    if(Math.hypot(p.def.x-x,p.def.z-z)>STANDARD_DISTRICT_EVICT&&(!p.focusTicket||p.focusTicket!==serial)){
+     p.wanted=false;releaseStandard(p);p.error=false;p.errorText='';continue;
+    }
     if(wanted!==p.wanted){
      p.wanted=wanted;
      if(p.asset){p.asset.visible=wanted;ui.invalidateShadows?.();}
@@ -152,8 +188,8 @@ export function installDistricts(scene,ui){
    }
   },
   status:()=>places.map(p=>({id:p.def.id,loaded:!!p.asset,visible:p.asset?.visible??false,loading:!!p.task,error:p.error,
-   position:[p.placement.x,p.placement.y,p.placement.z],rotation:p.placement.rotation,
-   ...(p.def===KASHBANK?{lod:p.asset?.visible?(p.close?'near':'far'):null,triangles:p.asset?.visible?p.scope.triangles(p.close):0,loads:p.loads,evictions:p.evictions,errorText:p.errorText,deferred:p.deferred}:{})})),
+   position:[p.placement.x,p.placement.y,p.placement.z],rotation:p.placement.rotation,loads:p.loads,evictions:p.evictions,errorText:p.errorText,
+   ...(p.def===KASHBANK?{lod:p.asset?.visible?(p.close?'near':'far'):null,triangles:p.asset?.visible?p.scope.triangles(p.close):0,deferred:p.deferred}:{resources:p.scope?.resources??null})})),
   forEachVisible(fn){for(const p of places)if(p.asset?.visible)fn(p.asset);},
   drawMap(ctx,sx,sz){
    ctx.save();ctx.lineWidth=1.4;ctx.strokeStyle='#302e16';ctx.fillStyle='#eccd73';

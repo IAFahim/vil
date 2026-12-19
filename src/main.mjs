@@ -220,7 +220,8 @@ async function start(){
  document.querySelectorAll('[data-move]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.move));});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
  resize();window.addEventListener('resize',resize);
- const ui={setSolids,registerWalker:(id,placement,nav,floor)=>{walkers.set(id,{x:placement.x,z:placement.z,nav});districtFloors.set(id,floor);},setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
+ const ui={setSolids,registerWalker:(id,placement,nav,floor)=>{walkers.set(id,{x:placement.x,z:placement.z,nav});districtFloors.set(id,floor);},
+  unregisterWalker:id=>{const walker=walkers.get(id);if(walker&&feet?.w===walker)feet=null;walkers.delete(id);},setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
   note:(msg)=>status(String(msg)),invalidateShadows:()=>{lastShadowTiles=-1;reflectionRevision++;},atlasClose:()=>atlas(false),teleport:spot=>{
    if(![spot.x,spot.z].every(Number.isFinite))throw new Error('Invalid district destination');
    stream(spot.x,spot.z,true);const dest=dry(spot.x,spot.z);if(!dest)throw new Error('No walkable landmark entrance');
