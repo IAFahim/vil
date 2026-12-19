@@ -4,7 +4,7 @@ import {register} from 'node:module';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {CLINIC as D,CLINIC_INTAKE_ASSET} from '../src/clinic-site.mjs';
-import {districtFloorAt,districtToWorld,districtTerrainHeightAt} from '../src/districts.mjs';
+import {districtFloorAt,districtSolids,districtToWorld,districtTerrainHeightAt} from '../src/districts.mjs';
 import {ROADS,WORLD,heightAt,sampleAt,tileAt} from '../src/world.mjs';
 
 const three=new URL('../vendor/three-0.180.0/build/three.module.min.js',import.meta.url).href;
@@ -176,4 +176,44 @@ test('the optional intake fits the existing blockers and hides blank register fr
  }
  assert.equal(sees([-.64,-8.10]),false,'waiting cue must not look directly at ledger');
  assert.equal(sees([-2.61,-7.52]),true,'service position must see the counter and register');
+});
+
+
+test('the three native rear shelf boards block the walker without narrowing the clear front or sides',()=>{
+ const fittings=scene.children.find(o=>o.name.includes('room_fittings'));
+ assert.ok(fittings,'actual GLB furniture group');
+ const boxes=districtSolids(D,D),r=.28,blocked=(x,z)=>{
+  const [X,Z]=t(x,z);
+  return boxes.some(o=>{
+   const dx=X-o.x,dz=Z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);
+   return Math.abs(dx*c-dz*s)<o.w*.5+r&&Math.abs(dx*s+dz*c)<o.d*.5+r;
+  });
+ };
+ const hit=(x,y,z,a,c)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(a,0,c),0,1.45).intersectObject(fittings,true)[0]?.point;
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<.00002,[a,b]);
+ const measured=[],missed=[],overwide=[],misfit=[];
+ for(const [x,w] of [[-10.75,2.16],[2.50,1.90],[10.55,2.45]]){
+  const z=-10.51,half=w/2,bounds=[];
+  for(const y of [1.18,1.55,1.92]){
+   const front=hit(x,y,z+.95,0,-1)?.z,rear=hit(x,y,z-.78,0,1)?.z;
+   const left=hit(x-half-.20,y,z,1,0)?.x,right=hit(x+half+.20,y,z,-1,0)?.x;
+   near(front,-10.30);near(rear,-10.72);near(right-left,w);
+   bounds.push([left,right,rear,front]);
+  }
+  const [[left,right,rear,front]]=bounds;
+  for(const b of bounds)for(let i=0;i<4;i++)near(b[i],bounds[0][i]);
+  const fit=D.solids.filter(a=>Math.abs(a.x-(left+right)/2)<.00002&&Math.abs(a.z-(rear+front)/2)<.00002);
+  for(const u of [left+.025,x,right-.025]){
+   for(const v of [-10.36,-10.32,-10.25,-10.05])if(!blocked(u,v))missed.push([u,v]);
+   for(const v of [-9.99,-9.80])if(blocked(u,v))overwide.push([u,v]);
+  }
+  for(const u of [left-r-.035,right+r+.035])if(blocked(u,-10.08))overwide.push([u,-10.08]);
+  if(fit.length!==1)misfit.push(x);
+  else{near(fit[0].w,right-left);near(fit[0].d,front-rear);}
+  measured.push({x,width:right-left,depth:front-rear,front,walkStop:front+r});
+ }
+ console.log(JSON.stringify({nativeShelfFits:measured,blockedWitnesses:36,clearWitnesses:24,unblockedShelfPoints:missed.length,unjustifiedObstructions:overwide.length,wrongFitCount:misfit.length}));
+ assert.deepEqual(missed,[],'walkable padded shelf');
+ assert.deepEqual(overwide,[],'excess front or side obstruction');
+ assert.deepEqual(misfit,[],'one fitted blocker per actual furniture footprint');
 });

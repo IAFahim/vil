@@ -22,7 +22,8 @@ const solids=[
  solid(9.25,5.65,.64,2.33),solid(7.67,7.75,2.68,.57),
  solid(-10.87,-8.15,1.15,2.17),solid(-2.56,-8.80,1.57,.79),
  solid(10.79,-7.91,1.47,1.52),solid(-11.65,4.78,1.34,.73),
- solid(11.82,2.01,1.71,1.53)
+ solid(11.82,2.01,1.71,1.53),
+ solid(-10.75,-10.51,2.16,.42),solid(2.50,-10.51,1.90,.42),solid(10.55,-10.51,2.45,.42)
 ];
 export const CLINIC=Object.freeze({
  id:'district-shapla-clinic',name:'Shapla Community Clinic',atlas:'Shapla clinic',
