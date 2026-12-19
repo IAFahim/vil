@@ -69,6 +69,29 @@ export function authoredAssetPath(key){
  if(['homestead','tea-stall','pond-ghat'].includes(key))return 'assets/models/'+key+'.glb';
  return districtById(key)?.asset??null;
 }
+function atlasKeys(g,bin){
+ const slots=new Map(),add=(kind,info)=>{
+  if(!info)return;const {index,...settings}=info;
+  if(!slots.has(index))slots.set(index,new Set());
+  slots.get(index).add(JSON.stringify([kind,settings]));
+ };
+ for(const m of g.materials){
+  add('baseColor',m.pbrMetallicRoughness?.baseColorTexture);
+  add('metallicRoughness',m.pbrMetallicRoughness?.metallicRoughnessTexture);
+  add('normal',m.normalTexture);add('occlusion',m.occlusionTexture);add('emissive',m.emissiveTexture);
+ }
+ const accessorViews=new Set(g.accessors.map(o=>o.bufferView));
+ return g.images.map((image,i)=>{
+  const {bufferView,...metadata}=image,v=g.bufferViews[bufferView];
+  if(image.mimeType!=='image/png'||accessorViews.has(bufferView)||
+    g.images.some((o,j)=>i!==j&&o.bufferView===bufferView)||
+    Object.keys(v).some(k=>!['buffer','byteOffset','byteLength'].includes(k)))return null;
+  const uses=g.textures.flatMap(({source,sampler,...meta},j)=>source===i?[[sampler===undefined?null:g.samplers[sampler],meta,[...slots.get(j)??[]].sort()]]:[]);
+  if(!uses.length||uses.some(([, ,u])=>!u.length))return null;
+  const offset=v.byteOffset??0,bytes=bin.subarray(offset,offset+v.byteLength);
+  return {bytes,key:JSON.stringify([metadata,uses.map(u=>JSON.stringify(u)).sort(),sha(bytes)])};
+ });
+}
 function getKit(key){
  if(kitCache.has(key))return kitCache.get(key);
  const source=authoredAssetPath(key);if(!source)throw Error('Unknown authored asset '+key);
@@ -84,13 +107,29 @@ function getKit(key){
   if(g.nodes.some(o=>o.translation||o.rotation||o.scale||o.matrix||o.children||o.mesh===undefined))throw Error('Unsupported hero dimensions in '+key);
   const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);for(const id of roots)for(const p of g.meshes[g.nodes[id].mesh].primitives){const a=g.accessors[p.attributes.POSITION];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],a.min[i]);hi[i]=Math.max(hi[i],a.max[i]);}}size=hi.map((v,i)=>v-lo[i]);
  }
- const result={g,bin,roots,flat,sha256:sha(b),size};kitCache.set(key,result);return result;
+ const result={g,bin,roots,flat,sha256:sha(b),size,atlas:atlasKeys(g,bin)};kitCache.set(key,result);return result;
 }
 function appendKit(glb,k){
  const {g,bin}=k, dst=glb.g;
- const views=g.bufferViews.map(v=>{const ofs=v.byteOffset??0,id=glb.view(bin.subarray(ofs,ofs+v.byteLength),v.target);if(v.byteStride)dst.bufferViews[id].byteStride=v.byteStride;return id;});
+ const written=glb.atlas??=new Map(),aliases=new Map();
+ const prior=k.atlas.map(entry=>{
+  const same=entry&&written.get(entry.key);
+  return same?.bytes.equals(entry.bytes)?same:null;
+ });
+ for(let i=0;i<prior.length;i++)if(prior[i])aliases.set(g.images[i].bufferView,prior[i].view);
+ const views=g.bufferViews.map((v,i)=>{
+  if(aliases.has(i))return aliases.get(i);
+  const ofs=v.byteOffset??0,id=glb.view(bin.subarray(ofs,ofs+v.byteLength),v.target);
+  if(v.byteStride)dst.bufferViews[id].byteStride=v.byteStride;
+  return id;
+ });
  const acc=g.accessors.map(a=>{if(a.sparse||a.bufferView===undefined)throw Error('No sparse kit accessors supported');return dst.accessors.push({...a,bufferView:views[a.bufferView]})-1;});
- const images=g.images.map(o=>dst.images.push({...o,bufferView:views[o.bufferView]})-1);
+ const images=g.images.map((o,i)=>{
+  if(prior[i])return prior[i].image;
+  const view=views[o.bufferView],image=dst.images.push({...o,bufferView:view})-1,entry=k.atlas[i];
+  if(entry)written.set(entry.key,{bytes:entry.bytes,view,image});
+  return image;
+ });
  const samplers=g.samplers.map(o=>dst.samplers.push({...o})-1);
  const textures=g.textures.map(o=>dst.textures.push({...o,source:images[o.source],...(o.sampler!==undefined?{sampler:samplers[o.sampler]}:{})})-1);
  const materials=g.materials.map(o=>{const m=structuredClone(o),p=m.pbrMetallicRoughness??{};for(const q of [p.baseColorTexture,p.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture])if(q)q.index=textures[q.index];return dst.materials.push(m)-1;});
