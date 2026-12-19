@@ -9,6 +9,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.
+- [Shapla Community Clinic](assets/districts/shapla-clinic/README.md): a brick courtyard, two road entrances, shaded verandahs, and four walkable rooms. Choose **M → Shapla clinic**.
 - [Jute repair workshop](docs/jute-workshop.md): original brick, bamboo and corrugated-tin frontage on the existing starting lane. The visual bay is not a new walk-in route.
 - [Close-up tea counter](assets/tea-counter/README.md): original steel, glass and cane detail. The [matched in-world view](docs/previews/tea-counter-close.webp) shows the optional bank detail; add `?tea-detail=1`, press **B**, and walk up to the counter. The default kiosk and region archive are unchanged.
 - [Bank plants and mango tree](assets/flora/README.md): editable, game-scale near-field vegetation, with a lower-detail shade tree.

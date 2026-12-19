@@ -19,8 +19,8 @@ test('start tiles only embed one image of each shared atlas kind without changin
  for(const [tx,tz] of cells){
   const b=buildTile(world,tx,tz).bytes,g=glb(b);
   assert.equal(g.images.length,4,tx+','+tz+' should have terrain plus three atlas maps');
-  assert.equal(g.textures.length,tx===27?8:7,'separate texture records are preserved');
-  const authored=g.nodes.filter(n=>n.extras?.authoredKit),keys=new Set(authored.map(o=>o.extras.authoredKit));
+  assert.equal(g.textures.length,tx===27?9:7,'separate texture records are preserved');
+  const authored=g.nodes.filter(n=>n.extras?.authoredKit&&n.extras.kind!=='district'),keys=new Set(authored.map(o=>o.extras.authoredKit));
   assert.equal(keys.size,tx===27?3:2);
   for(const a of authored){
    const key=a.extras.authoredKit;
@@ -45,6 +45,8 @@ test('match PNGs with different uses or samplers never share an imported image',
  t.after(()=>rm(p,{recursive:true,force:true}));
  const source=fileURLToPath(new URL('..',import.meta.url));
  await mkdir(join(p,'assets','models'),{recursive:true});
+ await mkdir(join(p,'assets','districts','shapla-clinic'),{recursive:true});
+ await copyFile(join(source,'assets','districts','shapla-clinic','shapla-clinic.glb'),join(p,'assets','districts','shapla-clinic','shapla-clinic.glb'));
  for(const d of ['vendor','src','tools'])await cp(join(source,d),join(p,d),{recursive:true});
  const kit='homestead';
  const bytes=await readFile(join(source,'assets','models',kit+'.glb'));

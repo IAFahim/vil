@@ -106,7 +106,7 @@ function sceneSignature(group){
  return digest.digest('hex');
 }
 
-test('four real district GLBs preserve geometry, support and route state while discarding only their owned resources',async()=>{
+test('standard district GLBs preserve geometry, support and route state while discarding only their owned resources',async()=>{
  const f=sceneFixture(),all=[...DISTRICTS.filter(d=>d!==KASHBANK),BOKUL_PREVIEW];
  let sharedTrail;
  try{
@@ -142,7 +142,7 @@ test('four real district GLBs preserve geometry, support and route state while d
    assert.deepEqual(witness(),physics);
    assert.equal(sceneSignature(f.scene.children[0]),fingerprint);
    assert.deepEqual(f.status(key).resources,profile);
-   f.view.update(...f.home,false);
+   f.view.update(d.x+STANDARD_DISTRICT_EVICT+1,d.z,true);
    assert.equal(f.status(key).loads,2);assert.equal(f.status(key).evictions,2);
    assert.equal(f.images.size,0);
   }

@@ -1,5 +1,6 @@
 import {GUAVA} from './guava-landing.mjs';
 import {KASHBANK} from './kashbank-site.mjs';
+import {CLINIC} from './clinic-site.mjs';
 
 const slab=(x0,z0,x1,z1,y)=>({x0,z0,x1,z1,y});
 const solid=(x,z,w,d)=>({x,z,w,d});
@@ -75,7 +76,7 @@ export const DISTRICTS=Object.freeze([
    {width:1.25,points:[[-10.2,-7.45],[-13.25,-6.45],[-14.75,-4.30],[-14.78,-.50],[-14.18,0],[-13.395,0]]}
   ]
  }),
- KASHBANK,GUAVA
+ KASHBANK,GUAVA,CLINIC
 ]);
 export const districtById=id=>DISTRICTS.find(d=>d.id===id);
 export function districtToWorld(placement,x,z){

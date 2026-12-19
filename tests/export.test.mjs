@@ -43,7 +43,7 @@ test('real starting district: authored static kit meshes, correct bank level, sh
  const [nw,ne,sw,se]=exports.map(r=>terrain(r,n));assert.ok(checkTerrainSeam(nw.edge('east'),ne.edge('west'),2)>0);
  assert.equal(checkTerrainSeam(nw.edge('south'),sw.edge('north'),0),0);assert.equal(checkTerrainSeam(ne.edge('south'),se.edge('north'),0),0);
  assert.ok(checkTerrainSeam(sw.edge('east'),se.edge('west'),2)>0);
- const expected=new Set(['homestead','tea-stall','pond-ghat','jute-workshop']),seen=new Set();let water=0;
+ const expected=new Set(['homestead','tea-stall','pond-ghat','jute-workshop','district-shapla-clinic']),seen=new Set();let water=0;
  for(const r of exports){assert.equal(r.tile.proceduralModelInstances+r.tile.authoredModelInstances,r.tile.featureCount);
   const o=readGlb(r.bytes),g=o.g;for(const node of g.nodes.filter(n=>n.extras?.authoredKit)){seen.add(node.extras.authoredKit);assert.ok(node.children.length>=3);for(const child of node.children)assert.ok(g.meshes[g.nodes[child].mesh].primitives.length);}
   for(const im of g.images){const v=g.bufferViews[im.bufferView];assert.equal(o.bin.toString('ascii',v.byteOffset+1,v.byteOffset+4),'PNG');}
@@ -145,7 +145,7 @@ test('placed school and haat are packed only in their world owner, with native s
      assert.deepEqual(acc(packed,pp[k].indices),acc(source,sp[k].indices));assert.deepEqual(materialImages(packed,pp[k].material),materialImages(source,sp[k].material));}}
    const children=orig.children??[];assert.equal((copy.children??[]).length,children.length);for(let q=0;q<children.length;q++)compare(children[q],copy.children[q]);};
   assert.equal(model.children.length,native.length);for(let i=0;i<native.length;i++)compare(native[i],model.children[i]);
-  const tris=placedModelTriangles(r,d.id),probes=d.id.endsWith('guava')?[[-3,0],[0,0],...Array.from({length:11},(_,i)=>[4.2+i*.42,0]),[10.3,.12],[13.21,.51]]:d.id.endsWith('school')?[[0,9.95],[0,2.62],[11.7,9.52],[11.7,5.5],[.2,.7],[0,-3.7],[7.1,-3.7]]:[[0,4.82],[0,1],[1.4,-5.4],[4.5,-5.4],[8.75,-5.4],[12.55,0],[-12.55,0]];
+  const tris=placedModelTriangles(r,d.id),probes=d.id.endsWith('clinic')?[[0,9.96],[-10.18,16.80],[0,5.4],[-9.3,4.5],[0,-6.5],[-8.5,-6.5],[8.3,-6.5]]:d.id.endsWith('guava')?[[-3,0],[0,0],...Array.from({length:11},(_,i)=>[4.2+i*.42,0]),[10.3,.12],[13.21,.51]]:d.id.endsWith('school')?[[0,9.95],[0,2.62],[11.7,9.52],[11.7,5.5],[.2,.7],[0,-3.7],[7.1,-3.7]]:[[0,4.82],[0,1],[1.4,-5.4],[4.5,-5.4],[8.75,-5.4],[12.55,0],[-12.55,0]];
   for(const [u,v] of probes){const [x,z]=districtToWorld(f,u,v),want=districtFloorAt(d,f,x,z,-Infinity),found=rayY(tris,x,z,false,want+.025);
    assert.ok(Number.isFinite(want)&&Math.abs(found-want)<.025,`packed support at ${d.id} local ${u},${v}: ${found} versus ${want}`);}
   const [outsideX,outsideZ]=districtToWorld(f,20,20);assert.equal(rayY(tris,outsideX,outsideZ),-Infinity);
