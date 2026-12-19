@@ -18,8 +18,9 @@ test('start tiles only embed one image of each shared atlas kind without changin
  const kits=new Map();
  for(const [tx,tz] of cells){
   const b=buildTile(world,tx,tz).bytes,g=glb(b);
-  assert.equal(g.images.length,4,tx+','+tz+' should have terrain plus three atlas maps');
-  assert.equal(g.textures.length,tx===27?9:7,'separate texture records are preserved');
+  assert.equal(g.images.filter(i=>i.name!=='shapla-running-bond').length,4,tx+','+tz+' should have terrain plus three shared atlas maps');
+  assert.equal(g.images.filter(i=>i.name==='shapla-running-bond').length,Number(tx===27));
+  assert.equal(g.textures.length,tx===27?10:7,'separate texture records are preserved');
   const authored=g.nodes.filter(n=>n.extras?.authoredKit&&n.extras.kind!=='district'),keys=new Set(authored.map(o=>o.extras.authoredKit));
   assert.equal(keys.size,tx===27?3:2);
   for(const a of authored){
@@ -61,7 +62,7 @@ test('match PNGs with different uses or samplers never share an imported image',
  const materials=g.materials.filter(o=>o.name==='Delta | original material atlas');
  const n=materials.find(m=>m.normalTexture),e=materials.find(m=>m.emissiveTexture);
  const viewFrom=t=>g.textures[t.index].source,samplerFrom=t=>g.samplers[g.textures[t.index].sampler];
- assert.equal(g.images.length,6,'only identical ORM role and sampler can share');
+ assert.equal(g.images.filter(i=>i.name!=='shapla-running-bond').length,6,'only identical ORM role and sampler can share');
  const pairs=[[n.normalTexture,e.emissiveTexture],[n.pbrMetallicRoughness.baseColorTexture,e.pbrMetallicRoughness.baseColorTexture]];
  for(const [a,binding] of pairs){
   assert.notEqual(viewFrom(a),viewFrom(binding));

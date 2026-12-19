@@ -95,3 +95,38 @@ test('two visitor entrances and four accessible in-game rooms have native suppor
  assert.equal(ray(probeX,probeZ,probeY,false,.055,without),undefined,'removed support control did not fail');
  console.log(JSON.stringify({walkProbes:walks,nativeSupport:support,maxStep}));
 });
+
+test('clinic brick UVs share continuous course height on walls and keep a single small repeat map',()=>{
+ const n=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+n)),bin=b.subarray(28+n);
+ const mat=g.materials.findIndex(m=>m.name==='Shapla | fired-clay running bond');
+ assert.ok(mat>=0);
+ const t=g.textures[g.materials[mat].pbrMetallicRoughness.baseColorTexture.index];
+ const image=g.images[t.source],view=g.bufferViews[image.bufferView];
+ assert.equal(image.name,'shapla-running-bond');
+ assert.equal(image.mimeType,'image/png');
+ assert.ok(view.byteLength<175000);
+ const png=bin.subarray(view.byteOffset??0,(view.byteOffset??0)+view.byteLength);
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[896,448]);
+ const sampler=g.samplers[t.sampler];
+ assert.equal(sampler.wrapS??10497,10497);
+ assert.equal(sampler.wrapT??10497,10497);
+ const read=(i,j,k,count)=>{
+  const a=g.accessors[i],v=g.bufferViews[a.bufferView];
+  assert.equal(a.componentType,5126);
+  return bin.readFloatLE((v.byteOffset??0)+(a.byteOffset??0)+(v.byteStride??count*4)*j+k*4);
+ };
+ let wall=0,ground=0;
+ for(const m of g.meshes)for(const p of m.primitives)if(p.material===mat){
+  const {POSITION:pos,NORMAL:normal,TEXCOORD_0:uv}=p.attributes;
+  for(let j=0;j<g.accessors[pos].count;j++){
+   const x=read(pos,j,0,3),y=read(pos,j,1,3),z=read(pos,j,2,3);
+   const [a,h,c]=[0,1,2].map(k=>Math.abs(read(normal,j,k,3)));
+   const horizontal=h>=Math.max(a,c);
+   if(horizontal)ground++;else wall++;
+   const u=(horizontal||a<=c?x:z)/2.88,v=1-(horizontal?z:y)/1.248;
+   assert.ok(Math.abs(read(uv,j,0,2)-u)<.00001);
+   assert.ok(Math.abs(read(uv,j,1,2)-v)<.00001);
+  }
+ }
+ assert.ok(wall>14000&&ground>9000);
+});

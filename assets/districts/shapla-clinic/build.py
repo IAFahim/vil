@@ -1,4 +1,5 @@
-import bpy, math, sys
+import bpy, math, struct, sys, zlib
+import numpy as np
 from pathlib import Path
 from mathutils import Vector
 
@@ -19,19 +20,76 @@ m.node_tree.links.new(tex.outputs['Color'],n['Principled BSDF'].inputs['Base Col
 n['Principled BSDF'].inputs['Roughness'].default_value=.81
 keys=dict(tin=0,rust=1,wood=2,teal=3,bamboo=4,weave=5,concrete=6,brick=7,lime=8,cloth=9,shade=10,zinc=11,enamel=12,fiber=13,clay=14,stone=15)
 
+def fired_clay(path):
+    n,m=896,448
+    u=(np.arange(n,dtype=np.float64)[None,:]+.5)*12/n
+    v=(1-(np.arange(m,dtype=np.float64)[:,None]+.5)/m)*16
+    course=np.floor(v); h=(v%1); shifted=u+.5*(course%2)
+    brick=np.floor(shifted); w=shifted%1
+    phase=2*math.pi*(brick%12+course*13)/12
+    cell=np.sin(phase*5+.31*np.cos(course*math.pi*.625))
+    low=np.sin(2*math.pi*(u*3/12-v*4/16))*.39+np.cos(2*math.pi*(u*7/12+v*5/16))*.26
+    burn=np.cos(2*math.pi*(u*16/12-v*11/16))*.34+np.sin(2*math.pi*(u*19/12+v*23/16))*.24
+    chips=.004*np.sin(2*math.pi*(u*39/12-v*45/16))+.004*np.cos(2*math.pi*(u*47/12+v*23/16))
+    edges=np.minimum(h,1-h)+chips
+    crosses=np.minimum(w,1-w)-.004*np.cos(2*math.pi*(u*35/12+v*13/16))
+    bed=np.clip((edges-.041)/.022,0,1)
+    perpend=np.clip((crosses-.016)/.012,0,1)
+    face=np.minimum(bed,perpend)
+    shoulder=np.clip((edges-.052)/.047,0,1)
+    shade=(.48-h)*6+(1-shoulder)*(-6.5)
+    tone=9*cell+9*low+6*burn+shade
+    sand=3*low+3*burn
+    clay=np.stack((166+tone,88+.72*tone+4*cell,59+.63*tone+2*cell),axis=-1)
+    join=np.stack((154+sand,135+sand,111+sand),axis=-1)
+    pix=np.uint8(np.clip(np.rint((face[...,None]*clay+(1-face[...,None])*join)/2)*2,0,255))
+    def chunk(kind,body):
+        return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body))
+    rows=[]
+    for row in pix:
+        b=row.ravel(); delta=b.copy();delta[3:]=b[3:]-b[:-3];rows.append(b'\x01'+delta.tobytes())
+    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',n,m,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows),9))+chunk(b'IEND',b'')
+    path.write_bytes(png)
+
+out.mkdir(parents=True,exist_ok=True)
+clay_file=out/'shapla-running-bond.png'
+fired_clay(clay_file)
+brick_im=bpy.data.images.load(str(clay_file))
+brick_im.pack()
+brick_im.filepath='//shapla-running-bond.png'
+for f in brick_im.packed_files:f.filepath=brick_im.filepath
+brick_mat=bpy.data.materials.new('Shapla | fired-clay running bond')
+brick_mat.use_nodes=True
+bn=brick_mat.node_tree.nodes
+brick_tex=bn.new('ShaderNodeTexImage')
+brick_tex.image=brick_im
+brick_mat.node_tree.links.new(brick_tex.outputs['Color'],bn['Principled BSDF'].inputs['Base Color'])
+bn['Principled BSDF'].inputs['Roughness'].default_value=.89
+
+def brick_uv(pts):
+    (a,b,c)=map(Vector,pts[:3]);x,y,z=map(abs,(b-a).cross(c-a))
+    if y>=max(x,z):
+        return [(U/2.88,Z/1.248) for U,_,Z in pts]
+    return [((Z if x>z else U)/2.88,Y/1.248) for U,Y,Z in pts]
+
+
 def bw(x,y,z):return (x,-z,y)
 
 class Part:
-    def __init__(self,name):self.name=name;self.v=[];self.f=[];self.u=[]
+    def __init__(self,name):self.name=name;self.v=[];self.f=[];self.u=[];self.brick=[]
     def face(self,pts,k,uv=None,back=False):
         if back:pts=pts[::-1]
         n=len(pts);i=len(self.v);self.v.extend(bw(*p) for p in pts);self.f.append(tuple(range(i,i+n)))
+        self.brick.append(int(k=='brick'))
+        if k=='brick':
+            self.u.extend(brick_uv(pts));return
         if uv is None:uv=[(0,0),(1,0),(1,1),(0,1)] if n==4 else [(0,0),(1,0),(.5,1)]
         elif back:uv=uv[::-1]
         a,b=keys[k]%4*136+4.5,keys[k]//4*136+4.5
         self.u.extend(((a+s*127)/544,1-(b+(1-t)*127)/544) for s,t in uv)
     def finish(self):
-        me=bpy.data.meshes.new(self.name);me.from_pydata(self.v,[],self.f);me.update();me.materials.append(m)
+        me=bpy.data.meshes.new(self.name);me.from_pydata(self.v,[],self.f);me.update();me.materials.append(m);me.materials.append(brick_mat)
+        me.polygons.foreach_set('material_index',self.brick)
         u=me.uv_layers.new();u.data.foreach_set('uv',[v for p in self.u for v in p]);sc.collection.objects.link(bpy.data.objects.new(self.name,me))
 
 def quad_grid(p,a,b,c,d,k,nx,nz):
@@ -268,7 +326,6 @@ for mat in leaf_m:tree.materials.append(mat)
 tree.polygons.foreach_set('material_index',M)
 sc.collection.objects.link(bpy.data.objects.new(tree.name,tree))
 
-out.mkdir(parents=True,exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(out/'shapla-clinic.glb'),export_format='GLB',export_yup=True,export_animations=False,export_cameras=False,export_lights=False,export_extras=False)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'shapla-clinic.blend'),compress=True)
