@@ -21,7 +21,7 @@ const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,metalnes
 const leafmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,flatShading:true});
 export const library=new Map(), assetFailures=new Set();
 const nativeKeys={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
-export async function prepareKits(){await Promise.all(['homestead','tea-stall','pond-ghat'].map(async name=>{
+export async function prepareKits(){await Promise.all(['homestead','tea-stall','pond-ghat','jute-workshop'].map(async name=>{
  try{const result=await new GLTFLoader().loadAsync(new URL('../assets/models/'+name+'.glb',import.meta.url).href);
  result.scene.updateMatrixWorld(true);result.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});library.set(name,result.scene);}
  catch{assetFailures.add(name)}
@@ -50,7 +50,7 @@ export function makeScenery(features,origin,heightAt,opts={}){
   const kind=f.kind,roof=[0x998576,0xa58c70,0x92877b,0x9e6047,0x9b8d71,0x909598][Math.floor(variant*6)];
   let pw=f.width??(kind==='shop'?5.2:6.8), pd=f.depth??f.length??(kind==='shop'?4:5);
   const isBuilding=['house','shop','workshop','teaStall','homestead','tea-stall'].includes(kind);
-  const key=nativeKeys[kind]??(kind==='homestead'||kind==='tea-stall'||kind==='pond-ghat'?kind:null);
+  const key=f.id==='hero-jute-workshop'?'jute-workshop':nativeKeys[kind]??(kind==='homestead'||kind==='tea-stall'||kind==='pond-ghat'?kind:null);
   if(kind==='dressing'){
    const recipe=contextRecipe(f.art);
    if(!recipe)throw Error('Unknown context art: '+f.art);
@@ -65,9 +65,14 @@ export function makeScenery(features,origin,heightAt,opts={}){
   if(key&&isHero&&library.has(key)){
    const obj=library.get(key).clone(true),bb=new T.Box3().setFromObject(obj),dims=bb.getSize(new T.Vector3());let sx=pw/Math.max(1,dims.x),sz=pd/Math.max(1,dims.z);
    if(kind==='ghat'){sx=sz=f.scale??1}
+   if(key==='jute-workshop'){sx=sz=1}
    obj.scale.set(sx,Math.min(1.35,Math.max(.8,Math.sqrt(sx*sz))),sz);
    obj.position.set(f.x-origin.x,fy,f.z-origin.z);obj.rotation.y=f.rotation||0;group.add(obj);heroCount++;
    if(opts.teaCounter&&f.id==='hero-ghat-tea'&&key==='tea-stall')group.userData.teaCounter={id:f.id,x:f.x,z:f.z,model:obj};
+   if(key==='jute-workshop'){
+    colliders.push({x:f.x,z:f.z,w:pw,d:pd,yaw:f.rotation||0});
+    continue;
+   }
    if(kind==='ghat'){
     // Native masonry has nine paired tapered cheek blocks, not one solid footprint.
     // The contact corridor and descending footprint remain entirely open between them.

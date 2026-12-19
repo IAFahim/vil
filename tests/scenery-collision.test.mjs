@@ -45,3 +45,21 @@ for(const id of ['hero-tea','hero-ghat-tea'])test(id+' has a solid counter and c
   for(const z of [2.12,1.66,1.2,.88,.42])assert.equal(hits(boxes,at(f,.48,z)),false,'blocked public aisle at '+z);
  } finally {s.userData.discard();}
 });
+
+test('authored workshop preserves the entire fallback footprint and its public lane',()=>{
+ const f=features.find(o=>o.id==='hero-jute-workshop'), origin={x:6750,z:4750};
+ const base=makeScenery([f],origin,heightAt), model=new T.Group();
+ model.add(new T.Mesh(new T.BoxGeometry(13.9,4.98,9.86),mat));
+ library.set('jute-workshop',model);
+ const built=makeScenery([f],origin,heightAt);
+ try {
+  assert.equal(built.userData.heroCount,1);
+  assert.deepEqual(built.userData.colliders,base.userData.colliders);
+  assert.deepEqual(built.children[0].scale.toArray(),[1,1,1]);
+  assert.ok(hits(built.userData.colliders,[f.x,f.z]));
+  for(const point of [[6984.85,4966.85],[6988.5,4974],[6992.2,4981.4]]){
+   assert.equal(sampleAt(...point).kind,'road');
+   assert.equal(hits(built.userData.colliders,point),false);
+  }
+ }finally{library.delete('jute-workshop');base.userData.discard();built.userData.discard();}
+});

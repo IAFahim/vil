@@ -19,14 +19,15 @@ test('start tiles only embed one image of each shared atlas kind without changin
  for(const [tx,tz] of cells){
   const b=buildTile(world,tx,tz).bytes,g=glb(b);
   assert.equal(g.images.length,4,tx+','+tz+' should have terrain plus three atlas maps');
-  assert.equal(g.textures.length,7,'separate texture records are preserved');
+  assert.equal(g.textures.length,tx===27?8:7,'separate texture records are preserved');
   const authored=g.nodes.filter(n=>n.extras?.authoredKit),keys=new Set(authored.map(o=>o.extras.authoredKit));
-  assert.equal(keys.size,2);
+  assert.equal(keys.size,tx===27?3:2);
   for(const a of authored){
    const key=a.extras.authoredKit;
    if(!kits.has(key)){const b=await readFile(new URL('../assets/models/'+key+'.glb',import.meta.url));kits.set(key,{b,g:glb(b)});}
    const {b:src,g:sg}=kits.get(key),child=g.nodes[a.children[0]],m=g.materials[g.meshes[child.mesh].primitives[0].material],sm=sg.materials[sg.meshes[sg.nodes[sg.scenes[sg.scene??0].nodes[0]].mesh].primitives[0].material];
    for(const [dst,from] of [[m.normalTexture,sm.normalTexture],[m.pbrMetallicRoughness.baseColorTexture,sm.pbrMetallicRoughness.baseColorTexture],[m.pbrMetallicRoughness.metallicRoughnessTexture,sm.pbrMetallicRoughness.metallicRoughnessTexture]]){
+    assert.equal(Boolean(dst),Boolean(from)); if(!from)continue;
     const [a,sa]=[g.textures[dst.index],sg.textures[from.index]];
     assert.deepEqual(g.samplers[a.sampler],sg.samplers[sa.sampler]);
     assert.deepEqual(packed(b,g,g.images[a.source]),packed(src,sg,sg.images[sa.source]));
@@ -47,7 +48,7 @@ test('match PNGs with different uses or samplers never share an imported image',
  for(const d of ['vendor','src','tools'])await cp(join(source,d),join(p,d),{recursive:true});
  const kit='homestead';
  const bytes=await readFile(join(source,'assets','models',kit+'.glb'));
- for(const other of ['tea-stall','pond-ghat'])await copyFile(join(source,'assets','models',other+'.glb'),join(p,'assets','models',other+'.glb'));
+ for(const other of ['tea-stall','pond-ghat','jute-workshop'])await copyFile(join(source,'assets','models',other+'.glb'),join(p,'assets','models',other+'.glb'));
  await writeFile(join(p,'assets','models',kit+'.glb'),rewrite(bytes,g=>{
   const m=g.materials[0],t=m.normalTexture.index;delete m.normalTexture;m.emissiveFactor=[1,1,1];m.emissiveTexture={index:t};
   const bt=g.textures[m.pbrMetallicRoughness.baseColorTexture.index];

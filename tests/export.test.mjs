@@ -43,7 +43,7 @@ test('real starting district: authored static kit meshes, correct bank level, sh
  const [nw,ne,sw,se]=exports.map(r=>terrain(r,n));assert.ok(checkTerrainSeam(nw.edge('east'),ne.edge('west'),2)>0);
  assert.equal(checkTerrainSeam(nw.edge('south'),sw.edge('north'),0),0);assert.equal(checkTerrainSeam(ne.edge('south'),se.edge('north'),0),0);
  assert.ok(checkTerrainSeam(sw.edge('east'),se.edge('west'),2)>0);
- const expected=new Set(['homestead','tea-stall','pond-ghat']),seen=new Set();let water=0;
+ const expected=new Set(['homestead','tea-stall','pond-ghat','jute-workshop']),seen=new Set();let water=0;
  for(const r of exports){assert.equal(r.tile.proceduralModelInstances+r.tile.authoredModelInstances,r.tile.featureCount);
   const o=readGlb(r.bytes),g=o.g;for(const node of g.nodes.filter(n=>n.extras?.authoredKit)){seen.add(node.extras.authoredKit);assert.ok(node.children.length>=3);for(const child of node.children)assert.ok(g.meshes[g.nodes[child].mesh].primitives.length);}
   for(const im of g.images){const v=g.bufferViews[im.bufferView];assert.equal(o.bin.toString('ascii',v.byteOffset+1,v.byteOffset+4),'PNG');}
@@ -186,4 +186,34 @@ test('district ownership, pinned model paths and duplicate records fail closed',
  assert.throws(()=>buildTile(override([f]),tx+1,tz,options),/district.*owner/i);
  assert.throws(()=>buildTile(override([f,f]),tx,tz,options),/duplicate district/i);
  assert.throws(()=>buildTile(override([{...f,asset:'../outside.glb'}]),tx,tz,options),/district.*asset/i);
+});
+
+test('only the existing starting lane workshop adopts the original authored model at unchanged metric placement',async()=>{
+ const w=await import('../src/world.mjs'), owner=buildTile(w,27,19), clear=buildTile(w,28,19);
+ const id='hero-jute-workshop', f=owner.features.find(o=>o.id===id), glb=readGlb(owner.bytes), g=glb.g;
+ assert.deepEqual(owner.features,buildTile(w,27,19,{includeHero:false}).features);
+ assert.equal(clear.features.some(o=>o.id===id),false);
+ const n=g.nodes.find(o=>o.name===id);
+ assert.deepEqual(n.translation,[f.x-6750,f.y,f.z-4750]);
+ assert.deepEqual(n.rotation,[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)]);
+ assert.deepEqual(n.scale,[1,1,1]);
+ assert.equal(n.extras.authoredKit,'jute-workshop');
+ assert.equal(n.children.length,6);
+ assert.equal(n.extras.sourceSha256,owner.tile.authoredModelSources['jute-workshop']);
+ for(const node of g.nodes.filter(o=>o.name!==id))assert.notEqual(node.extras?.authoredKit,'jute-workshop');
+ for(const j of n.children)for(const p of g.meshes[g.nodes[j].mesh].primitives){
+  const a=g.accessors[p.attributes.POSITION];
+  assert.ok(Math.max(Math.abs(a.min[0]),a.max[0])<f.width*.5);
+  assert.ok(Math.max(Math.abs(a.min[2]),a.max[2])<f.depth*.5);
+  if(g.nodes[j].name.includes('split-bamboo')){
+   const vertices=acc(glb,p.attributes.POSITION);let porch=0;
+   for(let i=0;i<vertices.length;i+=3){
+    const [x,y,z]=vertices.slice(i,i+3);
+    if(Math.abs(x)>6.45&&z>2.28){
+     porch++;assert.ok(y<=2.54+.93*(4.94-z)/2.88-.09,'sidewall intersects the porch roof');
+    }
+   }
+   assert.ok(porch>40);
+  }
+ }
 });

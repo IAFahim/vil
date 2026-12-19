@@ -79,7 +79,7 @@ export function bokulFeatures(size,tx,tz,interiors){
  }));
 }
 export function authoredAssetPath(key){
- if(['homestead','tea-stall','pond-ghat'].includes(key))return 'assets/models/'+key+'.glb';
+ if(['homestead','tea-stall','pond-ghat','jute-workshop'].includes(key))return 'assets/models/'+key+'.glb';
  return (Object.hasOwn(bokulKits,key)?bokulKits[key]:districtById(key)?.asset)??null;
 }
 function atlasKeys(g,bin){
@@ -294,10 +294,10 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  if(!known.has(f.kind))continue;
  const rot=f.rotation??0;const scale=Number.isFinite(f.scale)?[f.scale,f.scale,f.scale]:Array.isArray(f.scale)&&f.scale.length===3?f.scale.map(Number):[1,1,1];
  let y=Number.isFinite(f.y)?f.y:api.heightAt(f.x,f.z);
- const hero=heroKit[f.kind],near=api.WORLD.seed!==undefined&&Math.hypot(f.x-api.WORLD.spawn.x,f.z-api.WORLD.spawn.z)<130;
+ const hero=f.id==='hero-jute-workshop'?'jute-workshop':heroKit[f.kind],near=api.WORLD.seed!==undefined&&Math.hypot(f.x-api.WORLD.spawn.x,f.z-api.WORLD.spawn.z)<130;
  if(includeHero&&hero&&(f.hero||f.landmark||near)){
   const k=getKit(hero);if(!kitBindings.has(hero))kitBindings.set(hero,appendKit(glb,k));
-  const sx=f.kind==='ghat'?(f.scale??1):(f.width??k.size[0])/k.size[0],sz=f.kind==='ghat'?(f.scale??1):(f.depth??k.size[2])/k.size[2];
+  const sx=hero==='jute-workshop'?1:f.kind==='ghat'?(f.scale??1):(f.width??k.size[0])/k.size[0],sz=hero==='jute-workshop'?1:f.kind==='ghat'?(f.scale??1):(f.depth??k.size[2])/k.size[2];
   const parent=glb.node({name:named(f.id??f.kind+'_'+modeled),translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale:[sx,clamp(Math.sqrt(sx*sz),.8,1.35),sz],extras:{kind:f.kind,authoredKit:hero,sourceSha256:k.sha256}},objects);
   addKitNodes(glb,kitBindings.get(hero),parent);modeled++;heroCount++;continue;
  }
