@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {register} from 'node:module';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {CLINIC as D} from '../src/clinic-site.mjs';
+import {CLINIC as D,CLINIC_INTAKE_ASSET} from '../src/clinic-site.mjs';
 import {districtFloorAt,districtToWorld,districtTerrainHeightAt} from '../src/districts.mjs';
 import {ROADS,WORLD,heightAt,sampleAt,tileAt} from '../src/world.mjs';
 
@@ -129,4 +130,50 @@ test('clinic brick UVs share continuous course height on walls and keep a single
   }
  }
  assert.ok(wall>14000&&ground>9000);
+});
+
+test('the optional intake fits the existing blockers and hides blank register from the side waiting cue',async()=>{
+ const model=await readFile(new URL('../'+CLINIC_INTAKE_ASSET,import.meta.url));
+ assert.ok(model.length<65000);
+ const registration=JSON.parse(await readFile(new URL('../assets/districts/shapla-clinic/intake-placement.json',import.meta.url)));
+ assert.equal(registration.assetBytes,model.length);
+ assert.equal(registration.assetSha256,createHash('sha256').update(model).digest('hex'));
+ assert.deepEqual(registration.translation,[D.x,D.y,D.z]);
+ assert.deepEqual(registration.rotationQuaternion,[0,Math.sin(D.rotation/2),0,Math.cos(D.rotation/2)]);
+ assert.deepEqual(registration.ownerTile,[27,19]);
+ const {scene:fit}=await new GLTFLoader().parseAsync(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'');
+ fit.updateMatrixWorld(true);
+ const desk=D.solids.find(o=>o.x===-2.56&&o.z===-8.80),wall=D.solids.find(o=>o.z===-10.82);
+ assert.ok(desk&&wall);
+ const inside=(o,x,z,extra=0)=>Math.abs(x-o.x)<=o.w/2+extra&&Math.abs(z-o.z)<=o.d/2+extra;
+ let caseCount=0,wallCount=0,paintCount=0,wing;
+ fit.traverse(node=>{
+  if(!node.isMesh)return;
+  if(node.name.includes('privacy_wing'))wing=node.parent.name.includes('privacy_wing')?node.parent:node;
+  for(let j=0;j<node.geometry.attributes.position.count;j++){
+   const p=new T.Vector3().fromBufferAttribute(node.geometry.attributes.position,j).applyMatrix4(node.matrixWorld);
+   if(p.y<.482&&!inside(desk,p.x,p.z)){
+    assert.ok(p.y>=.4808&&p.y<=.4812);
+    assert.ok(!collide(p.x,p.z));
+    assert.ok(Math.abs(sample(p.x,p.z)-(D.y+.48))<1e-8);
+    paintCount++;
+   }else if(p.z< -10){
+    assert.ok(inside(wall,p.x,p.z,.025));wallCount++;
+   }else{
+    assert.ok(inside(desk,p.x,p.z,1e-5),JSON.stringify(p));
+    assert.ok(p.y>=.484-1e-6&&p.y<=2.004);
+    caseCount++;
+   }
+  }
+ });
+ assert.ok(wing&&caseCount>350&&wallCount>20&&paintCount>=40);
+ const sheet=new T.Vector3(-2.63,1.290,-8.829);
+ function sees([x,z]){
+  assert.ok(!collide(x,z));
+  const eyes=new T.Vector3(x,sample(x,z)-D.y+1.67,z),D0=new T.Vector3().subVectors(sheet,eyes);
+  const r=new T.Raycaster(eyes,D0.clone().normalize(),0,D0.length()-.016);
+  return !r.intersectObject(wing,true).length;
+ }
+ assert.equal(sees([-.64,-8.10]),false,'waiting cue must not look directly at ledger');
+ assert.equal(sees([-2.61,-7.52]),true,'service position must see the counter and register');
 });

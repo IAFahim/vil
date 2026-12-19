@@ -229,7 +229,7 @@ async function start(){
    overview=false;eyeY=navSample(x,z).surfaceHeight+eye;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';atlas(false);
    status(spot.label||'Landmark');lastShadowTiles=-1;
   }};
- try{const mods=await import('./district-view.mjs');districts=await mods.installDistricts(scene,ui);}catch(e){console.warn('Optional landmarks did not initialize:',e.message);}
+ try{const mods=await import('./district-view.mjs');districts=await mods.installDistricts(scene,ui,{clinicIntake:options.get('clinic-intake')==='1'});}catch(e){console.warn('Optional landmarks did not initialize:',e.message);}
 
  await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.

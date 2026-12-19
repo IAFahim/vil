@@ -1,3 +1,4 @@
+import {CLINIC,CLINIC_INTAKE_ASSET} from './clinic-site.mjs';
 import * as T from 'three';
 import {openDistrictModels,STANDARD_DISTRICT_EVICT} from './district-asset-scope.mjs';
 import {BOKUL_PREVIEW} from './bokul-preview.mjs';
@@ -7,7 +8,7 @@ import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 import {WORLD,heightAt,sampleAt,tileAt} from './world.mjs';
 import {DISTRICTS,districtFloorAt,districtPathMesh,districtPlacement,districtSolids,districtToWorld} from './districts.mjs';
 
-export function installDistricts(scene,ui){
+export function installDistricts(scene,ui,{clinicIntake=false}={}){
  const mat=new T.MeshStandardMaterial({color:0x9e885f,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
  const places=[...DISTRICTS,BOKUL_PREVIEW].map(def=>({def,asset:null,wanted:false,task:null,error:false,
   scope:null,abort:null,focusTicket:0,loads:0,evictions:0,errorText:'',
@@ -63,8 +64,10 @@ export function installDistricts(scene,ui){
   p.asset.removeFromParent();p.scope.dispose();p.asset=null;p.scope=null;p.evictions++;
   ui.invalidateShadows?.();
  }
- async function parseModel(loader,url,signal){
+ async function parseModel(loader,url,signal,allowMissing){
   const response=await fetch(url,{signal});
+  signal.throwIfAborted();
+  if(allowMissing&&response.status===404)return null;
   if(!response.ok)throw Error('HTTP '+response.status);
   const bytes=await response.arrayBuffer();
   signal.throwIfAborted();
@@ -80,8 +83,10 @@ export function installDistricts(scene,ui){
   p.task=(async()=>{
    const {def,placement}=p;
    const urls=[placement.asset,...(def.accessories??[])].map(path=>new URL('../'+path,import.meta.url));
+   const intake=clinicIntake&&def===CLINIC?new URL('../'+CLINIC_INTAKE_ASSET,import.meta.url):null;
+   if(intake)urls.push(intake);
    const loader=new GLTFLoader();
-   const model=await openDistrictModels(urls,{signal:c.signal,open:(url,signal)=>parseModel(loader,url,signal)});
+   const model=await openDistrictModels(urls,{signal:c.signal,open:(url,signal)=>parseModel(loader,url,signal,url===intake)});
    const asset=new T.Group(),[root,...extras]=model.roots;
    let access,attached=false;
    try{

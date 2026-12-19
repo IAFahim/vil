@@ -21,3 +21,23 @@ node --test tests/shapla-clinic.test.mjs tests/export.test.mjs
 node tools/export-world.mjs --out build/shapla-tiles --rect 27,19,2,2
 node tools/verify-world.mjs build/shapla-tiles
 ```
+
+## Optional registration fit-out
+
+Open the normal VIL viewer with `?clinic-intake=1`, then **M → Shapla clinic**. Cross the courtyard and enter the center room. The modest green counter, `নিবন্ধন` sign and painted waiting cue identify the registration desk. The opaque side wing hides the blank sample register from the waiting mark but not from the visitor in front of the counter. It is not a clinical privacy or accessibility certification. No patient information, logos, stock photos or other imported artwork are included.
+
+The [intake GLB](shapla-intake.glb) loads only with this option, through the ordinary district scope. It does not change the building model or navigation. The physical counter overlay encloses the existing placeholder desk inside its original blocked footprint; the wall board is within the existing wall’s clearance margin, and the queue cue is 1 mm above the floor. If the optional file is missing (HTTP 404), the original clinic remains visitable without changing the URL.
+
+[Bangladesh DGHS's community-clinic management standards, p. 18](https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/a5502dc79b274be1a01dda951d24ffdb.pdf#page=18) anchor the registration and sheltered waiting functions. [UNICEF’s 2022 results report, p. 18](https://www.unicef.org/media/145641/file/Nutrition%20Global%20Annual%20Results%20Report%202022.pdf#page=22) shows a table and an open register in the Bogar Par rural community clinic. The photographs and plans were not copied. The sign is original lettering rendered with Noto Sans and Noto Sans Bengali (SIL Open Font License 1.1); no font files are distributed.
+
+### Take the optional layer into your engine
+
+The normal tile exporter intentionally does not include this layer. Import the [standalone local-space GLB](shapla-intake.glb) and attach it at identity beneath the exported clinic node, or use the [exact world placement and source digest](intake-placement.json) when assembling directly from separate models. Keep the shell’s original collision/navigation; this component is not a replacement collider. A Unity play-mode import has not been verified.
+
+Rebuild with Python and Pillow with RAQM plus Blender 4.3 or newer. Pass paths to locally installed Noto Sans Bengali Bold and Noto Sans Bold fonts:
+
+```sh
+mkdir -p build/shapla-intake
+python assets/districts/shapla-clinic/paint-intake-sign.py build/shapla-intake/sign.png /path/to/NotoSansBengali-Bold.ttf /path/to/NotoSans-Bold.ttf
+blender -b -t 2 -P assets/districts/shapla-clinic/build-intake.py -- build/shapla-intake/sign.png build/shapla-intake
+```

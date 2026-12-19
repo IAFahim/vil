@@ -57,6 +57,7 @@ import {createHash} from 'node:crypto';
 import {register} from 'node:module';
 import {BOKUL_PREVIEW} from '../src/bokul-preview.mjs';
 import {KASHBANK} from '../src/kashbank-site.mjs';
+import {CLINIC} from '../src/clinic-site.mjs';
 import {DISTRICTS,districtToWorld} from '../src/districts.mjs';
 import {sampleAt,WORLD} from '../src/world.mjs';
 import {STANDARD_DISTRICT_EVICT} from '../src/district-asset-scope.mjs';
@@ -66,7 +67,7 @@ register('data:text/javascript,'+encodeURIComponent("export function resolve(s,c
 const {Scene}=await import(three);
 const {installDistricts}=await import('../src/district-view.mjs');
 
-function sceneFixture(intercept){
+function sceneFixture(intercept,options){
  const previous={fetch:globalThis.fetch,document:globalThis.document,self:globalThis.self,createImageBitmap:globalThis.createImageBitmap};
  const floors=new Map(),solids=new Map(),walkers=new Map(),images=new Set(),arrivals=[];
  const scene=new Scene(),home=[WORLD.spawn.x,WORLD.spawn.z];
@@ -90,7 +91,7 @@ function sceneFixture(intercept){
   registerWalker:(id,placement,nav,floor)=>{walkers.set(id,nav);floors.set(id,floor);},
   unregisterWalker:id=>walkers.delete(id),
   teleport:p=>{arrivals.push(p);view.update(p.x,p.z,false);}
- });
+ },options);
  const status=id=>view.status().find(p=>p.id===id);
  return {scene,view,floors,solids,walkers,images,arrivals,status,home,restore(){Object.assign(globalThis,previous);}};
 }
@@ -180,5 +181,77 @@ test('failed Bokul accessory or canceled atlas focus never installs stale floors
   f.view.update(...f.home,false);
   assert(!f.floors.has(b)&&!f.walkers.has(b)&&!f.status(b).loaded);
   assert.equal(f.images.size,0);assert.equal(f.scene.children.length,0);
+ }finally{f.restore();}
+});
+
+test('clinic intake is opt-in, leaves original scene and physics exact, and is released with its tile scope',async()=>{
+ const key=CLINIC.id,signatures=[],supports=[],counts=[];
+ for(const clinicIntake of [false,true]){
+  const fetched=[],f=sceneFixture(url=>{if(url.pathname.endsWith('/shapla-intake.glb'))fetched.push(url.pathname);},{clinicIntake});
+  try{
+   assert(await f.view.focus(key));
+   assert.equal(fetched.length,Number(clinicIntake));
+   const g=f.scene.children[0];
+   assert.equal(g.name,key);
+   const rec=f.status(key).resources;
+   counts.push(rec.models);
+   if(clinicIntake){
+    const shell=g.children[0],overlay=shell.children.at(-1);
+    assert.ok(overlay.children.some(x=>x.name.includes('writing_counter')),'the overlay is a registered model at the original local origin');
+    assert.deepEqual(overlay.position.toArray(),[0,0,0]);
+    shell.remove(overlay);
+    signatures.push(sceneSignature(g));
+    shell.add(overlay);
+   }else signatures.push(sceneSignature(g));
+   const floor=f.floors.get(key);
+   supports.push({floors:[[0,25],[0,8.0],[0,-6.0],[-.64,-8.10],[-2.61,-7.52]].map(p=>{const xz=districtToWorld(CLINIC,...p);return floor(...xz,sampleAt(...xz).surfaceHeight);}),solids:f.solids.get(key)});
+   f.view.update(CLINIC.x+STANDARD_DISTRICT_EVICT+1,CLINIC.z,true);
+   assert(!f.floors.has(key)&&!f.solids.has(key)&&!f.status(key).loaded&&f.images.size===0);
+  }finally{f.restore();}
+ }
+ assert.deepEqual(counts,[1,2]);
+ assert.equal(signatures[0],signatures[1],'base clinic geometry and materials remain registered exactly');
+ assert.deepEqual(supports[0],supports[1]);
+});
+
+test('a missing optional intake still opens the clinic, without hiding failures in the required model',async()=>{
+ const key=CLINIC.id;
+ let missingShell=false,requests=0;
+ const f=sceneFixture(address=>{
+  if(address.pathname.endsWith('/shapla-intake.glb')){requests++;return new Response(null,{status:404});}
+  if(missingShell&&address.pathname.endsWith('/shapla-clinic.glb'))return new Response(null,{status:404});
+ },{clinicIntake:true});
+ try{
+  assert(await f.view.focus(key));
+  assert.equal(requests,1);assert.equal(f.status(key).resources.models,1);
+  assert(f.status(key).visible&&!f.status(key).error&&f.floors.has(key)&&f.solids.has(key)&&f.images.size>0);
+  f.view.update(CLINIC.x+STANDARD_DISTRICT_EVICT+1,CLINIC.z,true);
+  assert(!f.status(key).loaded&&!f.floors.has(key)&&!f.solids.has(key)&&f.images.size===0);
+  missingShell=true;
+  assert.equal(await f.view.focus(key),false);
+  assert.equal(f.status(key).errorText,'HTTP 404');
+  assert(!f.floors.has(key)&&!f.solids.has(key)&&!f.status(key).loaded&&f.images.size===0);
+ }finally{f.restore();}
+});
+
+test('canceling an optional intake fetch still cancels navigation and disposes a decoded shell',async()=>{
+ const key=CLINIC.id;
+ let release,requestSignal;
+ const f=sceneFixture(async(address,signal)=>{
+  if(!address.pathname.endsWith('/shapla-intake.glb'))return;
+  requestSignal=signal;
+  await new Promise(done=>{release=done;});
+  return new Response(null,{status:404});
+ },{clinicIntake:true});
+ try{
+  const pending=f.view.focus(key);
+  assert(release&&requestSignal&&!requestSignal.aborted);
+  for(let i=0;i<100&&!f.images.size;i++)await new Promise(done=>setTimeout(done,1));
+  assert(f.images.size>0,'the required shell is decoded before cancellation');
+  f.view.cancelFocus();f.view.update(CLINIC.x+STANDARD_DISTRICT_EVICT+1,CLINIC.z,true);
+  assert(requestSignal.aborted);release();
+  assert.equal(await pending,false);
+  assert(!f.status(key).loaded&&!f.status(key).error&&!f.floors.has(key)&&!f.solids.has(key));
+  assert.equal(f.scene.children.length,0);assert.equal(f.images.size,0);assert.equal(f.arrivals.length,0);
  }finally{f.restore();}
 });

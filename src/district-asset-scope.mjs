@@ -28,7 +28,7 @@ export async function openDistrictModels(urls,{signal,open}){
  const settled=await Promise.allSettled(urls.map(async url=>{
   signal.throwIfAborted();
   const root=await open(url,signal);
-  completed.push(root);
+  if(root!==null)completed.push(root);
   return root;
  }));
  const failure=settled.find(r=>r.status==='rejected');
@@ -37,6 +37,6 @@ export async function openDistrictModels(urls,{signal,open}){
   signal.throwIfAborted();
   throw failure.reason;
  }
- const roots=settled.map(r=>r.value);
+ const roots=settled.map(r=>r.value).filter(root=>root!==null);
  return {roots,...ownDistrictModels(roots)};
 }

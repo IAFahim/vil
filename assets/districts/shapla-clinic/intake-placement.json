@@ -1,0 +1,29 @@
+{
+  "schema": "vil.optional-district-accessory.1",
+  "districtId": "district-shapla-clinic",
+  "asset": "shapla-intake.glb",
+  "assetSha256": "78b01ac2423dce6908f8ce6b73160e862bd60240ad1c3e8c2d53ef47a8282b5a",
+  "assetBytes": 44924,
+  "ownerTile": [
+    27,
+    19
+  ],
+  "coordinateSystem": "world-meters-X-east-Y-up-Z-south",
+  "translation": [
+    6882.62011747574,
+    3.182,
+    4792.293605631222
+  ],
+  "rotationQuaternion": [
+    0,
+    0.822551298459144,
+    0,
+    0.5686909190440588
+  ],
+  "scale": [
+    1,
+    1,
+    1
+  ],
+  "parentNode": "district-shapla-clinic"
+}

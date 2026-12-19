@@ -36,3 +36,5 @@ export const CLINIC=Object.freeze({
   {width:1.9,points:[[-10.18,21.16],[-10.18,17.00]]}
  ]
 });
+
+export const CLINIC_INTAKE_ASSET='assets/districts/shapla-clinic/shapla-intake.glb';
