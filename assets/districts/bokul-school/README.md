@@ -1,5 +1,5 @@
 # Bokul Uthan School & Flood Refuge
-VIL playable ground-level preview. Fictional rural Pirojpur-style school and flood refuge; not a real-site survey, emergency plan, or accessibility/structural certification.
+VIL playable campus preview. Fictional rural Pirojpur-style school and flood refuge; not a real-site survey, emergency plan, or accessibility/structural certification.
 
 The 48 × 11 m G+2 bar has an open assembly court and raised north galleries. The separated west annex contains wash and service rooms. The two stair towers have separate routes to each gallery and the guarded roof. The east ramp rises 2.6 m across two separate 18.2 m runs, with a flat turn and level connections. The upper gallery is 5.18 m absolute. The generated concept informed materials and massing, but its stepped ramp was rejected.
 
@@ -12,14 +12,14 @@ The 48 × 11 m G+2 bar has an open assembly court and raised north galleries. Th
 - `build_bokul.py`: original editable geometry/texture source. Rebuild locally as `BOKUL_NO_WORKBENCH=1 blender -b -P build_bokul.py -- "$PWD"`.
 - `circulation-check.json`: independent cold Blender triangle-space acceptance on the exact R3 shell and both sidecars, against the exact local terrain meshes. The report distinguishes this from a gameplay or building certification.
 
-No new road, floodwater or private content is distributed. This package is not a production install. It makes no Unity player traversal, hardware FPS, physical safety or release-readiness claim. The browser preview registers ground-level support only. Multilevel player collision and interactive gate and window controls are not yet integrated. The roof, stairs and ramp are modeled, not yet walkable in the viewer.
+No new road, floodwater or private content is distributed. This package is not a production install. It makes no Unity player traversal, hardware FPS, physical safety or release-readiness claim. The browser preview supports multilevel walking on the exact campus geometry. Keyboard traversal was verified from ground level up the east ramp to the first raised gallery and back; using Overview without moving preserves the current floor. Free map travel into the campus lands at the road entrance. Stair and roof routes passed an offline geometry check, but were not all walked in the browser. Interactive gate and window controls are not integrated.
 
 ![Bokul campus from the road in the VIL viewer](road-in-world.png)
 
 [Keyboard walk evidence](browser-walk.json) · [Reached courtyard](walked-court.png) · [Exact editable Blender render](native-road-approach.png)
 
 ## Open the preview
-Serve the repository as described in the root README. In the VIL viewer press **M**, then select **Bokul school (preview)**. Walk on the existing union road across the tile boundary, turn onto the new school lane, and enter through the open north gate. Do not use the preview as a building or safety plan.
+Serve the repository as described in the root README. In the VIL viewer press **M**, then select **Bokul school (preview)**. Walk on the existing union road across the tile boundary, turn onto the new school lane, and enter through the open north gate. Cross the courtyard toward the east side and follow both ramp runs to the gallery. Do not use the preview as a building or safety plan.
 
 The browser smoke test is `node tests/viewer-bokul-preview.mjs . build/bokul-browser` with Playwright and Chromium installed. The editable Blender file includes original packed textures. The separate GLBs share the same units and origin; the furniture GLB can be omitted when importing the campus into another engine.
 

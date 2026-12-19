@@ -3,7 +3,7 @@ const slab=(x0,z0,x1,z1,y)=>({x0,x1,z0,z1,y});
 const spur=[[-56,2.2657248317454113],[-55,2.27537229759974],[-54,2.2850610712974366],[-53,2.294789206591983],[-52,2.2907912881097787],[-51,2.277855854991509],[-50,2.2612365108102397],[-49,2.246169342047942],[-48,2.2378741504644664],[-47,2.239214331213384],[-46,2.2419253065869094],[-45,2.2446696461454514],[-44,2.247446642187347],[-43,2.2502555849661214],[-42,2.253095762672093],[-41,2.255966461414919],[-40,2.258866965207105],[-39,2.2617965559484796],[-38,2.264754513411684],[-37,2.267740115228643],[-36,2.2707526368780715],[-35,2.273791351674006],[-34,2.2768555307553893],[-33,2.2799444430767086],[-32,2.2830573553996936],[-31,2.286193532286118],[-30,2.289352236091669],[-29,2.271]];
 export const BOKUL_PREVIEW={
  id:'district-bokul-school-preview',name:'Bokul Uthan School & Flood Refuge',atlas:'Bokul school (preview)',
- description:'An original school court, raised refuge galleries and roof-access towers. Lower court only in this preview.',
+ description:'An original school court, raised refuge galleries and roof-access towers. Walk the lower court and east ramp to the raised gallery.',
  asset:root+'bokul-campus-shell.glb',accessories:[root+'bokul-campus-hardware.glb',root+'bokul-campus-interiors.glb'],
  x:3295.299321,y:0,z:7057.453837,rotation:0, bounds:[-34,2.13,-56,34,14.25,29],spawn:[42.722241,-66.526636],look:[5.900381,-57.453837],
  paths:[],

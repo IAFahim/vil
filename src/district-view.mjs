@@ -79,8 +79,15 @@ export function installDistricts(scene,ui){
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
    const trail=new T.Mesh(g,mat);
    trail.name='Measured dirt access';trail.position.set(placement.x,0,placement.z);trail.receiveShadow=true;asset.add(trail);
-   ui.setFloor(def.id,(x,z,ground)=>districtFloorAt(def,placement,x,z,ground));
-   ui.setSolids(def.id,districtSolids(def,placement));
+   const floor=(x,z,ground)=>districtFloorAt(def,placement,x,z,ground);
+   if(def===BOKUL_PREVIEW){
+    const {makeBokulNav,collectBokulTriangles}=await import('./bokul-floor-nav.mjs');
+    const nav=makeBokulNav(collectBokulTriangles(root,placement),(x,z)=>{
+     const q=sampleAt(x+placement.x,z+placement.z);
+     return q.waterDistance>=.1||q.bridge?q.surfaceHeight:null;
+    });
+    ui.registerWalker(def.id,placement,nav,floor);
+   }else{ui.setFloor(def.id,floor);ui.setSolids(def.id,districtSolids(def,placement));}
    p.asset=asset;
    asset.visible=p.wanted;
    scene.add(asset);

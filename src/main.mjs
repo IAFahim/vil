@@ -1,4 +1,5 @@
 import {isGuavaDeck} from './guava-landing.mjs';
+import {BOKUL_PREVIEW} from './bokul-preview.mjs';
 import * as T from 'three';
 import {contextDeckAt,contextGroundAt} from './district-context.mjs';
 import {haatArrivalDistance,haatArrivalGeometry} from './haat-arrival.mjs';
@@ -91,7 +92,26 @@ async function start(){
   const m=new T.Mesh(g,roadMat);m.receiveShadow=true;return m;
  }
  const waterGeom=new T.PlaneGeometry(U,U);waterGeom.rotateX(-Math.PI/2);
- const districtSolids=new Map(),districtFloors=new Map();let districts=null;
+ const districtSolids=new Map(),districtFloors=new Map(),walkers=new Map();
+ let districts=null,feet=null;
+ // Protect this site even before its GLBs arrive or when the optional navigator fails.
+ const campusLanding=(x,z)=>Math.abs(x-BOKUL_PREVIEW.x)<=35&&z-BOKUL_PREVIEW.z>=-57.5&&z-BOKUL_PREVIEW.z<=30;
+ const roadStart=()=>[BOKUL_PREVIEW.x+BOKUL_PREVIEW.spawn[0],BOKUL_PREVIEW.z+BOKUL_PREVIEW.spawn[1]];
+ function walkerAt(x,z){for(const w of walkers.values())if(w.nav.inside(x-w.x,z-w.z))return w;return null;}
+ const activeGround=()=>feet?.x===x&&feet.z===z?{...navSample(x,z),surfaceHeight:feet.y,districtFloor:true}:navSample(x,z);
+ function walkTo(nx,nz){
+  const w=walkerAt(nx,nz)??walkerAt(x,z);
+  if(!w){
+   if(valid(nx,nz,activeGround())){x=nx;z=nz;feet=null;}
+   return;
+  }
+  const before=activeGround();
+  const f=feet?.w===w?{x:x-w.x,y:feet.y,z:z-w.z}:w.nav.spawn(x-w.x,z-w.z,before.surfaceHeight);
+  const target=w.nav.step(f,nx-w.x,nz-w.z).state;
+  if(target&&valid(nx,nz,before,{...navSample(nx,nz),surfaceHeight:target.y,districtFloor:true})){
+   x=nx;z=nz;feet=w.nav.inside(x-w.x,z-w.z)?{x,z,y:target.y,w}:null;
+  }
+ }
  function setSolids(id,rows=[]){
   let xmin=Infinity,zmin=Infinity,xmax=-Infinity,zmax=-Infinity;
   for(const r of rows){const d=(r.w+r.d)*.5+.31;xmin=Math.min(xmin,r.x-d);xmax=Math.max(xmax,r.x+d);zmin=Math.min(zmin,r.z-d);zmax=Math.max(zmax,r.z+d);}
@@ -140,8 +160,8 @@ async function start(){
   for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();for(const a of v.arrival)a.dispose();zones.delete(k);dropped++;reflectionRevision++;}
   if(!zones.has(id))build(tx,tz);
  }
- function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
-  const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck&&!q.districtDeck)return false;
+ function valid(x,z,from=null,resolved=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
+  const q=resolved??navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck&&!q.districtDeck)return false;
   const blocked=o=>{let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
    return Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28;};
   for(const {rows,xmin,xmax,zmin,zmax} of districtSolids.values())if(x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax&&rows.some(blocked))return false;
@@ -152,14 +172,16 @@ async function start(){
  }
  let x=WORLD.spawn.x,z=WORLD.spawn.z,yaw=.98,pitch=-.045,overview=false,eye=1.67,eyeY=surfaceHeightAt(x,z)+eye,walkPhase=0,ready=false,drag=null,frame=0,clock=0,msgTimer=null;
  let atlasBase=null;const keys=new Set();const status=(s,ms=2000)=>{clearTimeout(msgTimer);$('status').textContent=s;if(ms)msgTimer=setTimeout(()=>{$('status').textContent=''},ms)};
- function reset(){districts?.cancelFocus?.();atlas(false);overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=WORLD.spawn.x;z=WORLD.spawn.z;yaw=.98;pitch=-.045;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);status('Bazaar junction · canal landing to the east');}
+ function reset(){feet=null;districts?.cancelFocus?.();atlas(false);overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=WORLD.spawn.x;z=WORLD.spawn.z;yaw=.98;pitch=-.045;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);status('Bazaar junction · canal landing to the east');}
  function dry(xx,zz){xx=lim(xx,1,W-1);zz=lim(zz,1,D-1);
-  const usable=(a,b)=>a>=1&&a<=W-1&&b>=1&&b<=D-1&&valid(a,b);
+  const usable=(a,b)=>a>=1&&a<=W-1&&b>=1&&b<=D-1&&!campusLanding(a,b)&&valid(a,b);
+  if(campusLanding(xx,zz)){const road=roadStart();return usable(...road)?road:null;}
   if(usable(xx,zz))return [xx,zz];for(let r=2;r<=240;r+=3)for(let i=0;i<18;i++){let a=xx+Math.cos(i*Math.PI/9)*r,b=zz+Math.sin(i*Math.PI/9)*r;if(usable(a,b))return[a,b];}return null;
  }
  function atlas(on=$('mapPanel').hidden){if(!on)districts?.cancelFocus?.();$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
- function fly(){districts?.cancelFocus?.();if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
-  overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':'Walking');}
+ function fly(){districts?.cancelFocus?.();const viaRoad=overview&&!feet&&campusLanding(x,z);
+  if(overview&&!feet){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;if(viaRoad)stream(x,z,true);}
+  overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=activeGround().surfaceHeight+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':viaRoad?'Start at Bokul’s road entrance. Walk in through the gate.':'Walking');}
  function detail(toggle=true){if(toggle)fine=!fine;$('quality').textContent=fine?'Detail: High':'Detail: Balanced';lastShadowTiles=-1;if(toggle){status(fine?'High detail · full distant foliage and bank reflections':'Balanced · distance LOD, no mirror pass');}}
  detail(false);
  function daylight(){lightIndex=(lightIndex+1)%times.length;lighting();status(times[lightIndex].name);}
@@ -171,16 +193,17 @@ async function start(){
     c.beginPath();line.points.forEach((p,i)=>i?c.lineTo(p.x*sx,p.z*sz):c.moveTo(p.x*sx,p.z*sz));c.stroke();}
   }ctx.drawImage(atlasBase,0,0);districts?.drawMap?.(ctx,sx,sz);const xx=x*sx,zz=z*sz;ctx.fillStyle='#f5de9f';ctx.strokeStyle='#24372c';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(xx,zz,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
  }
- function landing(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=7008.4;z=5001.0;yaw=-1.29;pitch=-.07;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Canal approach · tea kiosk and ghat');}
- function bank(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
+ function landing(){feet=null;overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=7008.4;z=5001.0;yaw=-1.29;pitch=-.07;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Canal approach · tea kiosk and ghat');}
+ function bank(){feet=null;overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
   if(!pos){status('Bank viewpoint is not accessible');return;}[x,z]=pos;yaw=-.47;pitch=-.11;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Bank overlook · village waterfront');}
  $('bank').onclick=bank;$('quality').onclick=()=>detail();$('landing').onclick=landing;$('market').onclick=()=>{atlas(false);reset();};
  $('map').addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect();let xx=(e.clientX-b.left)/b.width*W,zz=(e.clientY-b.top)/b.height*D;
   const id=districts?.spotAt?.(xx/W*e.currentTarget.width,zz/D*e.currentTarget.height,e.currentTarget.width/W,e.currentTarget.height/D);
-  if(id){Promise.resolve(districts.focus(id)).catch(()=>status('This landmark could not load. The rest of the atlas is still available.'));return;}
-  const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;stream(x,z,true);
+  if(id&&!(overview&&id===BOKUL_PREVIEW.id)){Promise.resolve(districts.focus(id)).catch(()=>status('This landmark could not load. The rest of the atlas is still available.'));return;}
+  const viaRoad=!overview&&campusLanding(xx,zz);
+  const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;feet=null;stream(x,z,true);
   // Newly streamed geometry can contain a house not known before travel: move clear of its walls.
-  if(!overview&&!valid(x,z)){let clear=dry(x,z);if(clear)[x,z]=clear;}eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);atlas(false);status('Atlas travel complete');});
+  if(!overview&&!valid(x,z)){let clear=dry(x,z);if(clear)[x,z]=clear;}eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);atlas(false);status(viaRoad?'Start at Bokul’s road entrance. Walk in through the gate.':'Atlas travel complete');});
  function look(dx,dy){yaw-=dx*.0022;pitch=lim(pitch-dy*.0022,-1.29,1.28);}
  function enter(){canvas.focus();try{const p=canvas.requestPointerLock?.();p?.catch(()=>status('Drag the view to look around.'));}catch{status('Drag the view to look around.');}}
  $('start').onclick=enter;$('atlas').onclick=()=>atlas();$('closeMap').onclick=()=>atlas(false);$('flight').onclick=fly;$('light').onclick=daylight;$('home').onclick=reset;$('help').onclick=()=>{$('hint').hidden=!$('hint').hidden;};
@@ -196,11 +219,11 @@ async function start(){
  document.querySelectorAll('[data-move]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.move));});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
  resize();window.addEventListener('resize',resize);
- const ui={setSolids,setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
+ const ui={setSolids,registerWalker:(id,placement,nav,floor)=>{walkers.set(id,{x:placement.x,z:placement.z,nav});districtFloors.set(id,floor);},setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
   note:(msg)=>status(String(msg)),invalidateShadows:()=>{lastShadowTiles=-1;reflectionRevision++;},atlasClose:()=>atlas(false),teleport:spot=>{
    if(![spot.x,spot.z].every(Number.isFinite))throw new Error('Invalid district destination');
    stream(spot.x,spot.z,true);const dest=dry(spot.x,spot.z);if(!dest)throw new Error('No walkable landmark entrance');
-   [x,z]=dest;yaw=Number.isFinite(spot.yaw)?spot.yaw:yaw;pitch=Number.isFinite(spot.pitch)?spot.pitch:-.06;
+   [x,z]=dest;feet=null;yaw=Number.isFinite(spot.yaw)?spot.yaw:yaw;pitch=Number.isFinite(spot.pitch)?spot.pitch:-.06;
    overview=false;eyeY=navSample(x,z).surfaceHeight+eye;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';atlas(false);
    status(spot.label||'Landmark');lastShadowTiles=-1;
   }};
@@ -209,7 +232,7 @@ async function start(){
  await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.
  for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
- const stats=()=>({ready,frame,tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ const stats=()=>({ready,frame,tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:activeGround().surfaceHeight,onDistrict:!!activeGround().districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
  const frustum=new T.Frustum(),tmp=new T.Matrix4();
  function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
@@ -224,8 +247,8 @@ async function start(){
   if(!$('mapPanel').hidden)f=s=0;
   const len=Math.hypot(f,s),fast=keys.has('ShiftLeft')||keys.has('ShiftRight'),speed=overview?(fast?180:39):(fast?5.05:2.25);
   if(len){const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt/len,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt/len;
-   if(overview){x=lim(x+dx,1,W-1);z=lim(z+dz,1,D-1)}else{if(valid(x+dx,z,navSample(x,z)))x+=dx;if(valid(x,z+dz,navSample(x,z)))z+=dz;walkPhase+=speed*dt*3.5;}stream(x,z);}
-  districts?.update?.(x,z,overview);const targetY=navSample(x,z).surfaceHeight+(overview?48:eye+(len?.021*Math.sin(walkPhase):0));eyeY+=(targetY-eyeY)*(1-Math.exp(-15*dt));
+   if(overview){feet=null;x=lim(x+dx,1,W-1);z=lim(z+dz,1,D-1)}else{if(dx)walkTo(x+dx,z);if(dz)walkTo(x,z+dz);walkPhase+=speed*dt*3.5;}stream(x,z);}
+  districts?.update?.(x,z,overview);const targetY=activeGround().surfaceHeight+(overview?48:eye+(len?.021*Math.sin(walkPhase):0));eyeY+=(targetY-eyeY)*(1-Math.exp(-15*dt));
   horizonMesh.visible=overview||fine;horizonMesh.userData.focus(x,z);camera.position.set(x,eyeY,z);camera.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(camera.position);
   if(teaEnabled){
    teaQuiet=ready&&!queue.length&&!len&&!overview&&$('mapPanel').hidden?teaQuiet+1:0;
