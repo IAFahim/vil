@@ -2,6 +2,8 @@
 
 An explorable 3D environment inspired by Kadamtala, Pirojpur, Bangladesh. The world measures **14 × 10 km (140 km²)**, split into 2,240 250 m tiles. The region is procedural; it is not a survey or a claim that all 140 km² are individually hand modeled. The starting neighborhood has original, editable assets for a tea stall, homestead, and pond landing.
 
+![In-game render of the covered canal market in River Country](docs/previews/canal-market.webp)
+
 ## Walk the village
 
 Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000` in a WebGL2 browser. No build step or CDN connection is needed. Click **Enter walk**. Use WASD/arrows to move, drag or capture the pointer to look, and Shift to move faster. **M** opens the travel atlas, **F** switches to the overhead view, **H** returns to the starting area, and **L** changes the lighting. Touch controls appear on touch devices. **G** opens the canal approach, **B** shows the bank from the lane, and **Q** switches from Balanced detail to High with plant detail and local water reflections. Open **M** and choose **Riverside school**, **Canal market**, or **Kashbank hamlet**. Kashbank starts on West Levee; follow the raised path west into the shared court.
