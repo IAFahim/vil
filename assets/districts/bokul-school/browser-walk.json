@@ -1,0 +1,89 @@
+{
+  "browser": "143.0.7499.0",
+  "records": [
+    {
+      "n": "existing union road",
+      "x": 3318.1306397031058,
+      "z": 6995.828266289028,
+      "floor": 2.264241076136999,
+      "tile": [
+        13,
+        27
+      ],
+      "onDistrict": false
+    },
+    {
+      "n": "true north/owner seam",
+      "x": 3301.636005757996,
+      "z": 7000.085483407554,
+      "floor": 2.264831364296192,
+      "tile": [
+        13,
+        28
+      ],
+      "onDistrict": false
+    },
+    {
+      "n": "north spur turn",
+      "x": 3295.8116532754066,
+      "z": 7001.345086185658,
+      "floor": 2.2656184163103537,
+      "tile": [
+        13,
+        28
+      ],
+      "onDistrict": false
+    },
+    {
+      "n": "through actual north gate",
+      "x": 3295.3253629699975,
+      "z": 7028.341036656926,
+      "floor": 2.2730701385273155,
+      "tile": [
+        13,
+        28
+      ],
+      "onDistrict": true
+    },
+    {
+      "n": "inside at level court",
+      "x": 3295.306372121602,
+      "z": 7035.613011859565,
+      "floor": 2.58,
+      "tile": [
+        13,
+        28
+      ],
+      "onDistrict": true
+    },
+    {
+      "n": "walked-court",
+      "x": 3295.306372121602,
+      "z": 7035.613011859565,
+      "y": 4.2500000001310045,
+      "yaw": 3.138981147817343,
+      "pitch": -0.035,
+      "overview": false,
+      "draws": 295,
+      "triangles": 162200,
+      "detail": "balanced",
+      "missing": []
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "network": [
+    {
+      "file": "bokul-campus-hardware.glb",
+      "status": 200
+    },
+    {
+      "file": "bokul-campus-interiors.glb",
+      "status": 200
+    },
+    {
+      "file": "bokul-campus-shell.glb",
+      "status": 200
+    }
+  ]
+}

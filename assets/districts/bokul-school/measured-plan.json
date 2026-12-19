@@ -1,0 +1,193 @@
+{
+  "originWorld": [
+    3295.299321,
+    0,
+    7057.453837
+  ],
+  "axes": "GLB local X east, Y absolute metres, Z south",
+  "levels": [
+    2.58,
+    5.18,
+    8.28,
+    11.48
+  ],
+  "bar": {
+    "x": [
+      -24,
+      24
+    ],
+    "z": [
+      12,
+      23
+    ],
+    "floorLevels": [
+      2.58,
+      5.18,
+      8.28,
+      11.48
+    ],
+    "galleryZ": [
+      12.02,
+      14.68
+    ]
+  },
+  "gate": {
+    "z": -29,
+    "x": [
+      -1.86,
+      1.86
+    ],
+    "apronEndZ": -23.83,
+    "startHeight": 2.271,
+    "endHeight": 2.58
+  },
+  "court": {
+    "x": [
+      -16,
+      16
+    ],
+    "z": [
+      -19,
+      7
+    ],
+    "height": 2.58
+  },
+  "ramp": {
+    "runX": [
+      20.4,
+      24.2
+    ],
+    "z": [
+      -7.8,
+      10.4
+    ],
+    "first": [
+      2.58,
+      3.88
+    ],
+    "second": [
+      3.88,
+      5.18
+    ],
+    "width": 2.5,
+    "turn": {
+      "x": [
+        19.15,
+        25.45
+      ],
+      "z": [
+        -10.42,
+        -7.8
+      ],
+      "y": 3.88
+    },
+    "lowerLanding": [
+      10.4,
+      12.31
+    ],
+    "upperLanding": [
+      10.4,
+      14.22
+    ],
+    "upperWalkPath": [
+      [
+        24.2,
+        10.4
+      ],
+      [
+        24.2,
+        13.13
+      ],
+      [
+        21.8,
+        13.13
+      ]
+    ]
+  },
+  "stairs": [
+    {
+      "tower": "West",
+      "from": 2.58,
+      "to": 5.18,
+      "outerX": -29.1,
+      "innerX": -25.91,
+      "frontZ": 14.62,
+      "backZ": 17.18,
+      "landingCenterZ": 18.71,
+      "halfWidth": 0.995,
+      "tread": 0.32,
+      "risersEach": 8,
+      "riser": 0.16249999999999998
+    },
+    {
+      "tower": "West",
+      "from": 5.18,
+      "to": 8.28,
+      "outerX": -29.1,
+      "innerX": -25.91,
+      "frontZ": 14.62,
+      "backZ": 17.82,
+      "landingCenterZ": 19.03,
+      "halfWidth": 0.995,
+      "tread": 0.32,
+      "risersEach": 10,
+      "riser": 0.15499999999999997
+    },
+    {
+      "tower": "West",
+      "from": 8.28,
+      "to": 11.48,
+      "outerX": -29.1,
+      "innerX": -25.91,
+      "frontZ": 14.62,
+      "backZ": 17.82,
+      "landingCenterZ": 19.03,
+      "halfWidth": 0.995,
+      "tread": 0.32,
+      "risersEach": 10,
+      "riser": 0.16000000000000006
+    },
+    {
+      "tower": "East",
+      "from": 2.58,
+      "to": 5.18,
+      "outerX": 29.1,
+      "innerX": 25.91,
+      "frontZ": 14.62,
+      "backZ": 17.18,
+      "landingCenterZ": 18.71,
+      "halfWidth": 0.995,
+      "tread": 0.32,
+      "risersEach": 8,
+      "riser": 0.16249999999999998
+    },
+    {
+      "tower": "East",
+      "from": 5.18,
+      "to": 8.28,
+      "outerX": 29.1,
+      "innerX": 25.91,
+      "frontZ": 14.62,
+      "backZ": 17.82,
+      "landingCenterZ": 19.03,
+      "halfWidth": 0.995,
+      "tread": 0.32,
+      "risersEach": 10,
+      "riser": 0.15499999999999997
+    },
+    {
+      "tower": "East",
+      "from": 8.28,
+      "to": 11.48,
+      "outerX": 29.1,
+      "innerX": 25.91,
+      "frontZ": 14.62,
+      "backZ": 17.82,
+      "landingCenterZ": 19.03,
+      "halfWidth": 0.995,
+      "tread": 0.32,
+      "risersEach": 10,
+      "riser": 0.16000000000000006
+    }
+  ]
+}

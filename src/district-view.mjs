@@ -1,15 +1,16 @@
 import * as T from 'three';
+import {BOKUL_PREVIEW} from './bokul-preview.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
 import {contextPathDef} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 import {WORLD,heightAt,sampleAt,tileAt} from './world.mjs';
-import {DISTRICTS,districtFloorAt,districtPathMesh,districtSolids,districtToWorld} from './districts.mjs';
+import {DISTRICTS,districtFloorAt,districtPathMesh,districtPlacement,districtSolids,districtToWorld} from './districts.mjs';
 
 export function installDistricts(scene,ui){
  const mat=new T.MeshStandardMaterial({color:0x9e885f,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
- const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,
+ const places=[...DISTRICTS,BOKUL_PREVIEW].map(def=>({def,asset:null,wanted:false,task:null,error:false,
   ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
-  placement:tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
+  placement:def===BOKUL_PREVIEW?districtPlacement(def,heightAt):tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
  const near=(p,x,z,r)=>Math.hypot(p.def.x-x,p.def.z-z)<r;
  let serial=0;
  function showScoped(p,visible){
@@ -58,14 +59,20 @@ export function installDistricts(scene,ui){
   p.task=(async()=>{
    const {def,placement}=p;
    const url=new URL('../'+placement.asset,import.meta.url);
-   const {scene:root}=await new GLTFLoader().loadAsync(url.href);
+   const loader=new GLTFLoader();
+   const [{scene:root},...extras]=await Promise.all([loader.loadAsync(url.href),...(def.accessories??[]).map(p=>loader.loadAsync(new URL('../'+p,import.meta.url).href))]);
+   for(const child of extras)root.add(child.scene);
    const asset=new T.Group();
    asset.name=def.id;
    root.name=def.name;
    root.position.set(placement.x,placement.y,placement.z);
    root.rotation.y=placement.rotation;
    root.scale.setScalar(placement.scale);
-   root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+   root.traverse(o=>{
+    if(!o.isMesh)return;
+    o.receiveShadow=true;
+    o.castShadow=!(def===BOKUL_PREVIEW&&/^North[ _]entrance/.test(o.name));
+   });
    asset.add(root);
    const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
    const g=new T.BufferGeometry();

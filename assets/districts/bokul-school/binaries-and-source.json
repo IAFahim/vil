@@ -1,0 +1,42 @@
+{
+  "Bokul-Uthan-School.blend": {
+    "bytes": 3910884,
+    "sha256": "a72338bd475cc79a5ba08b83652140c44c4013bed6cdee722f475b6e330ad6d7"
+  },
+  "bokul-campus-shell.glb": {
+    "bytes": 2178572,
+    "sha256": "4e7bbad64c80707d26187cf7b36164e789b3b7bcc3c3fb6fed3fdb65ce7a7cbe"
+  },
+  "bokul-campus-hardware.glb": {
+    "bytes": 524572,
+    "sha256": "bad9a42f452b0b97c24667bad30f5963ba6208c16b3dd69d6f274aec14d220b8"
+  },
+  "bokul-campus-interiors.glb": {
+    "bytes": 719944,
+    "sha256": "33d3075df6addd3c4f315abd9a787a6609d7fe59d5614663307f3da9bc25838c"
+  },
+  "build_bokul.py": {
+    "bytes": 24773,
+    "sha256": "78227bc666be875bccf37d6b7b65f49c6c2f24ec479f6d1dc8ffc4214afb934b"
+  },
+  "render_bokul.py": {
+    "bytes": 1926,
+    "sha256": "fe1f511605364a92a2ad2ccfdfcf9aecd86fb764564ac3b4abd043ae8c7819a5"
+  },
+  "measured-plan.json": {
+    "bytes": 3106,
+    "sha256": "6be48f1fc37722cefeedde88aae9a4eba394904b55d3b2a30f40870283206651"
+  },
+  "spur-profile.json": {
+    "bytes": 673,
+    "sha256": "f49ec16374ccfffa6c5ff68625710c4ef0ed537edb568f95259895da6ba5eea6"
+  },
+  "site-proof.json": {
+    "bytes": 2287,
+    "sha256": "53d0cdd1303ed2d713bb6287123a3ec3d0a2518e90ee491314a6289ebbfeb425"
+  },
+  "circulation-check.json": {
+    "bytes": 1610,
+    "sha256": "475ad48b49b692728b0531a2290cb8a1dd1eb1f69519fc7b9a1263dc97148665"
+  }
+}
