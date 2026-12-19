@@ -42,6 +42,21 @@ const area=(x,z)=>x>=0&&x<WIDTH&&z>=0&&z<DEPTH;
 function relief(x,z){
  return 1.85+1.28*noise(x/870,z/870,4)+.59*noise(x/174,z/174,5)+.12*Math.sin(x/76+Math.sin(z/125));
 }
+// Low, oblique banks need a little bearing soil beneath the deck shoulder.
+const bankSeats=BRIDGES.flatMap(b=>[-1,1].flatMap(dir=>{
+ const ux=dir*b.ux,uz=dir*b.uz,x=b.x+ux*b.length/2,z=b.z+uz*b.length/2;
+ const low=[-.5,-.3,0,.3,.5].some(l=>wetAt(x+l*b.width*uz,z-l*b.width*ux).d<1.3);
+ return low?[{x,z,ux,uz,half:b.width/2,deck:b.deckHeight}]:[];
+}));
+function seatHeight(x,z,ground){
+ for(const s of bankSeats){
+  const dx=x-s.x,dz=z-s.z;if(Math.abs(dx)>s.half+5||Math.abs(dz)>s.half+5)continue;
+  const t=dx*s.ux+dz*s.uz,l=Math.abs(dx*s.uz-dz*s.ux);
+  if(t<=-3.5||t>=3.5||l>=s.half+.5)continue;
+  const w=smooth(-3.5,-1,t)*(1-smooth(.5,3.5,t))*(1-smooth(s.half-.25,s.half+.5,l));
+  ground=Math.max(ground,mix(ground,s.deck,w));
+ }return ground;
+}
 function bed(x,z,wet,road){
  const h=relief(x,z),w=wet.d;
  // The bank profile crosses water level on the very same analytic edge as the water mesh.
@@ -57,7 +72,7 @@ function bed(x,z,wet,road){
   const approach=bridgeApproachAt(x,z);
   if(approach)g=mix(g,approach.deck,approach.weight*smooth(0,.8,w));
  }
- return fitLandingBank(x,z,g);
+ return fitLandingBank(x,z,w<4&&road.d<2?seatHeight(x,z,g):g);
 }
 function fieldInfo(x,z){
  const u=(x+.19*z+26*Math.sin(z/385)+17*Math.sin((x+z)/550))/77;

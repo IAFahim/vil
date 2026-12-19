@@ -45,3 +45,11 @@ In the original full default-resolution baseline bake (before the landing refine
 In revisions with the placed Riverside Learning Court and Kadamtala Canal Haat, their native GLB mesh parts, school door pivot transforms, packed texture maps and shaped access paths are included. School is owned by tile `33,30`. Market is owned by `27,8` and part of its approach sits on the land of `27,7`; select both for the connected site, for example `node tools/export-world.mjs --out build/market --tile 27,7 --tile 27,8`. The scene keeps static default door poses and editable part transforms, not interaction code or game colliders.
 
 [Kashbank River Court](kashbank.md) is owned by tile `7,25`. Its 26 native meshes include both walkways; the exporter does not generate another approach over the original. Select adjacent tiles for the levee and river, for example `node tools/export-world.mjs --out build/kashbank --rect 6,24,3,3`. The browser navigation contract remains separate from the imported glTF meshes.
+
+### Bridge approaches
+
+The default export adds local triangles at bridge ends instead of raising the resolution of the entire region. Use the actual terrain mesh when checking a crossing; the road height function alone cannot tell you whether there is a gap under the deck.
+
+Run `node --test tests/bridge-export.test.mjs` for all 41 bridges. At 32 terrain subdivisions, 2,234 probes across three walking lanes and ten tile-boundary crossings found a maximum surface-height error of 9 mm (rounded up), down from 1.49 m; the maximum deck-to-bank step 5 cm beyond a deck was 3 mm (rounded up). A separate Blender 4.3.2 import of the West Tidal tile checked 393 physical surface intersections. This improves export geometry; it does not install Unity colliders or certify a character controller.
+
+Against the same pre-fix full world, 65 of 2,240 GLB files changed. Total GLB size rose from 222,471,724 to 227,694,684 bytes (+2.35%); all 4,384 shared terrain borders passed and all placement files were identical.
