@@ -7,6 +7,8 @@ import {verges,floraKits,floraStatus} from './verges.mjs';
 import {bindGround,groundDetail} from './ground-detail.mjs';
 import {bankReflection} from './bank-water.mjs';
 import {regionalHorizon} from './horizon.mjs';
+import {bindCanvasLook} from './canvas-look.mjs';
+import {bindTouchMovement} from './touch-movement.mjs';
 
 const $=s=>document.getElementById(s), lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 let view;
@@ -134,9 +136,10 @@ async function start(){
  }
  function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
   if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
+  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(k!==id&&!zones.has(k))queue.push([nx,nz]);}
   queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
   for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();for(const a of v.arrival)a.dispose();zones.delete(k);dropped++;reflectionRevision++;}
+  // The center is synchronous; never enqueue the same key for a later frame.
   if(!zones.has(id))build(tx,tz);
  }
  function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
@@ -149,14 +152,14 @@ async function start(){
    for(const o of zone?.colliders??[])if(blocked(o))return false;}
   return true;
  }
- let x=WORLD.spawn.x,z=WORLD.spawn.z,yaw=.98,pitch=-.045,overview=false,eye=1.67,eyeY=surfaceHeightAt(x,z)+eye,walkPhase=0,ready=false,drag=null,frame=0,clock=0,msgTimer=null;
+ let x=WORLD.spawn.x,z=WORLD.spawn.z,yaw=.98,pitch=-.045,overview=false,eye=1.67,eyeY=surfaceHeightAt(x,z)+eye,walkPhase=0,ready=false,frame=0,clock=0,msgTimer=null;
  let atlasBase=null;const keys=new Set();const status=(s,ms=2000)=>{clearTimeout(msgTimer);$('status').textContent=s;if(ms)msgTimer=setTimeout(()=>{$('status').textContent=''},ms)};
  function reset(){districts?.cancelFocus?.();atlas(false);overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=WORLD.spawn.x;z=WORLD.spawn.z;yaw=.98;pitch=-.045;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);status('Bazaar junction · canal landing to the east');}
  function dry(xx,zz){xx=lim(xx,1,W-1);zz=lim(zz,1,D-1);
   const usable=(a,b)=>a>=1&&a<=W-1&&b>=1&&b<=D-1&&valid(a,b);
   if(usable(xx,zz))return [xx,zz];for(let r=2;r<=240;r+=3)for(let i=0;i<18;i++){let a=xx+Math.cos(i*Math.PI/9)*r,b=zz+Math.sin(i*Math.PI/9)*r;if(usable(a,b))return[a,b];}return null;
  }
- function atlas(on=$('mapPanel').hidden){if(!on)districts?.cancelFocus?.();$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
+ function atlas(on=$('mapPanel').hidden){if(!on)districts?.cancelFocus?.();$('mapPanel').hidden=!on;if(on){cancelCanvasLook();if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
  function fly(){districts?.cancelFocus?.();if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
   overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':'Walking');}
  function detail(toggle=true){if(toggle)fine=!fine;$('quality').textContent=fine?'Detail: High':'Detail: Balanced';lastShadowTiles=-1;if(toggle){status(fine?'High detail · full distant foliage and bank reflections':'Balanced · distance LOD, no mirror pass');}}
@@ -180,19 +183,19 @@ async function start(){
   const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;stream(x,z,true);
   // Newly streamed geometry can contain a house not known before travel: move clear of its walls.
   if(!overview&&!valid(x,z)){let clear=dry(x,z);if(clear)[x,z]=clear;}eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);atlas(false);status('Atlas travel complete');});
- function look(dx,dy){yaw-=dx*.0022;pitch=lim(pitch-dy*.0022,-1.29,1.28);}
+ function look(dx,dy){if(atlasOpen())return;yaw-=dx*.0022;pitch=lim(pitch-dy*.0022,-1.29,1.28);}
+ function atlasOpen(){return !$('mapPanel').hidden;}
  function enter(){canvas.focus();try{const p=canvas.requestPointerLock?.();p?.catch(()=>status('Drag the view to look around.'));}catch{status('Drag the view to look around.');}}
  $('start').onclick=enter;$('atlas').onclick=()=>atlas();$('closeMap').onclick=()=>atlas(false);$('flight').onclick=fly;$('light').onclick=daylight;$('home').onclick=reset;$('help').onclick=()=>{$('hint').hidden=!$('hint').hidden;};
- canvas.addEventListener('pointerdown',e=>{canvas.focus();if(!document.pointerLockElement){drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}});
- canvas.addEventListener('pointermove',e=>{if(!document.pointerLockElement&&drag){look(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]}});
- for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{drag=null;});
+ const cancelCanvasLook=bindCanvasLook(canvas,look,atlasOpen);
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY)});
- document.addEventListener('pointerlockchange',()=>{const active=document.pointerLockElement===canvas;$('start').textContent=active?'Walking · Esc':'Enter walk';if(active)atlas(false)});
+ document.addEventListener('pointerlockchange',()=>{const active=document.pointerLockElement===canvas;$('start').textContent=active?'Walking · Esc':'Enter walk';if(active){cancelCanvasLook();atlas(false)}});
  window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;let code=e.code;
   if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code)){e.preventDefault();keys.add(code);return;}
   if(e.repeat)return;if(code==='KeyF')fly();if(code==='KeyH')reset();if(code==='KeyM')atlas();if(code==='KeyL')daylight();if(code==='KeyG')landing();if(code==='KeyB')bank();if(code==='KeyQ')detail();if(code==='Escape'){if(document.pointerLockElement)document.exitPointerLock();atlas(false);}});
- window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
- document.querySelectorAll('[data-move]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.move));});
+ const touchMovement=bindTouchMovement(document.querySelectorAll('[data-move]'));
+ const movementPressed=key=>keys.has(key)||touchMovement.has(key);
+ window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touchMovement.clear();});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
  resize();window.addEventListener('resize',resize);
  const ui={setSolids,setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
@@ -219,7 +222,7 @@ async function start(){
  function render(now){
   requestAnimationFrame(render);const dt=Math.min((now-last)/1000,.060);last=now;clock+=dt;frame++;
   if(queue.length){const t=queue.shift();build(...t);}
-  let f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+  let f=(movementPressed('KeyW')||movementPressed('ArrowUp')?1:0)-(movementPressed('KeyS')||movementPressed('ArrowDown')?1:0),s=(movementPressed('KeyD')||movementPressed('ArrowRight')?1:0)-(movementPressed('KeyA')||movementPressed('ArrowLeft')?1:0);
   if(!$('mapPanel').hidden)f=s=0;
   const len=Math.hypot(f,s),fast=keys.has('ShiftLeft')||keys.has('ShiftRight'),speed=overview?(fast?180:39):(fast?5.05:2.25);
   if(len){const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt/len,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt/len;
