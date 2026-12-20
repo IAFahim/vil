@@ -27,6 +27,26 @@ function blades(){const p=[],ix=[],rc=random(174);
   ix.push(j,j+1,j+2,j+1,j+3,j+2,j+2,j+3,j+4);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;
 }
+// The East drying court's authored shade reads as a landmark, not a swappable
+// silhouette. Both bark LODs can share its existing crown without a second
+// draw, extra loading, an alpha transition, or changes to the tree's roots.
+function applyEastMangoCrown(lod){
+ const crown=group=>{
+  if(!group||group.children.length!==2||group.position.lengthSq()||
+   group.quaternion.x||group.quaternion.y||group.quaternion.z||group.quaternion.w!==1||
+   group.scale.x!==1||group.scale.y!==1||group.scale.z!==1)return null;
+  return group.children.find(o=>o.isMesh&&/^Crown \| attached folded sprays/.test(o.userData.name??o.name));
+ };
+ const [near,far]=lod.levels.map(l=>crown(l.object));
+ if(!near||!far)return false; // Leave unfamiliar replacement assets alone.
+ const held=near.clone();
+ lod.add(held);
+ lod.userData.walkCrown=walk=>{
+  held.visible=walk;near.visible=far.visible=!walk;
+ };
+ lod.userData.walkCrown(true);
+ return true;
+}
 export function verges(tx,tz,features,renderedGround,localShade=[]){
  // Analytic heights drive placement, but visible roots belong on the indexed mesh.
  // Clumps that extend across a tile border still use the analytic fallback.
@@ -76,10 +96,12 @@ export function verges(tx,tz,features,renderedGround,localShade=[]){
  for(const [key,rows] of Object.entries(all)){if(!rows.length)continue;const m=new T.InstancedMesh(geo[key],greens,rows.length);
   rows.forEach(([mx,col],i)=>{m.setMatrixAt(i,mx);m.setColorAt(i,col)});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;
   m.castShadow=key!=='clump';m.receiveShadow=true;m.computeBoundingSphere();group.add(m);}
- const shades=[];
- if(shade.size===2)for(const [x,z,size,r] of [[7010.15,4995.3,1.02,.71],[7023.8,5010.5,.86,2.12],[6984.8,4990.6,.92,1.4],...localShade]){
+ const shades=[];let eastMangoLod=null;
+ if(shade.size===2)for(const spec of [[7010.15,4995.3,1.02,.71],[7023.8,5010.5,.86,2.12],[6984.8,4990.6,.92,1.4],...localShade]){
+  const [x,z,size,r]=spec,localCrown=tx===45&&tz===28&&x===11339.62&&z===7104.78&&localShade.includes(spec);
   if(!owned(x,z)||cull(x,z,features)||sampleAt(x,z).waterDistance<.28)continue;
   const lod=new T.LOD();for(const [id,d] of [['mango-shade',0],['mango-shade-lod1',24]])lod.addLevel(shade.get(id).clone(true),d);
+  if(localCrown&&applyEastMangoCrown(lod))eastMangoLod=lod;
   lod.position.set(x-x0,ground(x,z,heightAt(x,z)),z-z0);lod.scale.setScalar(size);lod.rotation.y=r;group.add(lod);shades.push({x,z,w:.53*size,d:.53*size,yaw:r});
  }
  group.userData.trunks=shades;
@@ -90,6 +112,7 @@ export function verges(tx,tz,features,renderedGround,localShade=[]){
   lodSets.push({key,poses,low,fine});
  }
  group.userData.update=(px,pz,overview,fineMode=false)=>{
+  if(lastMode!==overview)eastMangoLod?.userData.walkCrown(!overview);
   if(lastFine===fineMode&&lastMode===overview&&Math.hypot(px-lastX,pz-lastZ)<1.6)return;lastX=px;lastZ=pz;lastMode=overview;lastFine=fineMode;
   for(const {key,poses,low,fine} of lodSets){let n=0,l=0;
    for(const p of poses){let a=p.elements,dx=a[12]+x0-px,dz=a[14]+z0-pz;
