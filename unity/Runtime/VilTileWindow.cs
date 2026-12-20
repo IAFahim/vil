@@ -247,6 +247,7 @@ namespace Vil.Runtime
         [SerializeField] private TileBinding[] models = null;
         [SerializeField] private VilImporterAxes importerAxes = VilImporterAxes.MirrorX;
         [SerializeField] private bool centerAtSpawn = true;
+        [SerializeField] private bool addTerrainColliders = false;
         [SerializeField, Range(0, VilWindow<GameObject>.MaxRadius)] private int radius = 1;
         [SerializeField, Range(1, VilWindow<GameObject>.MaxNewPerStep)] private int newTilesPerFrame = 2;
 
@@ -270,7 +271,8 @@ namespace Vil.Runtime
                     var id = new VilTileId(entry.x, entry.z);
                     if (!grid.Contains(id)) throw new InvalidOperationException("Tile " + id + " is not in this world manifest.");
                     if (bindings.ContainsKey(id)) throw new InvalidOperationException("Tile " + id + " is bound more than once.");
-                    CheckBakedOrigin(entry.prefab.transform, id, grid.Size, uncentered);
+                    var tileNode = CheckBakedOrigin(entry.prefab.transform, id, grid.Size, uncentered);
+                    if (addTerrainColliders) CheckTerrain(tileNode, id);
                     bindings.Add(id, entry.prefab);
                 }
                 projection = new VilProjection(importerAxes, centerAtSpawn ? grid.SpawnX : 0, centerAtSpawn ? grid.SpawnZ : 0);
@@ -280,7 +282,7 @@ namespace Vil.Runtime
                 host.localPosition = new Vector3((float)x, 0, (float)z);
                 instances = host;
                 window = new VilWindow<GameObject>(grid, bindings.Keys, radius, newTilesPerFrame,
-                    id => Instantiate(bindings[id], host, false), Drop);
+                    id => CreateTile(bindings[id], host, id), Drop);
             }
             catch (Exception error) { StopWithError(error); }
         }
@@ -312,7 +314,54 @@ namespace Vil.Runtime
             return null;
         }
 
-        private static void CheckBakedOrigin(Transform prefabRoot, VilTileId id, int size, VilProjection uncentered)
+        private GameObject CreateTile(GameObject prefab, Transform host, VilTileId id)
+        {
+            var instance = Instantiate(prefab, host, false);
+            if (!addTerrainColliders) return instance;
+            try
+            {
+                var terrain = CheckTerrain(FindTileNode(instance.transform, id.NodeName), id);
+                if (terrain.GetComponent<MeshCollider>() == null)
+                {
+                    var collider = terrain.gameObject.AddComponent<MeshCollider>();
+                    collider.sharedMesh = terrain.sharedMesh;
+                }
+                return instance;
+            }
+            catch
+            {
+                // An instance that never entered the live window must also be deactivated.
+                Drop(instance);
+                throw;
+            }
+        }
+
+        private static MeshFilter CheckTerrain(Transform tileNode, VilTileId id)
+        {
+            MeshFilter terrain = null;
+            if (tileNode != null)
+                for (int i = 0; i < tileNode.childCount; i++)
+                {
+                    var child = tileNode.GetChild(i);
+                    if (child.name != "Terrain") continue;
+                    if (terrain != null)
+                        throw new InvalidOperationException("Tile " + id + " has duplicate Terrain nodes.");
+                    terrain = child.GetComponent<MeshFilter>();
+                    if (terrain == null || terrain.sharedMesh == null)
+                        throw new InvalidOperationException("Terrain in tile " + id + " has no mesh.");
+                }
+
+            if (terrain == null)
+                throw new InvalidOperationException("Tile " + id + " is missing its direct Terrain mesh node.");
+            var existing = terrain.GetComponents<Collider>();
+            if (existing.Length > 0 &&
+                (existing.Length != 1 || !(existing[0] is MeshCollider mesh) ||
+                 !mesh.enabled || mesh.isTrigger || mesh.convex || mesh.sharedMesh != terrain.sharedMesh))
+                throw new InvalidOperationException("Terrain in tile " + id + " already has incompatible collision.");
+            return terrain;
+        }
+
+        private static Transform CheckBakedOrigin(Transform prefabRoot, VilTileId id, int size, VilProjection uncentered)
         {
             var node = FindTileNode(prefabRoot, id.NodeName);
             if (node == null) throw new InvalidOperationException("Prefab " + prefabRoot.name + " is missing its " + id.NodeName + " node. Assign the GLB for " + id + ".");
@@ -325,6 +374,7 @@ namespace Vil.Runtime
             uncentered.ToLocal((double)id.X * size, (double)id.Z * size, out var x, out var z);
             if (!(Math.Abs(offset.x - x) <= 0.02 && Math.Abs(offset.y) <= 0.02 && Math.Abs(offset.z - z) <= 0.02))
                 throw new InvalidOperationException("Prefab " + prefabRoot.name + " does not preserve tile " + id + "'s baked origin. Check the importer axis option and prefab transforms.");
+            return node;
         }
 
         private static void Drop(GameObject item)
