@@ -31,6 +31,7 @@ In Balanced detail, the near canal now reflects the real grove and sky, with mov
 - **Home:** cross from the road to the tea stall over a fitted entrance, now flanked by shallow drains and damp ground.
 - **Kashbank hamlet:** from the Atlas arrival, follow West Levee south about 13 m and look east to see standing rice, stubble, straw sheaves, and the irrigation edge.
 - **Kashbank sorting porch:** follow the clay-and-brick fork off the levee toward the shaded workbench and house threshold. [See the matched in-game comparison](docs/previews/kashbank-sorting-porch.webp).
+- **Riverside school wash yard:** the east ramp now leads to a shaded brick basin with working space, a hand pump and a planted rainwater catchment. [See the matched in-game comparison](docs/previews/riverside-school-wash-yard.webp). The model is included in tile `33,30`.
 - **Across the village:** default broadleaf trees now have three seed-selected crown forms and connected branches. Existing tree positions and collision footprints are unchanged.
 
 - **Weaving court:** choose **Atlas → Weaving court** (or the northeast diamond). You arrive on the union road facing the house. Follow the earthen path to its door or branch toward the loom. The court at **E 12,374 m / S 1,408 m** has an actual sheltered handloom, dyed cloth, and a continuous footpath from the road to the house. [See the in-game comparison](docs/previews/northeast-weaving-court.webp). Export tile `49,5` for the playable court and its host house.

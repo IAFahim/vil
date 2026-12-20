@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
 import { teaApronMesh } from "../src/bazaar-tea-apron.mjs";
 import {schoolGardenData,gardenPathUV} from '../src/riverside-learning-garden.mjs';
+import {washYardData,washYardId} from '../src/riverside-wash-yard.mjs';
 import {WEAVER,weaverHostRecipe} from '../src/union-weaver.mjs';
 import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
@@ -226,13 +227,16 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const parent=glb.node({name:f.id,translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],scale:[f.scale,f.scale,f.scale],extras:{kind:f.kind,authoredKit:f.id,sourceSha256:k.sha256}},objects);
   addKitNodes(glb,kitBindings.get(f.id),parent);
   if(def.id==='district-riverside-school'){
-   const art=schoolGardenData(f,api.heightAt,{tileSize:L,segments:N}),geo=new BufferGeometry();
+   for(const [id,name,make,key] of [[def.id+'-garden','Riverside teaching garden',schoolGardenData,'localBedFootprints'],
+    [washYardId,'Riverside shaded wash yard',washYardData,'localSolidFootprints']]){
+   const art=make(f,api.heightAt,{tileSize:L,segments:N}),geo=new BufferGeometry();
    geo.setAttribute('position',new Float32BufferAttribute(art.positions,3));geo.setIndex(art.indices);geo.computeVertexNormals();
    const rgba=[];for(let i=0;i<art.colors.length;i+=3)rgba.push(art.colors[i],art.colors[i+1],art.colors[i+2],255);
    const m=glb.mat('Riverside garden | bamboo, crops and earth',[255,255,255],.91);glb.g.materials[m].doubleSided=true;
-   const mesh=glb.mesh('Riverside teaching garden',[glb.prim({pos:art.positions,idx:art.indices,nor:geo.getAttribute('normal').array,col:rgba},m)]);
-   glb.node({name:def.id+'-garden',translation:[f.x-ox,0,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],mesh,extras:{localBedFootprints:art.solids}},objects);
+   const mesh=glb.mesh(name,[glb.prim({pos:art.positions,idx:art.indices,nor:geo.getAttribute('normal').array,col:rgba},m)]);
+   glb.node({name:id,translation:[f.x-ox,0,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],mesh,extras:{[key]:art.solids}},objects);
    geo.dispose();
+   }
   }
   const trail=pathGeometry(def,f,api,{tileSize:L,segments:N});
   if(trail.idx.length){

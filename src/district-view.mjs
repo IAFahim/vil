@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {schoolGardenData,gardenPathUV} from './riverside-learning-garden.mjs';
+import {washYardData} from './riverside-wash-yard.mjs';
 import {applyHaatPath} from './haat-path-material.mjs';
 import {applyCanalHallSky} from './market-sky-light.mjs';
 import {bindDistrictReveal,districtRevealAt} from './district-reveal.mjs';
@@ -122,7 +123,12 @@ export function installDistricts(scene,ui,groundAtlas){
     const garden=new T.Mesh(bg,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.91}));
     garden.name='Riverside teaching garden';garden.position.set(placement.x,0,placement.z);garden.rotation.y=placement.rotation;
     garden.castShadow=garden.receiveShadow=true;asset.add(garden);
-    for(const b of bed.solids){const [x,z]=districtToWorld(placement,b.x,b.z);obstacles.push({x,z,w:b.w,d:b.d,yaw:placement.rotation});}
+    const yard=washYardData(placement,heightAt),yg=new T.BufferGeometry();
+    yg.setAttribute('position',new T.Float32BufferAttribute(yard.positions,3));yg.setAttribute('color',new T.Uint8BufferAttribute(yard.colors,3,true));yg.setIndex(yard.indices);yg.computeVertexNormals();
+    const washing=new T.Mesh(yg,garden.material);
+    washing.name='Riverside shaded wash yard';washing.position.copy(garden.position);washing.rotation.copy(garden.rotation);
+    washing.castShadow=washing.receiveShadow=true;asset.add(washing);
+    for(const b of [...bed.solids,...yard.solids]){const [x,z]=districtToWorld(placement,b.x,b.z);obstacles.push({x,z,w:b.w,d:b.d,yaw:placement.rotation});}
    }
    ui.setSolids(def.id,obstacles);
    p.asset=asset;
