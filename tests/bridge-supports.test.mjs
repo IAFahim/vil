@@ -73,13 +73,14 @@ test('all 41 rendered crossings have integrated support and a clear center chann
  assert(crossTile>0);
  console.log({supportCount,minimumWidth,crossTile,naturalBanks});
 });
-test('actual viewer instance matrices contain the six fitted parts without walk colliders',()=>{
+test('viewer instances contain all six fitted supports; only the two guards get walk colliders',()=>{
  const origin={x:6750,z:4500}, scene=makeScenery([witness],origin,heightAt);
  const parts=bridgeSupportParts(witness,(...a)=>bed(32,...a));assert.equal(parts.length,6);
  const mesh=scene.children.find(o=>o.userData.shape==='box');
  const stockBoxCount=1+2*(2+Math.ceil(witness.length/3));
  assert.equal(mesh.count,stockBoxCount+parts.length);
- assert.equal(scene.userData.colliders.length,0);
+ assert.equal(scene.userData.colliders.length,2);
+ assert(scene.userData.colliders.every(c=>c.bridgeGuardFor===witness.id));
  const matrix=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3();
  for(const [i,shape] of parts.entries()){
   mesh.getMatrixAt(i+1,matrix);matrix.decompose(p,q,s);

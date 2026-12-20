@@ -84,6 +84,13 @@ export function proceduralFootingExtra(f,y,w,d,bedRange,wet=wetAt){
  }
  return drop+.02;
 }
+// The walk model has one high deck and its adjoining lower land. A guard
+// stops either transition across its own deck edge, not movement on terrain
+// wholly outside the deck. Direct spawn checks have no source.
+export function bridgeGuardApplies(guard,to,from=null){
+ const id=guard.bridgeGuardFor;
+ return !id||to?.bridgeId===id||from?.bridgeId===id;
+}
 const sceneryBedRange=(...rect)=>bridgeBedRange(WORLD,terrainGridAt,32,...rect);
 export function makeScenery(features,origin,heightAt,opts={}){
  const buffers={},group=new T.Group(),colliders=[],gableVertices=[],gableColors=[],thresholds=[]; let heroCount=0;
@@ -275,8 +282,15 @@ export function makeScenery(features,origin,heightAt,opts={}){
    box(b,0,-.18,0,w,.36,d,0x9d9782);
    for(const p of bridgeSupportParts(f,sceneryBedRange))
     box(b,p.x,(p.bottom+p.top)/2,p.z,p.w,p.top-p.bottom,p.d,p.color);
-   for(const sx of [-1,1]){box(b,sx*w*.48,.82,0,.095,.135,d,0xb7ac91);
-    for(let j=0;j<=Math.ceil(d/3);j++)box(b,sx*w*.48,.43,-d*.5+j*d/Math.ceil(d/3),.12,.88,.12,0xa6a18d)}
+   // Match the two existing handrails. Supports are below the deck and get
+   // no walk colliders; the open ends and full center crossing stay clear.
+   const guardWidth=.095,c=Math.cos(f.rotation||0),s=Math.sin(f.rotation||0);
+   for(const sx of [-1,1]){
+    const u=sx*w*.48;
+    box(b,u,.82,0,guardWidth,.135,d,0xb7ac91);
+    colliders.push({x:f.x+u*c,z:f.z-u*s,w:guardWidth,d,yaw:f.rotation||0,bridgeGuardFor:f.id});
+    for(let j=0;j<=Math.ceil(d/3);j++)box(b,u,.43,-d*.5+j*d/Math.ceil(d/3),.12,.88,.12,0xa6a18d);
+   }
   }
  }
  for(const [key,rows] of Object.entries(buffers)){const mesh=new T.InstancedMesh(unit[key],key==='canopy'?broadleafMat:key==='frond'?leafmat:material,rows.length);for(let i=0;i<rows.length;i++){mesh.setMatrixAt(i,rows[i][0]);mesh.setColorAt(i,rows[i][1]);}

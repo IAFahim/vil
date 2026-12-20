@@ -15,7 +15,7 @@ import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 import {contextDeckAt,contextGroundAt} from './district-context.mjs';
 import {haatArrivalDistance,haatArrivalGeometry} from './haat-arrival.mjs';
 import {WORLD,GHAT,heightAt,surfaceHeightAt,sampleAt,tileAt,terrainGridAt,ROADS,RIVERS,PONDS} from './world.mjs';
-import {makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
+import {bridgeGuardApplies,makeScenery,prepareKits,library,assetFailures} from './scenery.mjs';
 import {verges,floraKits,floraStatus} from './verges.mjs';
 import {bindGround,groundDetail} from './ground-detail.mjs';
 import {bankReflection} from './bank-water.mjs';
@@ -236,7 +236,9 @@ async function start(){
  }
  function valid(x,z,from=null,terrainWindow=zones){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
   const q=navSample(x,z,terrainWindow);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor||q.ruralThreshold||from.ruralThreshold)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
-  const blocked=o=>{let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
+  const blocked=o=>{
+   if(o.bridgeGuardFor&&!bridgeGuardApplies(o,q,from))return false;
+   let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
    return Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28;};
   for(const {rows,xmin,xmax,zmin,zmax} of districtSolids.values())if(x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax&&rows.some(blocked))return false;
   const tx=Math.floor(x/U),tz=Math.floor(z/U);
