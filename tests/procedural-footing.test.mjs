@@ -41,7 +41,13 @@ for(const [tx,tz,id,gap] of witness)test(id+' independently ray-tests a closed g
  assert.equal(off.children.length,on.children.length);
  for(let i=0;i<off.children.length;i++){
   const A=off.children[i],B=on.children[i],n=A.userData.shape==='box'?16:0;
-  assert.equal(A.count,B.count);assert.strictEqual(A.geometry,B.geometry);assert.strictEqual(A.material,B.material);
+  assert.equal(A.name,B.name);assert.strictEqual(A.material,B.material);
+  if(!A.isInstancedMesh){
+   assert.equal(B.isInstancedMesh,undefined);
+   for(const key of ['position','normal','color'])assert.deepEqual(A.geometry.attributes[key].array,B.geometry.attributes[key].array);
+   continue;
+  }
+  assert.equal(A.count,B.count);assert.strictEqual(A.geometry,B.geometry);
   assert.deepEqual(A.instanceColor.array,B.instanceColor.array);
   assert.deepEqual(A.instanceMatrix.array.slice(n),B.instanceMatrix.array.slice(n));
  }

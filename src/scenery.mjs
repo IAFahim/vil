@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {broadleafRecipe,boughGeometry,leafSprayTexture} from './broadleaf-crowns.mjs';
+import {gableFaces} from './roof-gables.mjs';
 import {dressUnits} from './instance-shapes.mjs';
 import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
 import {WORLD,heightAt as worldHeightAt,terrainGridAt} from './world.mjs';
@@ -23,6 +24,7 @@ function frond(){
 }
 unit.frond=frond();
 const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,flatShading:true});
+const gableMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true});
 const broadleafMat=new T.MeshStandardMaterial({vertexColors:true,map:leafSprayTexture(),alphaTest:.32,roughness:.96});
 const leafmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,flatShading:true});
 export const library=new Map(), assetFailures=new Set();
@@ -61,7 +63,7 @@ export function proceduralFootingExtra(f,y,w,d,bedRange,wet=wetAt){
 }
 const sceneryBedRange=(...rect)=>bridgeBedRange(WORLD,terrainGridAt,32,...rect);
 export function makeScenery(features,origin,heightAt,opts={}){
- const buffers={},group=new T.Group(),colliders=[]; let heroCount=0;
+ const buffers={},group=new T.Group(),colliders=[],gableVertices=[],gableColors=[]; let heroCount=0;
  group.position.set(origin.x,0,origin.z);
  // Water crossings and settlements already maintain an opaque working-props
  // batch (or can add one as a district streams). Ordinary greenery-only tiles
@@ -130,6 +132,13 @@ export function makeScenery(features,origin,heightAt,opts={}){
    const eave=.38,rw=w/2+eave,rise=Math.min(1.75,rw*.51),angle=Math.atan2(rise,rw),len=Math.hypot(rise,rw);
    box(b,-rw/2,pad+h+rise/2,0,len+.1,.12,d+.9,roof,angle);box(b,rw/2,pad+h+rise/2,0,len+.1,.12,d+.9,roof,-angle);
    box(b,0,pad+h+rise+.03,0,.17,.15,d+.92,0x88796c);
+   if(f.id!=='union-ew-1-374-1'){
+   const fill=gableFaces(w,d,pad,h,rw,rise),paint=rgb(wall);
+   for(let k=0;k<fill.length;k+=3){
+    A.fromArray(fill,k).applyMatrix4(b);gableVertices.push(A.x,A.y,A.z);
+    gableColors.push(paint.r,paint.g,paint.b);
+   }
+   }
    // Timber door, louvered shade and sill are real solids, not projections.
    box(b,-w*.18,pad+.96,d*.5+.045,1.04,1.93,.09,0x493f31);
    box(b,w*.24,pad+1.4,d*.5+.045,.95,.87,.08,0x4e655e);
@@ -207,9 +216,16 @@ export function makeScenery(features,origin,heightAt,opts={}){
  for(const [key,rows] of Object.entries(buffers)){const mesh=new T.InstancedMesh(unit[key],key==='canopy'?broadleafMat:key==='frond'?leafmat:material,rows.length);for(let i=0;i<rows.length;i++){mesh.setMatrixAt(i,rows[i][0]);mesh.setColorAt(i,rows[i][1]);}
   mesh.userData.shape=key;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
+ let gables=null;
+ if(gableVertices.length){
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(gableVertices,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(gableColors,3));geo.computeVertexNormals();
+  gables=new T.Mesh(geo,gableMat);gables.name='Procedural roof end walls';
+  gables.castShadow=gables.receiveShadow=true;group.add(gables);
+ }
  let farMode=false;
  group.userData.setFar=far=>{if(farMode===far)return;farMode=far;for(const o of group.children)
   if(o.isInstancedMesh){const s=o.userData.shape;if(s==='tuft')o.geometry=far?unit.cloud:unit.tuft;else if(s==='canopy')o.geometry=far?unit.crownFar:unit.canopy;else continue;o.computeBoundingSphere();}};
- group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
+ group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>{gables?.geometry.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});};
  return group;
 }

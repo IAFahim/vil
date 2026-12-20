@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {schoolGardenData,gardenPathUV} from './riverside-learning-garden.mjs';
+import {applyHaatPath} from './haat-path-material.mjs';
 import {applyCanalHallSky} from './market-sky-light.mjs';
 import {bindDistrictReveal,districtRevealAt} from './district-reveal.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
@@ -8,8 +9,9 @@ import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 import {WORLD,heightAt,sampleAt,tileAt} from './world.mjs';
 import {DISTRICTS,districtFloorAt,districtPathMesh,districtSolids,districtToWorld} from './districts.mjs';
 
-export function installDistricts(scene,ui){
+export function installDistricts(scene,ui,groundAtlas){
  const mat=new T.MeshStandardMaterial({color:0x9e885f,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
+ const marketPathMaterial=groundAtlas?applyHaatPath(mat.clone(),groundAtlas):null;
  const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,amount:0,reveal:null,
   ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
   placement:tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
@@ -89,6 +91,10 @@ export function installDistricts(scene,ui){
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
    let groundMaterial=mat;
+   if(def.id==='district-canal-haat'&&marketPathMaterial){
+    g.setAttribute('uv',new T.Float32BufferAttribute(gardenPathUV(positions,indices),2));
+    groundMaterial=marketPathMaterial;
+   }
    if(def.id==='district-riverside-school'){
     g.setAttribute('uv',new T.Float32BufferAttribute(gardenPathUV(positions,indices),2));
     try{
