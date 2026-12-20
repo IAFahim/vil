@@ -32,6 +32,8 @@ In Balanced detail, the near canal now reflects the real grove and sky, with mov
 - **Kashbank hamlet:** from the Atlas arrival, follow West Levee south about 13 m and look east to see standing rice, stubble, straw sheaves, and the irrigation edge.
 - **Across the village:** default broadleaf trees now have three seed-selected crown forms and connected branches. Existing tree positions and collision footprints are unchanged.
 
+- **Northeast union road:** the new weaving court at **E 12,374 m / S 1,408 m** has an actual sheltered handloom, dyed cloth, and a continuous footpath from the road to the house. [See the in-game comparison](docs/previews/northeast-weaving-court.webp). Export tile `49,5` for the playable court and its host house.
+
 ![In-game preview: tea stall entrance, Kashbank rice plots, and a koroi crown](docs/previews/kiosk-rice-koroi.webp)
 
 ## Take it into your game

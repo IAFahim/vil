@@ -1,3 +1,4 @@
+import {WEAVER,weaverRecipe} from './union-weaver.mjs';
 import {gardenPathDef} from './riverside-learning-garden.mjs';
 import {DISTRICTS,districtToLocal,districtToWorld,districtTerrainHeightAt} from './districts.mjs';
 
@@ -38,9 +39,10 @@ for(const [d,...rows] of shade)for(const [i,u,v,R,h] of rows){
   rotation:d.rotation+.45*i,scale:1});
 }
 for(const f of spec)put(f);
+put(WEAVER);
 export function contextInTile(tx,tz,heightAt,waterLevel=.6){
  return (definitionTiles.get(tx+','+tz)??[]).map(f=>{
-  const y=f.grade==='zero'?0:f.grade==='water'?waterLevel:(f.kind==='dressing'?
+  const y=f===WEAVER?heightAt(f.x,f.z):f.grade==='zero'?0:f.grade==='water'?waterLevel:(f.kind==='dressing'?
    Math.max(heightAt(f.x,f.z),districtTerrainHeightAt(f.x,f.z,heightAt))-.02:
    Math.min(heightAt(f.x,f.z),districtTerrainHeightAt(f.x,f.z,heightAt))-.025);
   return Object.freeze({...f,y});
@@ -211,4 +213,4 @@ recipe('cargo-dingi',({box,beam,sack})=>{
  box(.14,.232,-1.23,.43,.29,.40,palette.edge);box(.14,.383,-1.23,.48,.052,.46,palette.jute);
  beam(A(-.39,.24,-1.57),A(-.42,.39,1.50),.059,palette.edge);box(-.42,.386,1.40,.19,.045,.47,palette.brown,0,0,.05);
 });
-export const contextRecipe=art=>recipes[art];
+export const contextRecipe=art=>art===WEAVER.art?weaverRecipe:recipes[art];

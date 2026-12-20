@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
 import { teaApronMesh } from "../src/bazaar-tea-apron.mjs";
 import {schoolGardenData,gardenPathUV} from '../src/riverside-learning-garden.mjs';
+import {WEAVER,weaverHostRecipe} from '../src/union-weaver.mjs';
 import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
 import { bridgeBedRange, bridgeSupportParts } from '../src/bridge-supports.mjs';
@@ -126,8 +127,8 @@ function checkedDistricts(api,features,tx,tz,L){const definitions=new Map();
   definitions.set(f.id,def);
  }return definitions;
 }
-function contextGeometry(art){
- const recipe=contextRecipe(art);if(!recipe)throw Error('Unknown context recipe: '+art);
+function contextGeometry(art,recipe=contextRecipe(art)){
+ if(!recipe)throw Error('Unknown context recipe: '+art);
  const d=blank(),A=new Vector3(),B=new Vector3(),P=new Vector3(),N=new Vector3(),Y=new Vector3(0,1,0),S=new Vector3();
  const Q=new Quaternion(),M=new Matrix4(),normal=new Matrix3();
  for(const p of recipe.parts){
@@ -232,6 +233,11 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const shape=haatArrivalGeometry(expected,api.heightAt,api.sampleAt,{tileSize:L,segments:N});
   const mesh=glb.mesh(f.style,[glb.prim(shape,mKit)]);
   glb.node({name:named(f.id),mesh,translation:[f.x-ox,0,f.z-oz],extras:{kind:'arrival',arrivalArt:f.id}},objects);
+  modeled++;continue;
+ }
+ if(f.id===WEAVER.parent&&f.kind==='house'){
+  const data=contextGeometry(f.id,weaverHostRecipe(f));
+  glb.node({name:named(f.id),mesh:glb.mesh('Weaving court homestead',[glb.prim(data,mKit)]),translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation*.5),0,Math.cos(f.rotation*.5)],extras:{kind:f.kind}},objects);
   modeled++;continue;
  }
  if(f.kind==='dressing'){
