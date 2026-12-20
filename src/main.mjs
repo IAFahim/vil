@@ -1,3 +1,4 @@
+import {thresholdAtWindow} from './rural-thresholds.mjs';
 import {COURT_TILE,COURT_STALL,southwestCourtData,southwestCourtMesh,courtSoilMaterial} from './southwest-cycle-court.mjs';
 import {MUD_REACH_TILE,haatMud,haatMudMesh} from './haat-mud-reach.mjs';
 import {HAAT_FISHING_TILE,haatFishingMargin,haatFishingMarginMesh} from './haat-fishing-margin.mjs';
@@ -138,7 +139,7 @@ async function start(){
   if(px>1267&&px<1289&&pz>9637&&pz<9656){const h=zones.get(COURT_TILE)?.arrival.find(a=>a.court)?.floor?.(px,pz,q.surfaceHeight);if(h!=null)return {...q,surfaceHeight:h,districtFloor:true};}
   const approach=contextGroundAt(px,pz,heightAt,q.surfaceHeight);if(approach!==null)return {...q,surfaceHeight:approach,districtFloor:true};
   for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
-  const threshold=terrainWindow.get(Math.floor(px/U)+','+Math.floor(pz/U))?.scenery.userData.ruralThresholdAt?.(px,pz);
+  const threshold=thresholdAtWindow(terrainWindow,px,pz,U);
   if(Number.isFinite(threshold)&&threshold>q.surfaceHeight)return {...q,surfaceHeight:threshold,ruralThreshold:true};
   return q;
  }
@@ -169,7 +170,7 @@ async function start(){
   const key=tx+','+tz;
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
-  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25',thresholdGround:ground.userData.renderedGround});chunk.add(scenery);scenery.position.set(0,0,0);
+  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25',thresholdGround:ground.userData.renderedGround,thresholdAcrossTiles:true});chunk.add(scenery);scenery.position.set(0,0,0);
   const east=key===EAST_DRYING_TILE&&options.get('east-soaking-yard')!=='0'?
    eastDryingCourtData(ground.userData.renderedGround,sampleAt,data.features,WORLD.waterLevel):null;
   const verge=verges(tx,tz,data.features,ground.userData.renderedGround,east?.shade),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
