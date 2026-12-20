@@ -1,3 +1,4 @@
+import {EAST_DRYING_NAME,EAST_DRYING_TILE,eastDryingCourtData,eastCourtCoverage} from '../src/east-drying-court.mjs';
 import {MUD_REACH_TILE,haatMud} from '../src/haat-mud-reach.mjs';
 import {COURT_TILE,COURT_STALL,southwestCourtData,courtSoilColor} from '../src/southwest-cycle-court.mjs';
 import {BACKCOUNTRY_TILES,backcountryData} from '../src/haat-backcountry.mjs';
@@ -31,6 +32,20 @@ const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 const mix = (a,b,t) => a+(b-a)*t;
 const norm = a => {const d=Math.hypot(...a)||1; return a.map(x=>x/d);};
 const linear = c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+const srgb = c => c <= .0031308 ? c*12.92 : 1.055*c**(1/2.4)-.055;
+function eastDryingAlbedo(x,z,c,sz){
+ // Reuse the browser's small terrain mask, not its WebGL material-atlas
+ // shaders. Area sampling prevents the narrow aisle from disappearing at
+ // normal tile atlas resolution. Keep every unrelated texel unchanged.
+ const h=sz/2;
+ if(x+h<=11324.7||x-h>=11342||z+h<=7106.9||z-h>=7115)return c;
+ let w=0;
+ for(const a of [-.375,-.125,.125,.375])for(const b of [-.375,-.125,.125,.375]){
+  const X=x+a*sz,Z=z+b*sz;
+  if(X>11324.7&&X<11342&&Z>7106.9&&Z<7115)w+=eastCourtCoverage(X,Z)/16;
+ }
+ return w?[.263,.185,.106].map((soil,i)=>Math.round(255*srgb(mix(linear(c[i]/255),soil,w)))):c;
+}
 const named = n => String(n).replace(/[^A-Za-z0-9_.-]/g,'_');
 const tau = Math.PI*2;
 const json = v => JSON.stringify(v,null,2)+'\n';
@@ -82,6 +97,7 @@ const heroKit={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pon
 const kitCache=new Map();
 export function authoredAssetPath(key){
  if(['homestead','tea-stall','pond-ghat'].includes(key))return 'assets/models/'+key+'.glb';
+ if(key==='mango-shade')return 'assets/flora/shade-tree/mango-shade.glb';
  return districtById(key)?.asset??null;
 }
 function getKit(key){
@@ -209,8 +225,9 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  const sortingHosts=tx===7&&tz===25?features.filter(isDoorCourt):[];
  if(sortingHosts.length>1)throw Error('Duplicate Kashbank sorting-court host');
  const sortingHost=sortingHosts[0];
+ const dryCourt=L===250&&tx+','+tz===EAST_DRYING_TILE;
  const bankBridge=tx+','+tz===VERGE_TILE?features.find(f=>f.id===BANK_BRIDGE):null;
- const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=tx+','+tz===COURT_TILE?courtSoilColor(X,Z,raw):tx+','+tz===HOGLA_TILE?yardSoilColor(X,Z,raw):bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
+ const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=tx+','+tz===COURT_TILE?courtSoilColor(X,Z,raw):tx+','+tz===HOGLA_TILE?yardSoilColor(X,Z,raw):bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw,paint=dryCourt?eastDryingAlbedo(X,Z,c,L/T):c;const o=3*(z*T+x);rgb[o]=paint[0];rgb[o+1]=paint[1];rgb[o+2]=paint[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
  const root=glb.node({name:'VIL_scene'}),base=glb.node({name:'Tile_'+tx+'_'+tz,translation:[ox,0,oz]},root);
@@ -292,6 +309,31 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
    const col=[];for(let i=0;i<a.col.length;i+=3)col.push(...a.col.slice(i,i+3).map(v=>Math.round(v*255)),255);
    glb.node({name:'Southwest tea-and-cycle court',mesh:glb.mesh('Southwest lane service and repair court',[glb.prim({pos:a.pos,nor:g.getAttribute('normal').array,idx:a.idx,col},mKit)])},objects);
    g.dispose();
+  }
+ }
+ if(dryCourt){
+  const ground=terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz);
+  const a=eastDryingCourtData(ground,api.sampleAt,features,waterY);
+  if(a.indices.length){
+   const g=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(a.xyz,3)).setIndex(a.indices);
+   g.computeVertexNormals();
+   const mat=glb.mat(EAST_DRYING_NAME,[255,255,255],.92);
+   glb.g.materials[mat].doubleSided=true;
+   glb.node({name:EAST_DRYING_NAME,mesh:glb.mesh(EAST_DRYING_NAME,[
+    glb.prim({pos:a.xyz,nor:g.getAttribute('normal').array,colFloat:a.rgb,idx:a.indices},mat)
+   ])},objects);
+   g.dispose();
+  }
+  // The same species and clipping materials as the browser's close kit.
+  // glTF has no portable shadow flags or automatic LOD semantics.
+  if(a.shade.length){
+   const kit=getKit('mango-shade'),bindings=appendKit(glb,kit);
+   for(const [x,z,size,turn] of a.shade){
+    const parent=glb.node({name:'East River drying court mango',translation:[x-ox,ground(x,z),z-oz],
+     rotation:[0,Math.sin(turn/2),0,Math.cos(turn/2)],scale:[size,size,size],
+     extras:{source:authoredAssetPath('mango-shade'),sourceSha256:kit.sha256}},objects);
+    addKitNodes(glb,bindings,parent);
+   }
   }
  }
  if(tx+','+tz===HOGLA_TILE){
