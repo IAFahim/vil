@@ -2,6 +2,7 @@ import {HAAT_FISHING_TILE,FISHING_MARGIN_NAME,haatFishingMargin} from '../src/ha
 import {EAST_DRYING_NAME,EAST_DRYING_TILE,eastDryingCourtData,eastCourtCoverage} from '../src/east-drying-court.mjs';
 import {MUD_REACH_TILE,haatMud} from '../src/haat-mud-reach.mjs';
 import {COURT_TILE,COURT_STALL,southwestCourtData,courtSoilColor} from '../src/southwest-cycle-court.mjs';
+import {CLOTH_NAME,CLOTH_TILES,clothRouteData} from '../src/northeast-cloth-route.mjs';
 import {BACKCOUNTRY_TILES,backcountryData} from '../src/haat-backcountry.mjs';
 import {doorCourtMesh,isDoorCourt} from '../src/kashbank-doorcourt.mjs';
 import {gableFaces} from '../src/roof-gables.mjs';
@@ -335,6 +336,22 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
    const col=[];for(let i=0;i<a.colors.length;i+=3)col.push(...a.colors.slice(i,i+3).map(v=>Math.round(v*255)),255);
    glb.node({name:'Haat opposite-bank bamboo and sedges',mesh:glb.mesh('North Cut flood margin',[glb.prim({pos:a.positions,nor:g.getAttribute('normal').array,idx:a.indices,col},mKit)])},objects);
    g.dispose();
+  }
+ }
+ if(CLOTH_TILES.includes(tileId)){
+  const a=clothRouteData(tileId,terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz),api.sampleAt,features,waterY,{segments:N,portable:true});
+  if(a?.indices.length){
+   const geo=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(a.positions,3)).setIndex(a.indices);geo.computeVertexNormals();
+   const mat=glb.mat(CLOTH_NAME,[255,255,255],.91);glb.g.materials[mat].doubleSided=true;
+   glb.node({name:CLOTH_NAME,mesh:glb.mesh(CLOTH_NAME,[glb.prim({pos:a.positions,idx:a.indices,nor:geo.getAttribute('normal').array,colFloat:a.colors},mat)]),
+    extras:{localSolidFootprints:a.solids.map(({x,z,...s})=>({x:x-ox,z:z-oz,...s}))}},objects);
+   geo.dispose();
+   const b=a.soil,soilGeo=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(b.positions,3)).setIndex(b.indices);soilGeo.computeVertexNormals();
+   const dirtName=CLOTH_NAME+' worn ground',dirt=glb.mat(dirtName,[255,255,255],.96);
+   glb.g.materials[dirt].alphaMode='BLEND';
+   glb.node({name:dirtName,mesh:glb.mesh(dirtName,[glb.prim({pos:b.positions,idx:b.indices,nor:soilGeo.getAttribute('normal').array,rgbaFloat:b.rgba},dirt)]),
+    extras:{collision:false,castShadow:false,portableVisibilityOffsetM:.0015}},objects);
+   soilGeo.dispose();
   }
  }
  if(tx+','+tz===COURT_TILE){

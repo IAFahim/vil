@@ -1,5 +1,6 @@
 import {thresholdAtWindow} from './rural-thresholds.mjs';
 import {COURT_TILE,COURT_STALL,southwestCourtData,southwestCourtMesh,courtSoilMaterial} from './southwest-cycle-court.mjs';
+import {CLOTH_TILES,clothRouteData,clothRouteMesh} from './northeast-cloth-route.mjs';
 import {MUD_REACH_TILE,haatMud,haatMudMesh} from './haat-mud-reach.mjs';
 import {HAAT_FISHING_TILE,haatFishingMargin,haatFishingMarginMesh} from './haat-fishing-margin.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opposite-fringe.mjs';
@@ -196,6 +197,10 @@ async function start(){
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.renderedGround,sampleAt,data.features,groveModel));
   if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}
   if(BACKCOUNTRY_TILES.includes(key)&&options.get('haat-backcountry')!=='0'){const layer=backcountryMesh(T,backcountryData(key,ground.userData.renderedGround,sampleAt,data.features));if(layer)arrival.push(layer);}
+  if(CLOTH_TILES.includes(key)&&options.get('northeast-cloth-route')!=='0'){
+   const a=clothRouteMesh(T,clothRouteData(key,ground.userData.renderedGround,sampleAt,data.features,WORLD.waterLevel));
+   if(a)arrival.push(a);
+  }
   for(const a of arrival)chunk.add(a.mesh);
   chunk.add(verge);return {chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]};
  }
