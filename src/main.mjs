@@ -1,5 +1,6 @@
 import {COURT_TILE,COURT_STALL,southwestCourtData,southwestCourtMesh,courtSoilMaterial} from './southwest-cycle-court.mjs';
 import {MUD_REACH_TILE,haatMud,haatMudMesh} from './haat-mud-reach.mjs';
+import {HAAT_FISHING_TILE,haatFishingMargin,haatFishingMarginMesh} from './haat-fishing-margin.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opposite-fringe.mjs';
 import {HOGLA_TILE,eastHoglaData,eastHoglaMesh,yardSoilMaterial} from './east-hogla-yard.mjs';
 import * as T from 'three';
@@ -171,6 +172,10 @@ async function start(){
   const verge=verges(tx,tz,data.features,ground.userData.renderedGround),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===HAAT_FRINGE_TILE)arrival.push(oppositeFringeMesh(T,oppositeFringeData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,data.features,WORLD.waterLevel)));
+  if(key===HAAT_FISHING_TILE&&options.get('haat-fishing-margin')!=='0'){
+   const bank=haatFishingMarginMesh(T,haatFishingMargin(ground.userData.renderedGround,sampleAt,data.features,WORLD.waterLevel));
+   if(bank)arrival.push(bank);
+  }
   if(key===MUD_REACH_TILE&&options.get('haat-mud-reach')!=='0'){
    if(!haatMudDirt){
     haatMudDirt=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96});
