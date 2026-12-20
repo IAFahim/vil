@@ -1,4 +1,5 @@
 import {HAAT_FRINGE_TILE,oppositeFringeData} from '../src/haat-opposite-fringe.mjs';
+import {HOGLA_TILE,eastHoglaData,yardSoilColor} from '../src/east-hogla-yard.mjs';
 import {VERGE_TILE,BANK_BRIDGE,southBankData,bankSoilColor} from '../src/south-cut-verge.mjs';
 import {terrainTriangleSampler} from '../src/haat-south-terrain.mjs';
 import { readFileSync } from 'node:fs';
@@ -179,7 +180,7 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  if(!Array.isArray(features))throw Error('tileAt must return a feature array');
  const districts=checkedDistricts(api,features,tx,tz,L);
  const bankBridge=tx+','+tz===VERGE_TILE?features.find(f=>f.id===BANK_BRIDGE):null;
- const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
+ const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=tx+','+tz===HOGLA_TILE?yardSoilColor(X,Z,raw):bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
  const root=glb.node({name:'VIL_scene'}),base=glb.node({name:'Tile_'+tx+'_'+tz,translation:[ox,0,oz]},root);
@@ -209,6 +210,15 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
    const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(a.positions,3));g.setIndex(a.indices);g.computeVertexNormals();
    const col=[];for(let i=0;i<a.colors.length;i+=3)col.push(...a.colors.slice(i,i+3).map(v=>Math.round(v*255)),255);
    glb.node({name:'Haat opposite-bank bamboo and sedges',mesh:glb.mesh('North Cut flood margin',[glb.prim({pos:a.positions,nor:g.getAttribute('normal').array,idx:a.indices,col},mKit)])},objects);
+   g.dispose();
+  }
+ }
+ if(tx+','+tz===HOGLA_TILE){
+  const a=eastHoglaData(terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz),api.sampleAt,waterY);
+  if(a?.idx.length){
+   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(a.pos,3));g.setIndex(a.idx);g.computeVertexNormals();
+   const col=[];for(let i=0;i<a.col.length;i+=3)col.push(...a.col.slice(i,i+3).map(v=>Math.round(v*255)),255);
+   glb.node({name:'East River hogla sorting yard',mesh:glb.mesh('East bank shade and working plants',[glb.prim({pos:a.pos,nor:g.getAttribute('normal').array,idx:a.idx,col},mKit)])},objects);
    g.dispose();
   }
  }
