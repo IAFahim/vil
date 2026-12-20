@@ -42,5 +42,5 @@ test('occlusion shades indirect diffuse only and survives distance material clon
 
 test('ordinary district loading binds the hall shader only to Canal Market',async()=>{
  const src=await fs.readFile(new URL('../src/district-view.mjs',import.meta.url),'utf8');
- assert.match(src,/if\(def\.id==='district-canal-haat'\)applyCanalHallSky\(root\);/);
+ assert.match(src,/if\(def\.id==='district-canal-haat'\)applyCanalHallSky\(root,await hallWear\);/);
 });

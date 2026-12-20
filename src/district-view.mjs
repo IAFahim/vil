@@ -2,7 +2,7 @@ import * as T from 'three';
 import {schoolGardenData,gardenPathUV} from './riverside-learning-garden.mjs';
 import {washYardData} from './riverside-wash-yard.mjs';
 import {applyHaatPath} from './haat-path-material.mjs';
-import {applyCanalHallSky} from './market-sky-light.mjs';
+import {applyCanalHallSky,loadHallWear} from './market-sky-light.mjs';
 import {bindDistrictReveal,districtRevealAt} from './district-reveal.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
 import {contextPathDef} from './district-context.mjs';
@@ -87,6 +87,7 @@ export function installDistricts(scene,ui,groundAtlas){
   p.task=(async()=>{
    const {def,placement}=p;
    const url=new URL('../'+placement.asset,import.meta.url);
+   const hallWear=def.id==='district-canal-haat'?loadHallWear():null;
    const {scene:root}=await new GLTFLoader().loadAsync(url.href);
    const asset=new T.Group();
    asset.name=def.id;
@@ -94,7 +95,7 @@ export function installDistricts(scene,ui,groundAtlas){
    root.position.set(placement.x,placement.y,placement.z);
    root.rotation.y=placement.rotation;
    root.scale.setScalar(placement.scale);
-   if(def.id==='district-canal-haat')applyCanalHallSky(root);
+   if(def.id==='district-canal-haat')applyCanalHallSky(root,await hallWear);
    root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
    asset.add(root);
    const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
