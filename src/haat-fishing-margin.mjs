@@ -28,7 +28,7 @@ const colors={
  oldBamboo:[117,104,65],splitBamboo:[150,130,82],darkBamboo:[88,77,47],binding:[81,67,45]
 };
 for(const k in colors)colors[k]=colors[k].map(linear);
-export function haatFishingMargin(ground,sample,features,water=.6){
+export function haatFishingMargin(ground,sample,features,water=.6,selectionGround=ground){
  const positions=[],rgba=[],indices=[],roots=[],contacts=[],solids=[],groups={};
  let seed=0xe5ab01;const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const pt=(u,y,v)=>{const [x,z]=districtToWorld(hall,u,v);return [x-ox,y,z-oz];};
@@ -39,16 +39,22 @@ export function haatFishingMargin(ground,sample,features,water=.6){
  const stage=(name,fn)=>{
   const i=indices.length/3;fn();groups[name]={start:i,count:indices.length/3-i};
  };
+ // Export detail may move the bank. Choose the same authored layout first,
+ // then fit it to the actual output terrain without reseeding safe plants.
+ const refit=selectionGround!==ground;
+ const dry=(y,pad)=>Number.isFinite(y)&&y>=water+pad;
+ const checkpoint=()=>[positions.length,rgba.length,indices.length];
+ const discard=keep=>{[positions.length,rgba.length,indices.length]=keep;};
  const blocks=features.filter(f=>['district','dressing','bridge','house','shop','palm','tree'].includes(f.kind)).map(f=>{
   const [u,v]=districtToLocal(hall,f.x,f.z);
   return {u,v,r:f.kind==='district'?0:f.kind==='tree'||f.kind==='palm'?.52:Math.max(f.width??1,f.depth??1)/2,
    hall:f.id===hall.id,deck:f.id===hall.id+'-loading-deck'};
  });
  function allowed(u,v,pad,yPad){
-  const [x,z]=districtToWorld(hall,u,v),y=ground(x,z),s=sample(x,z);
-  if(!Number.isFinite(y)||y<water+yPad||s.waterDistance<.41+pad||s.roadDistance<1.85+pad||s.bridge||fishingRouteClearance(u,v)<.99+pad)return null;
+  const [x,z]=districtToWorld(hall,u,v),chosen=selectionGround(x,z),s=sample(x,z);
+  if(!dry(chosen,yPad)||s.waterDistance<.41+pad||s.roadDistance<1.85+pad||s.bridge||fishingRouteClearance(u,v)<.99+pad)return null;
   if(blocks.some(f=>f.hall?(u>-13.58-pad&&Math.abs(v)<5.85+pad):!f.deck&&Math.hypot(f.u-u,f.v-v)<pad+f.r+.17))return null;
-  return {u,v,x,z,y};
+  return {u,v,x,z,y:refit?ground(x,z):chosen};
  }
  function ribbon(P,Q,width,depth,c,k=1){
   const [ax,ay,az]=P,[bx,by,bz]=Q,dx=bx-ax,dy=by-ay,dz=bz-az,m=Math.hypot(dx,dz);
@@ -65,7 +71,8 @@ export function haatFishingMargin(ground,sample,features,water=.6){
    for(let j=0;j<=10;j++){
     const a=(j-5)/5,v=centre+a*(half+(.04*r()-.02)),b=allowed(u,v,.08,.40);
     const fade=sat((1-Math.abs(a))/.41)*sat(t/.16)*sat((1-t)/.20);
-    ring.push(b&&{u,v,y:b.y+.014,x:b.x,z:b.z,k:.84+.29*r(),fade,c:Math.abs(a)<.51?'dust':r()<.44?'damp':'silt'});
+    const p=b&&{u,v,y:b.y+.014,x:b.x,z:b.z,k:.84+.29*r(),fade,c:Math.abs(a)<.51?'dust':r()<.44?'damp':'silt'};
+    ring.push(p&&(!refit||dry(b.y,.40))?p:null);
    }
    apron.push(ring);
   }
@@ -79,8 +86,8 @@ export function haatFishingMargin(ground,sample,features,water=.6){
    // face if the drape would intersect or lift over the grade break.
    for(let j=0;j<=4;j++)for(let k=0;k<=4-j;k++){
     const x=A.x+(B.x-A.x)*j/4+(C.x-A.x)*k/4,z=A.z+(B.z-A.z)*j/4+(C.z-A.z)*k/4,
-     y=A.y+(B.y-A.y)*j/4+(C.y-A.y)*k/4,dy=y-ground(x,z);
-    if(dy<.008||dy>.020){
+     y=A.y+(B.y-A.y)*j/4+(C.y-A.y)*k/4,grade=ground(x,z),dy=y-grade;
+    if(dy<.008||dy>.020||(refit&&!dry(grade,.4))){
      if(depth<2){const a=midpoint(A,B),b=midpoint(B,C),c=midpoint(C,A);
       gt(A,a,c,depth+1);gt(a,B,b,depth+1);gt(c,b,C,depth+1);gt(a,b,c,depth+1);
      }
@@ -108,7 +115,8 @@ export function haatFishingMargin(ground,sample,features,water=.6){
    const a=TAU*r(),rad=Math.sqrt(r()),u=gx+Math.cos(a)*rad*rx,v=gz+Math.sin(a)*rad*rz;
    if(Math.abs(v-(4.57+(16.15+u)*-.48))<.85&&u>-21.4&&u<-16.3)continue;
    const leaf=height<.8||i%7===0,root=allowed(u,v,leaf?.25:.16,.08);if(!root)continue;
-   const y=root.y-.045,stature=height*(.58+.92*r());roots.push({...root,base:y,species:leaf?'heartleaf':'hogla'});
+   const y=root.y-.045,stature=height*(.58+.92*r()),keep=refit&&!dry(root.y,.08)?checkpoint():null;
+   if(!keep)roots.push({...root,base:y,species:leaf?'heartleaf':'hogla'});
    for(let j=0;j<(leaf?4:5+i%2);j++){
     const a=TAU*r(),cx=Math.cos(a),cz=Math.sin(a),len=stature*(.47+.48*r()),spread=(leaf?.24:.30)*stature*(.42+r()),
      hw=(leaf?.085:.021)+(leaf?.10:.022)*r(),curve=leaf?.94:.71,c=leaf?'leaf':'reed',warm=leaf?'leafSun':'reedSun';
@@ -138,6 +146,7 @@ export function haatFishingMargin(ground,sample,features,water=.6){
     const h=stature*1.23,k=(r()-.5)*.27,p=[u,y,v],b=[u+k,y+h,v+.066];
     ribbon(p,b,.017,.009,'stalk');ribbon(b,[u+k+.019,y+h+.125,v+.085],.042,.012,'seed',.96);
    }
+   if(keep)discard(keep);
   }
  });
  stage('split bamboo cages',()=>{
@@ -147,11 +156,12 @@ export function haatFishingMargin(ground,sample,features,water=.6){
   ];
   for(const [u,v,a,L,R,col] of designs){
    const dx=Math.cos(a),dz=Math.sin(a),rx=-dz,rz=dx,b=allowed(u,v,L*.65,.48);if(!b)continue;
-   const at=(s,o)=>{
-    const [x,z]=districtToWorld(hall,u+dx*s+rx*o,v+dz*s+rz*o);return ground(x,z);
-   };
-   const heights=[-1,-.5,0,.5,1].map(t=>at(t*L*.50,0)), rise=Math.max(...heights)-Math.min(...heights);
-   if(rise>.34)continue;
+   const at=(s,surface)=>{const [x,z]=districtToWorld(hall,u+dx*s,v+dz*s);return surface(x,z);};
+   const foot=[-.5,-.25,0,.25,.5];
+   const samples=surface=>foot.map(t=>at(t*L,surface));
+   const chosen=samples(selectionGround),spread=v=>Math.max(...v)-Math.min(...v);
+   if(spread(chosen)>.34)continue;
+   const heights=refit?samples(ground):chosen,keep=refit?checkpoint():null,feet=[];
    function mid(t){return heights[0]+(heights.at(-1)-heights[0])*(t+.5);}
    function point(t,f,pad=0){
     const theta=f*TAU,radius=R*(.85+.15*Math.cos(Math.PI*t)) + pad,d=Math.cos(theta)*radius;
@@ -185,9 +195,13 @@ export function haatFishingMargin(ground,sample,features,water=.6){
     ribbon(c0,c1,.011,.008,'oldBamboo',.90);
    }
    for(const t of [-.46,-.16,.17,.46]){
-    const p=point(t,.75),h=at(t*L,0);
-    contacts.push({type:'trap',x:districtToWorld(hall,p[0],p[2])[0],z:districtToWorld(hall,p[0],p[2])[1],gap:p[1]-h});
+    const p=point(t,.75),h=at(t*L,ground),[x,z]=districtToWorld(hall,p[0],p[2]);
+    feet.push({type:'trap',x,z,gap:p[1]-h});
    }
+   // A cage is rigid. Do not stretch it to disguise a changed bank grade.
+   if(keep&&(!dry(b.y,.48)||heights.some(y=>!dry(y,.40))||spread(heights)>.34||
+    feet.some(p=>p.gap<-.013||p.gap>.003))){discard(keep);continue;}
+   contacts.push(...feet);
    solids.push({x:b.x,z:b.z,w:L+.028,d:2*R+.04,yaw:hall.rotation-a});
   }
  });

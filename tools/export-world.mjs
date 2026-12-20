@@ -1,3 +1,4 @@
+import {HAAT_FISHING_TILE,FISHING_MARGIN_NAME,haatFishingMargin} from '../src/haat-fishing-margin.mjs';
 import {EAST_DRYING_NAME,EAST_DRYING_TILE,eastDryingCourtData,eastCourtCoverage} from '../src/east-drying-court.mjs';
 import {MUD_REACH_TILE,haatMud} from '../src/haat-mud-reach.mjs';
 import {COURT_TILE,COURT_STALL,southwestCourtData,courtSoilColor} from '../src/southwest-cycle-court.mjs';
@@ -64,7 +65,7 @@ class Glb {
  acc(vals,ct,type,target,minmax=false,normalized=false){const c={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[type];const A={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}[ct];const arr=A.from(vals);const a={bufferView:this.view(arr,target),componentType:ct,count:arr.length/c,type,...(normalized?{normalized:true}:{})};if(minmax){a.min=Array(c).fill(Infinity);a.max=Array(c).fill(-Infinity);for(let i=0;i<arr.length;i++){a.min[i%c]=Math.min(a.min[i%c],arr[i]);a.max[i%c]=Math.max(a.max[i%c],arr[i]);}} return this.g.accessors.push(a)-1;}
  mat(name,color,roughness=1,metallic=0){return this.g.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...color.map(x=>linear(x/255)),1],roughnessFactor:roughness,metallicFactor:metallic}})-1;}
  textureMaterial(bytes){this.g.images=[{name:'Local terrain albedo',mimeType:'image/png',bufferView:this.view(bytes)}];this.g.samplers=[{wrapS:33071,wrapT:33071,magFilter:9729,minFilter:9987}];this.g.textures=[{source:0,sampler:0}];const m=this.mat('Earth, paths and crops',[255,255,255]);this.g.materials[m].pbrMetallicRoughness.baseColorTexture={index:0};return m;}
- prim(data,mat){const p={attributes:{POSITION:this.acc(data.pos,5126,'VEC3',34962,true),NORMAL:this.acc(data.nor,5126,'VEC3',34962)},indices:this.acc(data.idx,data.pos.length/3>65535?5125:5123,'SCALAR',34963),material:mat};if(data.uv?.length)p.attributes.TEXCOORD_0=this.acc(data.uv,5126,'VEC2',34962);if(data.colFloat?.length)p.attributes.COLOR_0=this.acc(data.colFloat,5126,'VEC3',34962);else if(data.col?.length)p.attributes.COLOR_0=this.acc(data.col,5121,'VEC4',34962,false,true);return p;}
+ prim(data,mat){const p={attributes:{POSITION:this.acc(data.pos,5126,'VEC3',34962,true),NORMAL:this.acc(data.nor,5126,'VEC3',34962)},indices:this.acc(data.idx,data.pos.length/3>65535?5125:5123,'SCALAR',34963),material:mat};if(data.uv?.length)p.attributes.TEXCOORD_0=this.acc(data.uv,5126,'VEC2',34962);if(data.rgbaFloat?.length)p.attributes.COLOR_0=this.acc(data.rgbaFloat,5126,'VEC4',34962);else if(data.colFloat?.length)p.attributes.COLOR_0=this.acc(data.colFloat,5126,'VEC3',34962);else if(data.col?.length)p.attributes.COLOR_0=this.acc(data.col,5121,'VEC4',34962,false,true);return p;}
  mesh(name,primitives){return this.g.meshes.push({name,primitives})-1;}
  node(o,parent){const n=this.g.nodes.push(o)-1;if(parent!==undefined)(this.g.nodes[parent].children??=[]).push(n);return n;}
  finish(){this.g.buffers[0].byteLength=this.size;const s=Buffer.from(JSON.stringify(this.g));const js=Buffer.alloc((s.length+3)&~3,32);s.copy(js);const bin=Buffer.concat(this.parts,this.size);const out=Buffer.alloc(28+js.length+bin.length);out.writeUInt32LE(0x46546c67);out.writeUInt32LE(2,4);out.writeUInt32LE(out.length,8);out.writeUInt32LE(js.length,12);out.writeUInt32LE(0x4e4f534a,16);js.copy(out,20);out.writeUInt32LE(bin.length,20+js.length);out.writeUInt32LE(0x004e4942,24+js.length);bin.copy(out,28+js.length);return out;}
@@ -465,6 +466,38 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   if(parts.length)glb.node({name:named(f.id)+'-supports',mesh:glb.mesh('Bridge abutments and piers',[glb.prim(data,mKit)]),translation:[f.x-ox,f.deckHeight,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],extras:{bridgeSupportFor:f.id}},objects);
  }
  modeled++;}
+ if(L===250&&tileId===HAAT_FISHING_TILE){
+  const ground=terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz);
+  let selectionGround=ground;
+  if(N!==32){
+   const native=api.terrainGridAt?.(tx,tz,32),axis=o=>Array.from({length:33},(_,i)=>o+i*L/32),
+    nx=native?.xs??axis(ox),nz=native?.zs??axis(oz),points=[];
+   for(const z of nz)for(const x of nx)
+    points.push(x-ox,native?.refined?native.heightAt(x,z):api.sampleAt(x,z).height??api.heightAt(x,z),z-oz);
+   selectionGround=terrainTriangleSampler(Float32Array.from(points),nx.length,ox,oz);
+  }
+  const a=haatFishingMargin(ground,api.sampleAt,features,waterY,selectionGround);
+  if(a.indices.length){
+   const g=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(a.positions,3)).setIndex(a.indices);
+   g.computeVertexNormals();
+   const pos=g.getAttribute('position').array,nor=g.getAttribute('normal').array,rgba=Float32Array.from(a.rgba);
+   // The shared generator appends one continuous vertex run per stage.
+   // Keep the fade out of the opaque leaves and baskets' depth/sorting pass.
+   const end=a.groups['worked apron'].count*3,edge=end?a.indices[end-1]+1:0;
+   const parts=[['Worked bank apron',0,end,0,edge,'BLEND'],
+    ['Wetland planting and split bamboo',end,a.indices.length,edge,pos.length/3,'OPAQUE']];
+   const primitives=[];
+   for(const [name,i,j,lo,hi,mode] of parts){
+    if(i===j)continue;
+    const mat=glb.mat(name,[255,255,255],.9),m=glb.g.materials[mat];
+    m.doubleSided=true;m.alphaMode=mode;
+    primitives.push(glb.prim({pos:pos.subarray(lo*3,hi*3),nor:nor.subarray(lo*3,hi*3),
+     rgbaFloat:rgba.subarray(lo*4,hi*4),idx:a.indices.slice(i,j).map(v=>v-lo)},mat));
+   }
+   glb.node({name:FISHING_MARGIN_NAME,mesh:glb.mesh(FISHING_MARGIN_NAME,primitives)},objects);
+   g.dispose();
+  }
+ }
  const bytes=glb.finish();
  return {bytes,features,tile:{tx,tz,origin:[ox,0,oz],size:L,groundVertices:land.pos.length/3,groundTriangles:land.idx.length/3,...(grid?.refined?{groundGrid:[xs.length,zs.length]}:{}),waterTriangles:water.idx.length/3,proceduralModelInstances:modeled-heroCount,authoredModelInstances:heroCount,authoredModelSources:Object.fromEntries([...kitBindings.keys()].sort().map(k=>[k,getKit(k).sha256])),featureCount:features.length,bytes:bytes.length,sha256:sha(bytes)}};
 }
