@@ -1,3 +1,4 @@
+import {MUD_REACH_TILE,haatMud,haatMudMesh} from './haat-mud-reach.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opposite-fringe.mjs';
 import {HOGLA_TILE,eastHoglaData,eastHoglaMesh,yardSoilMaterial} from './east-hogla-yard.mjs';
 import * as T from 'three';
@@ -154,6 +155,7 @@ async function start(){
  }
  const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
  let southBankGround=null, hoglaGround=null;
+ let haatMudDirt;
  function createChunk(tx,tz){
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
   const key=tx+','+tz;
@@ -163,6 +165,14 @@ async function start(){
   const verge=verges(tx,tz,data.features,ground.userData.renderedGround),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===HAAT_FRINGE_TILE)arrival.push(oppositeFringeMesh(T,oppositeFringeData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,data.features,WORLD.waterLevel)));
+  if(key===MUD_REACH_TILE&&options.get('haat-mud-reach')!=='0'){
+   if(!haatMudDirt){
+    haatMudDirt=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96});
+    bindGround(haatMudDirt,groundAtlas,false);haatMudDirt.userData.staticReflection=true;
+   }
+   const shelves=haatMudMesh(T,haatMud(ground.userData.renderedGround,sampleAt,WORLD.waterLevel),haatMudDirt);
+   if(shelves)arrival.push(shelves);
+  }
   if(key===HOGLA_TILE){const a=eastHoglaMesh(T,eastHoglaData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,WORLD.waterLevel));if(a){ground.material=hoglaGround??=yardSoilMaterial(terrainMat);arrival.push(a);}}
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.renderedGround,sampleAt,data.features,groveModel));
