@@ -8,6 +8,14 @@ An explorable 3D environment inspired by Kadamtala, Pirojpur, Bangladesh. The wo
 
 Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000` in a WebGL2 browser. No build step or CDN connection is needed. Click **Enter walk**. Use WASD/arrows to move, drag or capture the pointer to look, and Shift to move faster. **M** opens the travel atlas, **F** switches to the overhead view, **H** returns to the starting area, and **L** changes the lighting. Touch controls appear on touch devices. **G** opens the canal approach, **B** shows the bank from the lane, and **Q** switches from Balanced detail to High with plant detail and local water reflections. Open **M** and choose **Riverside school**, **Canal market**, or **Kashbank hamlet**. Kashbank starts on West Levee; follow the raised path west into the shared court.
 
+## Preview branch: Canal Market
+
+These changes are in `preview/village-fixes`, not on the live GitHub Pages site. From a local checkout of this branch, open [the grove preview](http://localhost:8000/?haat-north-grove=1), press **M**, and choose **Canal market**. The added grove and a reused Delta homestead sit across the canal, visible through the market openings. The grove is a browser-preview layer, not part of the Unity export.
+
+![Same in-game view before and after the roof casts a softer indirect shade across the market aisle](docs/previews/market-aisle-light-preview.webp)
+
+The market now distinguishes open daylight from shade under the zinc roof. Its close-range walk route and submitted geometry were unchanged in the paired browser run. The preview is not yet a finished village or a visual match for the references.
+
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.

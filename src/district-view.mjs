@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {applyCanalHallSky} from './market-sky-light.mjs';
 import {bindDistrictReveal,districtRevealAt} from './district-reveal.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
 import {contextPathDef} from './district-context.mjs';
@@ -65,6 +66,7 @@ export function installDistricts(scene,ui){
    root.position.set(placement.x,placement.y,placement.z);
    root.rotation.y=placement.rotation;
    root.scale.setScalar(placement.scale);
+   if(def.id==='district-canal-haat')applyCanalHallSky(root);
    root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
    asset.add(root);
    const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
