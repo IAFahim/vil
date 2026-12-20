@@ -1,6 +1,7 @@
 import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opposite-fringe.mjs';
 import {HOGLA_TILE,eastHoglaData,eastHoglaMesh,yardSoilMaterial} from './east-hogla-yard.mjs';
 import * as T from 'three';
+import {BACKCOUNTRY_TILES,backcountryData,backcountryMesh} from './haat-backcountry.mjs';
 import {VERGE_TILE,BANK_BRIDGE,southBankData,southBankMesh,bankSoilMaterial} from './south-cut-verge.mjs';
 import {stageAtlasWindow} from './atlas-terrain.mjs';
 import {commitAtlasDestination,NO_ATLAS_LANDING,renderedShoreClear} from './atlas-raw-destination.mjs';
@@ -166,6 +167,7 @@ async function start(){
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.renderedGround,sampleAt,data.features,groveModel));
   if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}
+  if(BACKCOUNTRY_TILES.includes(key)&&options.get('haat-backcountry')!=='0'){const layer=backcountryMesh(T,backcountryData(key,ground.userData.renderedGround,sampleAt,data.features));if(layer)arrival.push(layer);}
   for(const a of arrival)chunk.add(a.mesh);
   chunk.add(verge);return {chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]};
  }

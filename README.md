@@ -37,6 +37,7 @@ In Balanced detail, the near canal now reflects the real grove and sky, with mov
 
 - **Weaving court:** choose **Atlas → Weaving court** (or the northeast diamond). You arrive on the union road facing the house. Follow the earthen path to its door or branch toward the loom. The court at **E 12,374 m / S 1,408 m** has an actual sheltered handloom, dyed cloth, and a continuous footpath from the road to the house. [See the in-game comparison](docs/previews/northeast-weaving-court.webp). Export tile `49,5` for the playable court and its host house.
 - **Canal Haat opposite bank:** bamboo, sedges, and grasses follow the waterline across from the boardwalk. [Compare the same in-game view before and after](docs/previews/haat-opposite-bank.webp).
+- **Canal Haat inland view:** a mixed orchard, banana groups and two work sheds now sit behind the north canal bank. [See the matched in-game boat view](docs/previews/haat-orchard-horizon.webp).
 
 ![In-game preview: tea stall entrance, Kashbank rice plots, and a koroi crown](docs/previews/kiosk-rice-koroi.webp)
 
