@@ -1,3 +1,4 @@
+import {BACKCOUNTRY_TILES,backcountryData} from '../src/haat-backcountry.mjs';
 import {doorCourtMesh,isDoorCourt} from '../src/kashbank-doorcourt.mjs';
 import {gableFaces} from '../src/roof-gables.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData} from '../src/haat-opposite-fringe.mjs';
@@ -45,7 +46,7 @@ class Glb {
  acc(vals,ct,type,target,minmax=false,normalized=false){const c={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[type];const A={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}[ct];const arr=A.from(vals);const a={bufferView:this.view(arr,target),componentType:ct,count:arr.length/c,type,...(normalized?{normalized:true}:{})};if(minmax){a.min=Array(c).fill(Infinity);a.max=Array(c).fill(-Infinity);for(let i=0;i<arr.length;i++){a.min[i%c]=Math.min(a.min[i%c],arr[i]);a.max[i%c]=Math.max(a.max[i%c],arr[i]);}} return this.g.accessors.push(a)-1;}
  mat(name,color,roughness=1,metallic=0){return this.g.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...color.map(x=>linear(x/255)),1],roughnessFactor:roughness,metallicFactor:metallic}})-1;}
  textureMaterial(bytes){this.g.images=[{name:'Local terrain albedo',mimeType:'image/png',bufferView:this.view(bytes)}];this.g.samplers=[{wrapS:33071,wrapT:33071,magFilter:9729,minFilter:9987}];this.g.textures=[{source:0,sampler:0}];const m=this.mat('Earth, paths and crops',[255,255,255]);this.g.materials[m].pbrMetallicRoughness.baseColorTexture={index:0};return m;}
- prim(data,mat){const p={attributes:{POSITION:this.acc(data.pos,5126,'VEC3',34962,true),NORMAL:this.acc(data.nor,5126,'VEC3',34962)},indices:this.acc(data.idx,data.pos.length/3>65535?5125:5123,'SCALAR',34963),material:mat};if(data.uv?.length)p.attributes.TEXCOORD_0=this.acc(data.uv,5126,'VEC2',34962);if(data.col?.length)p.attributes.COLOR_0=this.acc(data.col,5121,'VEC4',34962,false,true);return p;}
+ prim(data,mat){const p={attributes:{POSITION:this.acc(data.pos,5126,'VEC3',34962,true),NORMAL:this.acc(data.nor,5126,'VEC3',34962)},indices:this.acc(data.idx,data.pos.length/3>65535?5125:5123,'SCALAR',34963),material:mat};if(data.uv?.length)p.attributes.TEXCOORD_0=this.acc(data.uv,5126,'VEC2',34962);if(data.colFloat?.length)p.attributes.COLOR_0=this.acc(data.colFloat,5126,'VEC3',34962);else if(data.col?.length)p.attributes.COLOR_0=this.acc(data.col,5121,'VEC4',34962,false,true);return p;}
  mesh(name,primitives){return this.g.meshes.push({name,primitives})-1;}
  node(o,parent){const n=this.g.nodes.push(o)-1;if(parent!==undefined)(this.g.nodes[parent].children??=[]).push(n);return n;}
  finish(){this.g.buffers[0].byteLength=this.size;const s=Buffer.from(JSON.stringify(this.g));const js=Buffer.alloc((s.length+3)&~3,32);s.copy(js);const bin=Buffer.concat(this.parts,this.size);const out=Buffer.alloc(28+js.length+bin.length);out.writeUInt32LE(0x46546c67);out.writeUInt32LE(2,4);out.writeUInt32LE(out.length,8);out.writeUInt32LE(js.length,12);out.writeUInt32LE(0x4e4f534a,16);js.copy(out,20);out.writeUInt32LE(bin.length,20+js.length);out.writeUInt32LE(0x004e4942,24+js.length);bin.copy(out,28+js.length);return out;}
@@ -230,6 +231,31 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  glb.node({name:'Terrain',mesh:glb.mesh('Terrain',[glb.prim(land,mLand)])},base);
  if(water.idx.length)glb.node({name:'Water',mesh:glb.mesh('Water',[glb.prim(water,mWater)])},base);
  const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0,dirt;
+
+ const tileId=tx+','+tz;
+ if(BACKCOUNTRY_TILES.includes(tileId)){
+  const ground=terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz);
+  let selectionGround=ground;
+  if(N!==32){
+   // Preserve the exact browser placements and random stream across export detail.
+   // Feet and shed corners follow this GLB's triangles, not a floating default grade.
+   const native=api.terrainGridAt?.(tx,tz,32),x32=native?.xs??Array.from({length:33},(_,i)=>ox+i*L/32),z32=native?.zs??Array.from({length:33},(_,i)=>oz+i*L/32);
+   const p=[];
+   for(const Z of z32)for(const X of x32)p.push(X-ox,native?.refined?native.heightAt(X,Z):api.sampleAt(X,Z).height??api.heightAt(X,Z),Z-oz);
+   selectionGround=terrainTriangleSampler(Float32Array.from(p),x32.length,ox,oz);
+  }
+  const a=backcountryData(tileId,ground,api.sampleAt,features,selectionGround);
+  if(a.triangles){
+   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(a.position,3));geo.computeVertexNormals();
+   const name='Haat inland orchard and work yards',mat=glb.mat(name,[255,255,255],.93);
+   glb.g.materials[mat].doubleSided=true;
+   const ix=Array.from({length:a.position.length/3},(_,i)=>i);
+   const mesh=glb.mesh(name,[glb.prim({pos:a.position,nor:geo.getAttribute('normal').array,colFloat:a.colors,idx:ix},mat)]);
+   const localSolidFootprints=a.solids.map(({x,z,...rest})=>({x:x-ox,z:z-oz,...rest}));
+   glb.node({name,mesh,extras:{backcountryTile:tileId,localSolidFootprints}},objects);
+   geo.dispose();
+  }
+ }
  if(tx+','+tz===HAAT_FRINGE_TILE){
   const a=oppositeFringeData(terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz),api.sampleAt,features,waterY);
   if(a.indices.length){

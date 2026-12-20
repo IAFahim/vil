@@ -15,7 +15,9 @@ const groups=[
 const sheds=[['27,7',6835,1905,.31,8.0,4.6,0x987663],['27,7',6801,1845,-.16,7.3,4.9,0x707b71]];
 const tau=2*Math.PI,clamp=(t,a,b)=>Math.max(a,Math.min(b,t));
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-export function backcountryData(key,ground,sample,features){
+// Selection is normally from the same rendered mesh as the root heights.
+// Portable exports may select from browser detail while rooting on their own triangles.
+export function backcountryData(key,ground,sample,features,selectionGround=ground){
  if(!BACKCOUNTRY_TILES.includes(key))return null;
  const [ix,iz]=key.split(',').map(Number),ox=ix*250,oz=iz*250;
  const xyz=[],rgb=[],roots=[],solids=[],components=[];
@@ -57,7 +59,7 @@ export function backcountryData(key,ground,sample,features){
  const obstacles=features.filter(f=>f.x!=null&&f.z!=null&&['house','shop','workshop','tree','palm','dressing','bridge','district'].includes(f.kind));
  function open(x,z,r){
   if(x<ox+r+1||x>ox+249-r||z<oz+r+1||z>oz+249-r)return false;
-  const q=sample(x,z),h=ground(x,z);
+  const q=sample(x,z),h=selectionGround(x,z);
   return Number.isFinite(h)&&h>1.20&&q.roadDistance>r+4.5&&q.waterDistance>r+5.6&&
    obstacles.every(f=>Math.hypot(x-f.x,z-f.z)>r+Math.min(6,(f.width??2)*.45)+.5)&&
    components.every(c=>Math.hypot(x-c.x,z-c.z)>r+c.space);
