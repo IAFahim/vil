@@ -1,3 +1,4 @@
+import {gardenPathDef} from './riverside-learning-garden.mjs';
 import {DISTRICTS,districtToLocal,districtToWorld,districtTerrainHeightAt} from './districts.mjs';
 
 const [school,haat]=DISTRICTS;
@@ -11,7 +12,7 @@ const wraps=[
  {width:1.20,points:[[-13.40,0],[-16.60,.17],[-19.4,.85],[-21.28,1.75],[-22.32,2.24]]},
  {width:1.18,points:[[9.75,-7.32],[14.04,-7.45],[16.6,-6.89],[17.36,-5.18],[17.82,-2.95],[20.89,-3.22]]}
 ];
-export const contextPathDef=d=>d===haat?{...d,paths:[...d.paths,...wraps]}:d;
+export const contextPathDef=d=>d===haat?{...d,paths:[...d.paths,...wraps]}:gardenPathDef(d);
 export const contextSpot={x:-28.58,z:2.24};
 function feature(d,label,u,v,yaw,w,dep,h,art,grade){
  const [x,z]=districtToWorld(d,u,v);

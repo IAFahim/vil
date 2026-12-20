@@ -5,11 +5,12 @@ import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
+import {schoolGardenData,gardenPathUV} from '../src/riverside-learning-garden.mjs';
 import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
 import { bridgeBedRange, bridgeSupportParts } from '../src/bridge-supports.mjs';
 import { dressUnits } from '../src/instance-shapes.mjs';
-import { Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
+import { BufferGeometry, Float32BufferAttribute, Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const vec = (x,y,z) => [x,y,z];
@@ -200,9 +201,26 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const def=districts.get(f.id),k=getKit(f.id);if(!kitBindings.has(f.id))kitBindings.set(f.id,appendKit(glb,k));
   const parent=glb.node({name:f.id,translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],scale:[f.scale,f.scale,f.scale],extras:{kind:f.kind,authoredKit:f.id,sourceSha256:k.sha256}},objects);
   addKitNodes(glb,kitBindings.get(f.id),parent);
+  if(def.id==='district-riverside-school'){
+   const art=schoolGardenData(f,api.heightAt,{tileSize:L,segments:N}),geo=new BufferGeometry();
+   geo.setAttribute('position',new Float32BufferAttribute(art.positions,3));geo.setIndex(art.indices);geo.computeVertexNormals();
+   const rgba=[];for(let i=0;i<art.colors.length;i+=3)rgba.push(art.colors[i],art.colors[i+1],art.colors[i+2],255);
+   const m=glb.mat('Riverside garden | bamboo, crops and earth',[255,255,255],.91);glb.g.materials[m].doubleSided=true;
+   const mesh=glb.mesh('Riverside teaching garden',[glb.prim({pos:art.positions,idx:art.indices,nor:geo.getAttribute('normal').array,col:rgba},m)]);
+   glb.node({name:def.id+'-garden',translation:[f.x-ox,0,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)],mesh,extras:{localBedFootprints:art.solids}},objects);
+   geo.dispose();
+  }
   const trail=pathGeometry(def,f,api,{tileSize:L,segments:N});
   if(trail.idx.length){
    if(dirt===undefined)dirt=glb.mat('Dirt access paths',[158,136,95]);
+   if(def.id==='district-riverside-school'){
+    trail.uv=gardenPathUV(trail.pos,trail.idx);
+    const img=readFileSync(new URL('../assets/districts/riverside-school/garden-path.png',import.meta.url));
+    const source=glb.g.images.push({name:'Riverside garden pathway',mimeType:'image/png',bufferView:glb.view(img)})-1;
+    const sampler=glb.g.samplers.push({wrapS:33071,wrapT:10497,magFilter:9729,minFilter:9987})-1;
+    const index=glb.g.textures.push({source,sampler})-1;
+    dirt=glb.mat('Riverside worn earth',[255,255,255]);const m=glb.g.materials[dirt];m.pbrMetallicRoughness.baseColorTexture={index};m.alphaMode='MASK';m.alphaCutoff=.5;
+   }
    glb.node({name:f.id+'-path',mesh:glb.mesh(def.name+' | dirt access',[glb.prim(trail,dirt)]),translation:[f.x-ox,0,f.z-oz],extras:{districtPath:f.id}},objects);
   }
   modeled++;heroCount++;continue;

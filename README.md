@@ -16,6 +16,10 @@ These changes are in `preview/village-fixes`, not on the live GitHub Pages site.
 
 The market now distinguishes open daylight from shade under the zinc roof. Its close-range walk route and submitted geometry were unchanged in the paired browser run. The preview is not yet a finished village or a visual match for the references.
 
+![Before and after in the game at the canal bank and Riverside School’s new garden](docs/previews/canal-school-material-preview.webp)
+
+Canal Market’s bank now changes from damp silt at the waterline to drier ground above it. At **Riverside school**, walk from the road past a shaded bottle-gourd trellis and two teaching beds to the classroom or ramp. The school garden and paths are included when you export tile `33,30` with the existing glTF exporter.
+
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.

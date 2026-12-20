@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {haatBankColor,haatBankRoughness} from './haat-bank-material.mjs';
 
 // Original soil and vegetation microtexture. Field-scale variation is supplied separately by the world.
 export function groundDetail(renderer){
@@ -24,8 +25,8 @@ export function groundDetail(renderer){
 export function bindGround(mat,texture,road){
  mat.onBeforeCompile=s=>{
   s.uniforms.vilSoil={value:texture};
-  s.vertexShader=(road?'attribute vec2 lane;varying vec2 vLane;\n':'attribute float field; varying float vCrop;\n')+'varying vec2 vGround;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xz;'+(road?'vLane=lane;':'vCrop=field;'));
-  s.fragmentShader=(road?'varying vec2 vLane;\n':'varying float vCrop;\n')+'uniform sampler2D vilSoil;varying vec2 vGround;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.vertexShader=(road?'attribute vec2 lane;varying vec2 vLane;\n':'attribute float field; varying float vCrop; varying float vTerrainY;\n')+'varying vec2 vGround;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xz;'+(road?'vLane=lane;' : 'vCrop=field;vTerrainY=(modelMatrix*vec4(transformed,1.)).y;'));
+  s.fragmentShader=(road?'varying vec2 vLane;\n':'varying float vCrop; varying float vTerrainY;\n')+'uniform sampler2D vilSoil;varying vec2 vGround;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec2 q=vGround,sc=vec2(.937,.350);mat2 r=mat2(sc.x,sc.y,-sc.y,sc.x);
     vec3 sm=texture2D(vilSoil,q*.67).rgb, md=texture2D(vilSoil,r*q*.124).rgb, lg=texture2D(vilSoil,r*q*.031).rgb;
     float v=(sm.g-.5)*.85+(md.r-.5)*.7+(lg.r-.5)*.5;
@@ -38,6 +39,8 @@ export function bindGround(mat,texture,road){
     float edge=smoothstep(.79,.99,abs(vLane.x)+(md.r-.5)*.2);
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.88,.56),edge*.65);diffuseColor.rgb+=vec3(.07,.061,.041)*sm.b;`:`float aa=fwidth(q.x)+fwidth(q.y),row=sin(q.x*4.3+q.y*1.08+sin(q.y*.049));
     diffuseColor.rgb*=1.+v*.7+.10*row*vCrop*(1.-smoothstep(.14,1.8,aa));
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,1.0,.79),smoothstep(.44,.69,lg.r)*.45);`));
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,1.0,.79),smoothstep(.44,.69,lg.r)*.45);
+    ${haatBankColor}`));
+  if(!road)s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n'+haatBankRoughness);
  };
 }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {schoolGardenData,gardenPathUV} from './riverside-learning-garden.mjs';
 import {applyCanalHallSky} from './market-sky-light.mjs';
 import {bindDistrictReveal,districtRevealAt} from './district-reveal.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
@@ -72,10 +73,28 @@ export function installDistricts(scene,ui){
    const {positions,indices}=districtPathMesh(contextPathDef(def),placement,heightAt,{tileSize:WORLD.tileSize});
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
-   const trail=new T.Mesh(g,mat);
+   let groundMaterial=mat;
+   if(def.id==='district-riverside-school'){
+    g.setAttribute('uv',new T.Float32BufferAttribute(gardenPathUV(positions,indices),2));
+    try{
+     const dirt=await new T.TextureLoader().loadAsync(new URL('../assets/districts/riverside-school/garden-path.png',import.meta.url).href);
+     dirt.colorSpace=T.SRGBColorSpace;dirt.wrapT=T.RepeatWrapping;groundMaterial=mat.clone();groundMaterial.color.set(0xffffff);
+     groundMaterial.map=dirt;groundMaterial.alphaTest=.5;
+    }catch{/* Keep route, collision and original earth material if the decorative texture fails. */}
+   }
+   const trail=new T.Mesh(g,groundMaterial);
    trail.name='Measured dirt access';trail.position.set(placement.x,0,placement.z);trail.receiveShadow=true;asset.add(trail);
    ui.setFloor(def.id,(x,z,ground)=>districtFloorAt(def,placement,x,z,ground));
-   ui.setSolids(def.id,districtSolids(def,placement));
+   const obstacles=districtSolids(def,placement);
+   if(def.id==='district-riverside-school'){
+    const bed=schoolGardenData(placement,heightAt),bg=new T.BufferGeometry();
+    bg.setAttribute('position',new T.Float32BufferAttribute(bed.positions,3));bg.setAttribute('color',new T.Uint8BufferAttribute(bed.colors,3,true));bg.setIndex(bed.indices);bg.computeVertexNormals();
+    const garden=new T.Mesh(bg,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.91}));
+    garden.name='Riverside teaching garden';garden.position.set(placement.x,0,placement.z);garden.rotation.y=placement.rotation;
+    garden.castShadow=garden.receiveShadow=true;asset.add(garden);
+    for(const b of bed.solids){const [x,z]=districtToWorld(placement,b.x,b.z);obstacles.push({x,z,w:b.w,d:b.d,yaw:placement.rotation});}
+   }
+   ui.setSolids(def.id,obstacles);
    p.asset=asset;
    p.reveal=bindDistrictReveal(asset);p.reveal(p.amount);
    scene.add(asset);
