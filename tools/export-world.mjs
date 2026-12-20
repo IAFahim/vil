@@ -79,7 +79,10 @@ function ring(d,x,z,y,r,y2,r2,n,c){for(let i=0;i<n;i++){const a=tau*i/n,b=tau*(i
 function prototype(kind){const d=blank();const wood=[117,80,51],tin=[120,137,137],roof=[109,89,73];
  if(['house','workshop','shop','teaStall'].includes(kind)){
  const shop=kind!=='house';const w=shop?8:6.6,l=shop?5:5.4,h=shop?3.1:2.9,wy=.32;
- const wall=shop?[169,130,87]:[156,146,113];box(d,0,0,0,w+.44,wy,l+.45,[123,108,88]);box(d,0,wy,0,w,h,l,wall);
+ const wall=shop?[169,130,87]:[156,146,113];box(d,0,0,0,w+.44,wy,l+.45,[123,108,88]);
+ // Preserve the extents which will actually be transmitted as Float32.
+ d.footing={end:d.pos.length,w:2*Math.fround((w+.44)/2),d:2*Math.fround((l+.45)/2)};
+ box(d,0,wy,0,w,h,l,wall);
  const f=z=>[-w/2-.46,h+wy-.05,z],r=z=>[w/2+.46,h+wy-.05,z],t=x=>[x,h+wy+1.35,0];const zz=l/2+.60;
  quad(d,f(zz),r(zz),t(w/2+.46),t(-w/2-.46),tin);quad(d,r(-zz),f(-zz),t(-w/2-.46),t(w/2+.46),tint(tin,.88));
  for(const x of[-w/2,w/2]){let a=[x,h+wy,l/2],b=[x,h+wy,-l/2],c=[x,h+wy+1.27,0];if(x<0)tri(d,a,b,c,wall);else tri(d,b,a,c,wall);}
@@ -217,6 +220,37 @@ function optionsFor(api,tx,tz,N,T){
  const cols=width/L,rows=depth/L;
  if(!Number.isInteger(cols)||!Number.isInteger(rows)||L<=0||!isInt(tx,0,cols-1)||!isInt(tz,0,rows-1)||!isInt(N,4,256)||!isInt(T,8,1024))throw Error('Tile or quality outside supported bounds');
  return {width,depth,L,ox:tx*L,oz:tz*L};
+}
+// Fit the existing first masonry box to the exact portable terrain, which
+// has different mesh dimensions and may use a different subdivision from the
+// viewer. Keep the browser's dry, moderate-bank and 1.50 m limits. Never
+// change a feature transform, make a new primitive, or fill the water margin.
+function fitRoadFooting(glb,api,N,f,y,rot,scale,def){
+ const world=api.WORLD,L=world.tileSize,foot=def.data.footing;
+ if(!foot||!api.terrainGridAt||!Number.isInteger(world.tilesX)||!Number.isInteger(world.tilesZ)||
+    !['house','shop','teaStall'].includes(f.kind)||f.hero||f.landmark||
+    typeof f.roadId!=='string'||!f.id?.startsWith(f.roadId+'-')||!scale.every(k=>Number.isFinite(k)&&k>0)||
+    ![y,rot,f.x,f.z].every(Number.isFinite))return def.mesh;
+ const w=foot.w*scale[0],d=foot.d*scale[2],hx=w/2,hz=d/2,c=Math.cos(rot),s=Math.sin(rot);
+ const ex=Math.abs(c)*hx+Math.abs(s)*hz,ez=Math.abs(s)*hx+Math.abs(c)*hz;
+ if(f.x-ex<0||f.z-ez<0||f.x+ex>world.width||f.z+ez>world.depth)return def.mesh;
+ const bed=bridgeBedRange(world,api.terrainGridAt,N,f.x,f.z,hx,hz,c,s),water=world.waterLevel??.6;
+ if(!bed||![bed.min,bed.max].every(Number.isFinite)||bed.min<water+.045||
+    bed.max<bed.min||bed.max-bed.min>1.50)return def.mesh;
+ const drop=y-bed.min;
+ if(drop<=.08||drop+.02>1.50)return def.mesh;
+ const nx=Math.ceil(w/1.4),nz=Math.ceil(d/1.4);
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+  const u=(i/nx-.5)*w,v=(j/nz-.5)*d,wet=api.sampleAt(f.x+c*u+s*v,f.z-s*u+c*v);
+  if(wet.kind==='water'||!(wet.waterDistance>=1.20))return def.mesh;
+ }
+ // The local base already has vertical sides and a level bottom. Changing
+ // only its bottom vertices keeps all normals, colors, indices and roof/wall
+ // positions byte-equivalent. Each house is still one mesh/one primitive.
+ const p=def.data.pos.slice(),floor=-(drop+.02)/scale[1];
+ for(let i=1;i<foot.end;i+=3)if(p[i]===0)p[i]=floor;
+ const prim=glb.g.meshes[def.mesh].primitives[0];
+ return glb.mesh(f.kind+' | fitted masonry footing',[{...prim,attributes:{...prim.attributes,POSITION:glb.acc(p,5126,'VEC3',34962,true)}}]);
 }
 export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true}={}){
  const N=segments,T=textureSize,{width,depth,L,ox,oz}=optionsFor(api,tx,tz,N,T);
@@ -456,10 +490,11 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   }
   modeled++;heroCount++;continue;
  }
- let def=prototypes.get(f.kind);if(def===undefined){const data=prototype(f.kind);def={mesh:glb.mesh(f.kind,[glb.prim(data,mKit)]),size:protoSize(data)};prototypes.set(f.kind,def);}
+ let def=prototypes.get(f.kind);if(def===undefined){const data=prototype(f.kind);def={mesh:glb.mesh(f.kind,[glb.prim(data,mKit)]),size:protoSize(data),data};prototypes.set(f.kind,def);}
  if(f.kind!=='bridge'){for(const [a,d] of [[0,f.width],[1,f.height],[2,f.depth]])if(Number.isFinite(d))scale[a]=d/def.size[a];}
  if(f.kind==='bridge'){if(Number.isFinite(f.width))scale[0]=f.width/4;if(Number.isFinite(f.length))scale[2]=f.length/12;if(Number.isFinite(f.deckHeight))y=f.deckHeight-.95*scale[1];}
- glb.node({name:named(f.id??f.kind+'_'+modeled),mesh:def.mesh,translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale,extras:{kind:f.kind}},objects);
+ const mesh=near?def.mesh:fitRoadFooting(glb,api,N,f,y,rot,scale,def);
+ glb.node({name:named(f.id??f.kind+'_'+modeled),mesh,translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale,extras:{kind:f.kind}},objects);
  if(f.kind==='bridge'&&api.terrainGridAt){
   const data=blank(), parts=bridgeSupportParts(f,(...args)=>bridgeBedRange(api.WORLD,api.terrainGridAt,N,...args));
   for(const p of parts)box(data,p.x,p.bottom,p.z,p.w,p.top-p.bottom,p.d,[p.color>>16&255,p.color>>8&255,p.color&255]);
