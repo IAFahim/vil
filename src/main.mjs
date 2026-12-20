@@ -127,11 +127,13 @@ async function start(){
   for(const r of rows){const d=(r.w+r.d)*.5+.31;xmin=Math.min(xmin,r.x-d);xmax=Math.max(xmax,r.x+d);zmin=Math.min(zmin,r.z-d);zmax=Math.max(zmax,r.z+d);}
   if(rows.length)districtSolids.set(id,{rows,xmin,xmax,zmin,zmax});else districtSolids.delete(id);
  }
- function navSample(px,pz){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
+ function navSample(px,pz,terrainWindow=zones){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
   if(y!==null)return {...q,surfaceHeight:Math.max(y,q.surfaceHeight),districtFloor:true,contextDeck:true};
   if(px>1881&&px<1908&&pz>6259&&pz<6286){const door=zones.get('7,25')?.scenery.userData.doorCourtFloor?.(px,pz,q.surfaceHeight);if(door!=null)return {...q,surfaceHeight:door,districtFloor:true};}
   const approach=contextGroundAt(px,pz,heightAt,q.surfaceHeight);if(approach!==null)return {...q,surfaceHeight:approach,districtFloor:true};
   for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
+  const threshold=terrainWindow.get(Math.floor(px/U)+','+Math.floor(pz/U))?.scenery.userData.ruralThresholdAt?.(px,pz);
+  if(Number.isFinite(threshold)&&threshold>q.surfaceHeight)return {...q,surfaceHeight:threshold,ruralThreshold:true};
   return q;
  }
  let arrivalMaterial;
@@ -161,7 +163,7 @@ async function start(){
   const key=tx+','+tz;
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
-  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25'});chunk.add(scenery);scenery.position.set(0,0,0);
+  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25',thresholdGround:ground.userData.renderedGround});chunk.add(scenery);scenery.position.set(0,0,0);
   const verge=verges(tx,tz,data.features,ground.userData.renderedGround),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===HAAT_FRINGE_TILE)arrival.push(oppositeFringeMesh(T,oppositeFringeData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,data.features,WORLD.waterLevel)));
@@ -228,7 +230,7 @@ async function start(){
   });
  }
  function valid(x,z,from=null,terrainWindow=zones){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
-  const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
+  const q=navSample(x,z,terrainWindow);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor||q.ruralThreshold||from.ruralThreshold)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
   const blocked=o=>{let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
    return Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28;};
   for(const {rows,xmin,xmax,zmin,zmax} of districtSolids.values())if(x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax&&rows.some(blocked))return false;

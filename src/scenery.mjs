@@ -1,3 +1,4 @@
+import {ruralThreshold} from './rural-thresholds.mjs';
 import * as T from 'three';
 import {broadleafRecipe,boughGeometry,leafSprayTexture} from './broadleaf-crowns.mjs';
 import {gableFaces} from './roof-gables.mjs';
@@ -68,7 +69,7 @@ export function proceduralFootingExtra(f,y,w,d,bedRange,wet=wetAt){
 }
 const sceneryBedRange=(...rect)=>bridgeBedRange(WORLD,terrainGridAt,32,...rect);
 export function makeScenery(features,origin,heightAt,opts={}){
- const buffers={},group=new T.Group(),colliders=[],gableVertices=[],gableColors=[]; let heroCount=0;
+ const buffers={},group=new T.Group(),colliders=[],gableVertices=[],gableColors=[],thresholds=[]; let heroCount=0;
  group.position.set(origin.x,0,origin.z);
  // Water crossings and settlements already maintain an opaque working-props
  // batch (or can add one as a district streams). Ordinary greenery-only tiles
@@ -208,6 +209,13 @@ export function makeScenery(features,origin,heightAt,opts={}){
     const porch=new T.Mesh(g,porchMat);porch.name='Kashbank rice-sorting doorstep';porch.matrixAutoUpdate=false;porch.matrix.copy(b);
     porch.castShadow=porch.receiveShadow=true;porch.userData.disposableDoorCourt=true;group.add(porch);group.userData.doorCourtFloor=doorCourtFloor;colliders.push(...a.solids);
    }
+   if(!isHero&&heightAt===worldHeightAt&&opts.thresholdGround){
+    const art=ruralThreshold(f,fy,w,d,origin,opts.thresholdGround,heightAt);
+    if(art){
+     for(const r of art.rows)box(b,r.x,(r.bottom+r.top)/2,r.z,r.w,r.top-r.bottom,r.d,r.color);
+     thresholds.push(art);
+    }
+   }
    colliders.push({x:f.x,z:f.z,w,d,yaw:f.rotation||0});continue;
   }
   if(kind==='tree'||kind==='palm'){
@@ -263,6 +271,13 @@ export function makeScenery(features,origin,heightAt,opts={}){
  let farMode=false;
  group.userData.setFar=far=>{if(farMode===far)return;farMode=far;for(const o of group.children)
   if(o.isInstancedMesh){const s=o.userData.shape;if(s==='tuft')o.geometry=far?unit.cloud:unit.tuft;else if(s==='canopy')o.geometry=far?unit.crownFar:unit.canopy;else continue;o.computeBoundingSphere();}};
+ if(thresholds.length)group.userData.ruralThresholdAt=(x,z)=>{
+  let top=null;
+  for(const a of thresholds)if(Math.abs(x-a.px)<a.reach&&Math.abs(z-a.pz)<a.reach){
+   const floor=a.floor(x,z);if(floor!=null&&(top==null||floor>top))top=floor;
+  }
+  return top;
+ };
  group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>{gables?.geometry.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if((o.userData.disposableBankMasonry||o.userData.disposableDoorCourt))o.geometry.dispose();});};
  return group;
 }
