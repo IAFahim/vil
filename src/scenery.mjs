@@ -4,6 +4,7 @@ import {gableFaces} from './roof-gables.mjs';
 import {dressUnits} from './instance-shapes.mjs';
 import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
 import {WORLD,heightAt as worldHeightAt,terrainGridAt} from './world.mjs';
+import {steepPlinth,plinthCourses} from './steep-road-plinth.mjs';
 import {wetAt} from './world-network.mjs';
 import {contextRecipe} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
@@ -26,6 +27,7 @@ unit.frond=frond();
 const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,flatShading:true});
 const gableMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true});
 const broadleafMat=new T.MeshStandardMaterial({vertexColors:true,map:leafSprayTexture(),alphaTest:.32,roughness:.96});
+const mortarMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.99});
 const leafmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,flatShading:true});
 export const library=new Map(), assetFailures=new Set();
 const nativeKeys={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
@@ -171,6 +173,17 @@ export function makeScenery(features,origin,heightAt,opts={}){
       box(b,xx,pad+hh*.61,zz,.43,.048,.37,0x756849);}
     }
    }
+   const special=!isHero&&opts.steepPlinth!==false&&heightAt===worldHeightAt&&extra===0
+    ?steepPlinth(f,w+.55,d+.55,sceneryBedRange,wetAt,WORLD.waterLevel):null;
+   if(special){
+    for(const p of special.sections)box(b,0,(p.top+p.bottom)*.5,p.z,p.w,p.top-p.bottom,p.d,p.shade);
+    const a=plinthCourses(special),g=new T.BufferGeometry(),vertex=[];
+    for(const v of a.colors){C.setHex(v);vertex.push(C.r,C.g,C.b);}
+    g.setAttribute('position',new T.Float32BufferAttribute(a.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(vertex,3));
+    g.setIndex(a.indices);g.computeVertexNormals();
+    const detail=new T.Mesh(g,mortarMaterial);detail.name='Stepped dry-bank masonry courses';detail.matrixAutoUpdate=false;detail.matrix.copy(b);
+    detail.receiveShadow=true;detail.userData.disposableBankMasonry=true;group.add(detail);
+   }
    colliders.push({x:f.x,z:f.z,w,d,yaw:f.rotation||0});continue;
   }
   if(kind==='tree'||kind==='palm'){
@@ -226,6 +239,6 @@ export function makeScenery(features,origin,heightAt,opts={}){
  let farMode=false;
  group.userData.setFar=far=>{if(farMode===far)return;farMode=far;for(const o of group.children)
   if(o.isInstancedMesh){const s=o.userData.shape;if(s==='tuft')o.geometry=far?unit.cloud:unit.tuft;else if(s==='canopy')o.geometry=far?unit.crownFar:unit.canopy;else continue;o.computeBoundingSphere();}};
- group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>{gables?.geometry.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});};
+ group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>{gables?.geometry.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.userData.disposableBankMasonry)o.geometry.dispose();});};
  return group;
 }
