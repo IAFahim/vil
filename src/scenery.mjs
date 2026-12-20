@@ -7,7 +7,7 @@ import {WORLD,heightAt as worldHeightAt,terrainGridAt} from './world.mjs';
 import {steepPlinth,plinthCourses} from './steep-road-plinth.mjs';
 import {isDoorCourt,doorCourtMesh,doorCourtFloor} from './kashbank-doorcourt.mjs';
 import {districtTerrainHeightAt} from './districts.mjs';
-import {wetAt} from './world-network.mjs';
+import {wetAt,nearestRoad} from './world-network.mjs';
 import {contextRecipe} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 
@@ -151,8 +151,22 @@ export function makeScenery(features,origin,heightAt,opts={}){
    box(b,w*.24,pad+.92,d*.5+.12,1.08,.085,.20,0x77644f);
    if(kind!=='house'||variant>.31){let d0=d*.5+.32;
     box(b,0,pad+h*.84,d0+.42,w*.94,.105,1.48,roof,0,.14);
-    box(b,-w*.40,pad+h*.39,d0+1,.12,h*.78,.12,0x76624d);
-    box(b,w*.40,pad+h*.39,d0+1,.12,h*.78,.12,0x76624d);
+    for(const side of [-1,1]){
+     const lx=side*w*.40,lz=d0+1;
+     let mid=pad+h*.39,height=h*.78;
+     // The two posts are outside the plinth at this measured West Levee homestead.
+     // Fit to the renderer's triangle grade and seat under the same tilted panel.
+     if(f.id==='west-levy-78-1'&&!isHero&&opts.westLevyAwning!==false&&heightAt===worldHeightAt){
+      const c=Math.cos(f.rotation),s=Math.sin(f.rotation),x=f.x+lx*c+lz*s,z=f.z-lx*s+lz*c;
+      const bed=sceneryBedRange(x,z,.06,.06,c,s);
+      if(bed&&bed.min>=WORLD.waterLevel+.045&&bed.max-bed.min<.025&&nearestRoad(x,z).d>8.9&&wetAt(x,z).d>71.9){
+       const roof=pad+h*.84-.105/(2*Math.cos(.14))-(1-.42-.06)*Math.tan(.14);
+       const bottom=bed.min-fy-.02,top=roof+.01;mid=(bottom+top)*.5;height=top-bottom;
+       colliders.push({x,z,w:.12,d:.12,yaw:f.rotation});
+      }
+     }
+     box(b,lx,mid,lz,.12,height,.12,0x76624d);
+    }
    }
    if(isHero){
     // Near houses expose actual slats, tie posts, shaded shutters and a narrow public step.
