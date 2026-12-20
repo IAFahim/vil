@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {paddyMesh,PADDY_TILE} from './kashbank-paddy.mjs';
+import {teaApronMesh} from './bazaar-tea-apron.mjs';
 import {northGrove,GROVE_TILE} from './haat-north-grove.mjs';
 import {terrainTriangleSampler} from './haat-south-terrain.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
@@ -76,6 +78,22 @@ async function start(){
   if(groveModel&&tx+','+tz===GROVE_TILE)mesh.userData.groveGround=terrainTriangleSampler(g.attributes.position.array,span,x0,z0);
   return mesh;
  }
+ let teaFrontageMaterial;
+ function teaFrontage(feature,ground,origin){
+  if(!feature||!library.has('tea-stall'))return null;
+  const position=ground.geometry.getAttribute('position'),base=terrainTriangleSampler(position.array,33,origin.x,origin.z);
+  const a=teaApronMesh(feature,heightAt,sampleAt,true,{groundAt:base});if(!a)return null;
+  const local=a.positions.map((v,i)=>i%3===0?v-origin.x:i%3===2?v-origin.z:v),g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(local,3));g.setAttribute('color',new T.Float32BufferAttribute(a.color,3));
+  g.setAttribute('field',new T.Float32BufferAttribute(new Float32Array(local.length/3),1));
+  g.setIndex(a.index);g.computeVertexNormals();
+  if(!teaFrontageMaterial){
+   teaFrontageMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide});
+   bindGround(teaFrontageMaterial,groundAtlas,false);
+  }
+  const mesh=new T.Mesh(g,teaFrontageMaterial);mesh.name='Bazaar tea kiosk frontage';mesh.receiveShadow=true;
+  return {mesh,solids:[],refresh(){},dispose(){g.dispose();}};
+ }
  const strips=new Map();
  ROADS.forEach(line=>{
   const points=line.points;
@@ -135,7 +153,9 @@ async function start(){
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled});chunk.add(scenery);scenery.position.set(0,0,0);
   if(teaEnabled&&scenery.userData.teaCounter)teaSlot=scenery.userData.teaCounter;
   const verge=verges(tx,tz,data.features),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.groveGround,sampleAt,data.features,groveModel));
+  if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}
   for(const a of arrival)chunk.add(a.mesh);
   chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]});made++;reflectionRevision++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
  }

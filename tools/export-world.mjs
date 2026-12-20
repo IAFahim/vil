@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
+import { teaApronMesh } from "../src/bazaar-tea-apron.mjs";
 import {schoolGardenData,gardenPathUV} from '../src/riverside-learning-garden.mjs';
 import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
@@ -248,7 +249,20 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const k=getKit(hero);if(!kitBindings.has(hero))kitBindings.set(hero,appendKit(glb,k));
   const sx=f.kind==='ghat'?(f.scale??1):(f.width??k.size[0])/k.size[0],sz=f.kind==='ghat'?(f.scale??1):(f.depth??k.size[2])/k.size[2];
   const parent=glb.node({name:named(f.id??f.kind+'_'+modeled),translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale:[sx,clamp(Math.sqrt(sx*sz),.8,1.35),sz],extras:{kind:f.kind,authoredKit:hero,sourceSha256:k.sha256}},objects);
-  addKitNodes(glb,kitBindings.get(hero),parent);modeled++;heroCount++;continue;
+  addKitNodes(glb,kitBindings.get(hero),parent);
+  if(f.id==='hero-tea'){
+   const art=teaApronMesh(f,api.heightAt,api.sampleAt,true,{segments:N});
+   if(art){
+    const pos=art.positions.map((v,i)=>i%3===0?v-f.x:i%3===2?v-f.z:v),col=[],g=new BufferGeometry();
+    g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setIndex(art.index);g.computeVertexNormals();
+    for(let i=0;i<art.color.length;i+=3)col.push(...art.color.slice(i,i+3).map(v=>Math.round(v*255)),255);
+    const m=glb.mat('Tea frontage | clay and reused brick',[255,255,255],.95);glb.g.materials[m].doubleSided=true;
+    glb.node({name:'hero-tea-frontage',mesh:glb.mesh('Bazaar tea kiosk frontage',[glb.prim({pos,nor:g.getAttribute('normal').array,idx:art.index,col},m)]),
+     translation:[f.x-ox,0,f.z-oz],extras:{placement:f.id,surface:'Pedestrian approach and shallow side rills'}},objects);
+    g.dispose();
+   }
+  }
+  modeled++;heroCount++;continue;
  }
  let def=prototypes.get(f.kind);if(def===undefined){const data=prototype(f.kind);def={mesh:glb.mesh(f.kind,[glb.prim(data,mKit)]),size:protoSize(data)};prototypes.set(f.kind,def);}
  if(f.kind!=='bridge'){for(const [a,d] of [[0,f.width],[1,f.height],[2,f.depth]])if(Number.isFinite(d))scale[a]=d/def.size[a];}

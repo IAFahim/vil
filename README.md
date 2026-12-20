@@ -24,6 +24,14 @@ Canal Market’s bank now changes from damp silt at the waterline to drier groun
 
 In Balanced detail, the near canal now reflects the real grove and sky, with moving ripples. The reflection stays off inland; the live Pages build is unchanged.
 
+### More places to walk in this preview
+
+- **Home:** cross from the road to the tea stall over a fitted entrance, now flanked by shallow drains and damp ground.
+- **Kashbank hamlet:** from the Atlas arrival, follow West Levee south about 13 m and look east to see standing rice, stubble, straw sheaves, and the irrigation edge.
+- **Across the village:** default broadleaf trees now have three seed-selected crown forms and connected branches. Existing tree positions and collision footprints are unchanged.
+
+![In-game preview: tea stall entrance, Kashbank rice plots, and a koroi crown](docs/previews/kiosk-rice-koroi.webp)
+
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.

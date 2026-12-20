@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {broadleafRecipe,boughGeometry,leafSprayTexture} from './broadleaf-crowns.mjs';
 import {dressUnits} from './instance-shapes.mjs';
 import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
 import {WORLD,terrainGridAt} from './world.mjs';
@@ -8,6 +9,7 @@ import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 const A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3(),Q=new T.Quaternion(),S=new T.Vector3(),Y=new T.Vector3(0,1,0),M=new T.Matrix4(),R=new T.Matrix4(),C=new T.Color();
 const unit={
  ...dressUnits,
+ canopy:boughGeometry(false),crownFar:boughGeometry(true),
  cloud:new T.IcosahedronGeometry(1,0),
  plane:new T.ConeGeometry(.7,1,4)
 };
@@ -20,6 +22,7 @@ function frond(){
 }
 unit.frond=frond();
 const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,flatShading:true});
+const broadleafMat=new T.MeshStandardMaterial({vertexColors:true,map:leafSprayTexture(),alphaTest:.32,roughness:.96});
 const leafmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,flatShading:true});
 export const library=new Map(), assetFailures=new Set();
 const nativeKeys={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
@@ -34,6 +37,10 @@ function localMatrix(f){return new T.Matrix4().makeRotationY(f.rotation||0).setP
 export function makeScenery(features,origin,heightAt,opts={}){
  const buffers={},group=new T.Group(),colliders=[]; let heroCount=0;
  group.position.set(origin.x,0,origin.z);
+ // Water crossings and settlements already maintain an opaque working-props
+ // batch (or can add one as a district streams). Ordinary greenery-only tiles
+ // draw every crown, including its inner leader, in a single leaf batch.
+ const opaqueCores=features.some(f=>f&&['bridge','boat','district','workshop'].includes(f.kind));
  function push(key,base,lx,ly,lz,sx,sy,sz,col,roll=0,pitch=0,yaw=0){
   Q.setFromEuler(new T.Euler(pitch,yaw,roll,'YXZ'));M.compose(A.set(lx,ly,lz),Q,S.set(sx,sy,sz)).premultiply(base);
   const arr=buffers[key]??=([]);arr.push([M.clone(),typeof col==='number'?rgb(col):col]);
@@ -138,11 +145,16 @@ export function makeScenery(features,origin,heightAt,opts={}){
      push('frond',b,bend*3,h-.10,0,radius*.64,1.2+radius*.57,radius*(.78+.28*rnd(seed+k+41)),rgb([0x637535,0x718440,0x505c31,0x778a42][k%4],.09*rnd(seed+k)),(k%3-1)*.25,.10+.18*(k%3),yaw);
     }
    }else{
-    beam(b,[0,0,0],[0,h*.70,0],.51+variant*.26,0x76644d);
-    for(let k=0;k<6;k++){
-     const an=k*2.399+variant*3,ox=Math.sin(an)*radius*.54,oz=Math.cos(an)*radius*.54,yy=h*(.66+.08*(k%3)),rr=radius*(.62+.15*rnd(seed+k+57));
-     if(k<3)beam(b,[0,h*.40,0],[ox,yy,oz],.23,0x76634e);
-     push('tuft',b,ox,yy,oz,rr,rr*(.69+.10*rnd(seed+k)),rr,rgb([0x506533,0x516738,0x6b7c40,0x657a3d,0x738345,0x526531][k],(variant-.5)*.21),.1,0,an);
+    const crown=broadleafRecipe(f,h,radius),ends=crown.boughs;
+    const top=ends[4];
+    beam(b,[0,0,0],[top.x,top.y,top.z],.51+variant*.26,0x76644d);
+    for(let k=0;k<ends.length;k++){
+     const q=ends[k];
+     if(k===0||k===2||k===3){const t=.43+.055*k;beam(b,[top.x*t,top.y*t,top.z*t],[q.x,q.y,q.z],.23,0x77694e);}
+     // The sheltered inner leader shares the opaque tuft batch with non-foliage
+     // props. Four exposed boughs carry the fine broken edge and leaf color.
+     if(k===1){push(opaqueCores?'tuft':'canopy',b,q.x*.43,q.y+.025*h,q.z*.43,q.sx*.95,q.sy*.90,q.sz*.95,rgb(crown.color,-.34),0,q.tilt,q.yaw);continue;}
+     push('canopy',b,q.x,q.y,q.z,q.sx,q.sy,q.sz,rgb(crown.color,q.light-1),0,q.tilt,q.yaw);
     }
    }if(f.contextShade)colliders.push({x:f.x,z:f.z,w:.64,d:.64,yaw:f.rotation});continue;
   }
@@ -164,12 +176,12 @@ export function makeScenery(features,origin,heightAt,opts={}){
     for(let j=0;j<=Math.ceil(d/3);j++)box(b,sx*w*.48,.43,-d*.5+j*d/Math.ceil(d/3),.12,.88,.12,0xa6a18d)}
   }
  }
- for(const [key,rows] of Object.entries(buffers)){const mesh=new T.InstancedMesh(unit[key],key==='frond'?leafmat:material,rows.length);for(let i=0;i<rows.length;i++){mesh.setMatrixAt(i,rows[i][0]);mesh.setColorAt(i,rows[i][1]);}
+ for(const [key,rows] of Object.entries(buffers)){const mesh=new T.InstancedMesh(unit[key],key==='canopy'?broadleafMat:key==='frond'?leafmat:material,rows.length);for(let i=0;i<rows.length;i++){mesh.setMatrixAt(i,rows[i][0]);mesh.setColorAt(i,rows[i][1]);}
   mesh.userData.shape=key;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
  let farMode=false;
  group.userData.setFar=far=>{if(farMode===far)return;farMode=far;for(const o of group.children)
-  if(o.isInstancedMesh&&o.userData.shape==='tuft'){o.geometry=far?unit.cloud:unit.tuft;o.computeBoundingSphere();}};
+  if(o.isInstancedMesh){const s=o.userData.shape;if(s==='tuft')o.geometry=far?unit.cloud:unit.tuft;else if(s==='canopy')o.geometry=far?unit.crownFar:unit.canopy;else continue;o.computeBoundingSphere();}};
  group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
  return group;
 }
