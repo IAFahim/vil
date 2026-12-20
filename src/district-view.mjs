@@ -39,7 +39,7 @@ export function installDistricts(scene,ui,groundAtlas){
   finishAtlas(job);
   job.controller.abort();
   if(job.place.def===KASHBANK&&job.place.distance>KASHBANK_RANGE.evict)releaseScoped(job.place);
-  ui.note?.((job.place.def===KASHBANK?'Kashbank':'Weaving court')+' travel cancelled.');
+  ui.note?.(job.place.def.atlas+' travel cancelled.');
  }
  function showScoped(p,visible){
   if(p.asset.visible===visible)return;
@@ -142,67 +142,54 @@ export function installDistricts(scene,ui,groundAtlas){
   return p.task;
  }
  async function focus(id){
-  const p=mapPlaces.find(p=>p.def.id===id);if(!p)return false;
-  if(p.def===KASHBANK||p.tileOwned){
-   if(pendingAtlas?.place===p)return false;
-   if(pendingAtlas)cancelFocus();
-   const scoped=p.def===KASHBANK,placeName=scoped?'Kashbank':p.def.atlas;
-   const t=++serial,controller=new AbortController(),signal=controller.signal;
-   const job={place:p,controller,timer:setTimeout(()=>controller.abort('timeout'),30000)};
-   pendingAtlas=job;
-   if(scoped){p.error=false;p.errorText='';}
-   p.button?.setAttribute('aria-busy','true');
-   ui.note?.('Preparing '+p.def.name+' and nearby terrain…',true);
-   const toWorld=scoped?(u,v)=>districtToWorld(p.placement,u,v):weaverWorld;
-   const [x,z]=toWorld(...p.def.spawn),[lx,lz]=toWorld(...p.def.look);
-   try{
-    const model=async()=>{
-     if(!scoped)return; // Tiles already carry all weaving-court art and collision.
-     if(p.task&&p.abort?.signal.aborted)await p.task;
-     signal.throwIfAborted();
-     const asset=p.asset??await (p.task??loadScoped(p));
-     if(!asset)throw Error('Kashbank model refused');
-    };
-    // The previous camera stays in control until the full destination and its collision are ready.
-    const [,commitTerrain]=await Promise.race([
-     Promise.all([model(),ui.prepareAtlasTerrain(x,z,signal)]),
-     new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))
-    ]);
-    if(t!==serial||signal.aborted)return false;
-    if(scoped){
-     if(!p.scope.safe(x,z,sampleAt(x,z).surfaceHeight,false))throw Error('No safe Kashbank entrance');
-     p.distance=Math.hypot(p.def.x-x,p.def.z-z);
-     p.wanted=true;p.deferred=false;p.close=kashbankNear(p.distance,false);p.scope.detail(p.close);
-    }
-    // No frame can show the destination before the owner tile and entrances are ready.
-    commitTerrain();
-    if(scoped)showScoped(p,true);
-    finishAtlas(job);
-    ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:scoped?-.05:-.09,label:scoped?'Kashbank River Court · follow the levee path west':'Union Road weaving court · follow the earthen path'},true);
-    return true;
-   }catch(e){
-    if(t===serial){
-     finishAtlas(job);controller.abort();
-     if(scoped&&p.distance>KASHBANK_RANGE.evict)releaseScoped(p);
-     ui.note?.(placeName+(e==='timeout'?' is taking too long.':' could not open.')+' Choose it again to retry.');
-    }
-    return false;
-   }
-  }
+  const p=mapPlaces.find(p=>p.def.id===id);if(!p||pendingAtlas?.place===p)return false;
   if(pendingAtlas)cancelFocus();
-  const t=++serial,button=p.button;
-  if(button)button.setAttribute('aria-busy','true');
-  ui.note?.('Opening '+p.def.atlas.toLowerCase()+'…');
-  const asset=await load(p,true);
-  if(button)button.removeAttribute('aria-busy');
-  if(t!==serial)return false;
-  if(!asset){ui.note?.(p.def.atlas+' could not load. Choose it again to retry.');return false;}
-  const [x,z]=districtToWorld(p.placement,...p.def.spawn),[lx,lz]=districtToWorld(p.placement,...p.def.look);
-  p.amount=1;p.reveal(1);
-  ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:-.035,label:p.def.name});
-  ui.atlasClose?.();
-  ui.invalidateShadows?.();
-  return true;
+  const scoped=p.def===KASHBANK,owned=p.tileOwned,placeName=scoped?'Kashbank':p.def.atlas;
+  const t=++serial,controller=new AbortController(),signal=controller.signal;
+  const job={place:p,controller,timer:setTimeout(()=>controller.abort('timeout'),30000)};
+  pendingAtlas=job;
+  if(scoped){p.error=false;p.errorText='';}
+  p.button?.setAttribute('aria-busy','true');
+  ui.note?.('Preparing '+p.def.name+' and nearby terrain…',true);
+  const toWorld=owned?weaverWorld:(u,v)=>districtToWorld(p.placement,u,v);
+  const [x,z]=toWorld(...p.def.spawn),[lx,lz]=toWorld(...p.def.look);
+  try{
+   const model=async()=>{
+    if(owned)return; // Tile owns the entire weaving court, including its collision.
+    if(scoped&&p.task&&p.abort?.signal.aborted)await p.task;
+    signal.throwIfAborted();
+    const asset=p.asset??await (scoped?(p.task??loadScoped(p)):load(p,true));
+    signal.throwIfAborted();
+    if(!asset)throw Error('Landmark model refused');
+   };
+   // The ordinary named hall and school may straddle a tile boundary. Just
+   // loading the GLB is not enough: the same staged transaction also readies
+   // the whole destination window without exposing any part of it early.
+   const [,commitTerrain]=await Promise.race([
+    Promise.all([model(),ui.prepareAtlasTerrain(x,z,signal)]),
+    new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))
+   ]);
+   if(t!==serial||signal.aborted)return false;
+   if(scoped){
+    if(!p.scope.safe(x,z,sampleAt(x,z).surfaceHeight,false))throw Error('No safe Kashbank entrance');
+    p.distance=Math.hypot(p.def.x-x,p.def.z-z);
+    p.wanted=true;p.deferred=false;p.close=kashbankNear(p.distance,false);p.scope.detail(p.close);
+   }
+   commitTerrain();
+   if(scoped)showScoped(p,true);
+   else if(!owned){p.amount=1;p.reveal(1);ui.invalidateShadows?.();}
+   finishAtlas(job);
+   const label=scoped?'Kashbank River Court · follow the levee path west':owned?'Union Road weaving court · follow the earthen path':p.def.name;
+   ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:scoped?-.05:owned?-.09:-.035,label},true);
+   return true;
+  }catch(e){
+   if(t===serial){
+    finishAtlas(job);controller.abort();
+    if(scoped&&p.distance>KASHBANK_RANGE.evict)releaseScoped(p);
+    ui.note?.(placeName+(e==='timeout'?' is taking too long.':' could not open.')+' Choose it again to retry.');
+   }
+   return false;
+  }
  }
  const host=document.getElementById('districtSpots');
  if(host)for(const p of mapPlaces){
