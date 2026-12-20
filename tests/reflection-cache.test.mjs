@@ -4,7 +4,7 @@ import {register} from 'node:module';
 const three=new URL('../vendor/three-0.180.0/build/three.module.min.js',import.meta.url).href;
 register('data:text/javascript,'+encodeURIComponent(`export function resolve(s,c,n){return s==='three'?{url:${JSON.stringify(three)},shortCircuit:true}:n(s,c)}`),import.meta.url);
 const T=await import(three),{bankReflection}=await import('../src/bank-water.mjs');
-function fixture(){
+function fixture(terrain){
  const water=new T.Mesh(),scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1.5,.07,4000);
  camera.position.set(10,3.9,4);camera.rotation.set(-.05,-.2,0,'YXZ');scene.add(water);
  const old={name:'caller target'},states=[];let target=old;
@@ -12,7 +12,7 @@ function fixture(){
   assert.equal(s,scene);assert(!water.visible,'source pass must not sample its own image');assert.notEqual(target,old);
   states.push({matrix:cam.matrixWorld.elements.slice(),projection:cam.projectionMatrix.elements.slice(),visible:scene.children.filter(z=>z.visible).length,width:target.width,height:target.height});
  }};
- const mat=new T.MeshStandardMaterial(),reflect=bankReflection(renderer,scene,mat,.6);
+ const mat=new T.MeshStandardMaterial(),reflect=bankReflection(renderer,scene,mat,.6,terrain);
  const shader={vertexShader:'#include <worldpos_vertex>',fragmentShader:'#include <normal_fragment_maps>\n#include <opaque_fragment>',uniforms:{}};mat.onBeforeCompile(shader);
  const run=(f,revision=0,skip=false,balanced=false,distance=3)=>{reflect.update(camera,f,f/60,distance,[water],skip,revision,balanced);assert.equal(target,old);assert(water.visible);};
  return {run,camera,scene,states,uniforms:shader.uniforms};
@@ -72,4 +72,68 @@ test('Balanced capture is reused at rest, refreshed on facing reversal, and disa
  x.camera.rotation.y+=Math.PI;x.run(97,2,false,true);assert.equal(x.states.length,2);
  x.run(98,2,true,true);assert.equal(x.uniforms.bankOn.value,0);
  x.run(99,2,false,true);assert.equal(x.states.length,3);
+});
+
+const nearToe=[2687.02,2.93,1430.25];
+function westWitness(terrain){
+ const x=fixture(terrain);
+ x.camera.aspect=760/500;x.camera.updateProjectionMatrix();x.camera.position.set(...nearToe);
+ x.camera.rotation.set(-.17,-1.6926,0,'YXZ');
+ return x;
+}
+test('a real near-shore water coverage cut can renew the Balanced snapshot before frame 32',()=>{
+ const x=westWitness(x=>x>2689.7?.1:1.3);
+ x.run(1,1,false,true,2.695);
+ x.camera.rotation.set(-.62,-1.9921,0,'YXZ');
+ x.run(2,1,false,true,2.695);
+ assert.equal(x.states.length,2,'the first new view would cut open the real water reflection');
+ for(let f=3;f<32;f++)x.run(f,1,false,true,2.695);
+ assert.equal(x.states.length,2,'no sustained extra captures after the turn');
+ assert.equal(x.uniforms.bankOn.value,1);
+});
+test('coverage guard leaves dry/obscured, static, inland, tiny turns, and High to their established cadence',()=>{
+ for(const [terrain,turn,distance,balanced] of [
+  [()=>3,.45,2.695,true], // no visible water in uncovered rays
+  [()=>.1,.02,2.695,true], // small cache reprojection
+  [()=>.1,.45,11,true],    // not on the active near shore
+  [()=>.1,.45,2.695,false],// High has its established short cadence
+  [()=>.1,0,2.695,true]]){
+  const x=westWitness(terrain);
+  x.run(1,1,false,balanced,distance);x.camera.rotation.x-=turn;
+  x.run(2,1,false,balanced,distance);
+  assert.equal(x.states.length,1);
+ }
+});
+
+test('an intervening terrain rise refuses an early water capture even with a submerged endpoint',()=>{
+ let query=0;const x=westWitness(()=>++query%2?.1:4);
+ x.run(1,1,false,true,2.695);
+ x.camera.rotation.set(-.62,-1.9921,0,'YXZ');
+ x.run(2,1,false,true,2.695);
+ assert(query>=2,'first check a submerged end, then its intervening terrain');
+ assert.equal(x.states.length,1);
+});
+
+test('quiet Balanced, a High turn, and Survey skip never probe the added bank guard',()=>{
+ let bankQueries=0;
+ const terrain=()=>{bankQueries++;return .1;};
+ const q=westWitness(terrain);
+ for(let f=1;f<=128;f++)q.run(f,8,false,true,2.695);
+ assert.equal(q.states.length,1,'cached still camera remains one real capture across four base intervals');
+ assert.equal(bankQueries,0);
+ const h=westWitness(terrain);
+ h.run(1,11,false,false,2.695);
+ h.camera.rotation.set(-.62,-1.9921,0,'YXZ');
+ h.run(2,11,false,false,2.695);
+ assert.equal(h.states.length,1,'High keeps its original short interval');
+ h.run(9,11,false,false,2.695);
+ assert.equal(h.states.length,2,'High refreshes normally when due');
+ assert(h.states.every(s=>s.width===384&&s.height===240));
+ const prior=h.uniforms.bankMatrix.value.elements.slice();
+ h.camera.rotation.set(.11,.87,0,'YXZ');
+ h.run(10,11,true,true,2.695); // The caller passes its existing overview/Survey as skip.
+ assert.equal(h.uniforms.bankOn.value,0);
+ assert.equal(h.states.length,2);
+ assert.deepEqual(h.uniforms.bankMatrix.value.elements,prior);
+ assert.equal(bankQueries,0);
 });

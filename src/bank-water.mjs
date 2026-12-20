@@ -3,14 +3,37 @@ import {reflectedSources} from './reflection-sources.mjs';
 
 // A single low-resolution reflection is shared by all visible water tiles.
 // It uses the real, streamed scene, not a painted panorama or a stock image.
-export function bankReflection(renderer,scene,waterMat,waterY){
+export function bankReflection(renderer,scene,waterMat,waterY,renderedGround){
  const rt=new T.WebGLRenderTarget(384,240,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
  rt.texture.generateMipmaps=false;const matrix=new T.Matrix4(),cam=new T.PerspectiveCamera(),dir=new T.Vector3(),flat=new T.Plane(new T.Vector3(0,1,0),-waterY-.025);
  const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
  let passFrame=-1,lastSource=null,captures=0,reused=0,quality='high';
  const priorDir=new T.Vector3();
  const priorLook=new T.Vector3(1e4,1e4,1e4),priorWorld=new T.Matrix4(),priorProjection=new T.Matrix4();
- const sourceProof=reflectedSources(waterMat);
+ const sourceProof=reflectedSources(waterMat),waterRay=new T.Vector3(),edge=new T.Vector4();
+ // Coverage sentinels just inside the frame, not the padded UI edge.
+ const sight=[[-.86,.42],[.86,.42],[-.86,.05],[.86,.05],[-.86,-.4],[.86,-.4],[-.42,.05],[.42,.05],[0,-.4]];
+ function waterMirrorCoverageTurn(priorDir,dir,camera,balanced,waterDistance){
+  if(!renderedGround||!balanced||waterDistance>5||priorDir.dot(dir)>.985)return false;
+  const cameraPos=camera.position,drop=waterY-cameraPos.y;
+  for(const [x,y] of sight){
+   edge.set(x,y,0,1).applyMatrix4(camera.projectionMatrixInverse);
+   waterRay.set(edge.x,edge.y,edge.z).transformDirection(camera.matrixWorld);
+   const t=drop/waterRay.y;
+   if(t<=0||t>40)continue;
+   const px=cameraPos.x+waterRay.x*t,pz=cameraPos.z+waterRay.z*t;
+   edge.set(px,waterY,pz,1).applyMatrix4(matrix);
+   if(edge.w>0){
+    const u=edge.x/edge.w,v=edge.y/edge.w;
+    if(Math.max(-u,u-1,-v,v-1)<.06)continue; // Current shader still has valid coverage.
+   }
+   const ground=renderedGround(px,pz);
+   if(!Number.isFinite(ground)||ground>waterY-.012)continue;
+   const mx=(px+cameraPos.x)*.5,mz=(pz+cameraPos.z)*.5,mid=renderedGround(mx,mz);
+   if(Number.isFinite(mid)&&mid<cameraPos.y+drop*.5)return true;
+  }
+  return false;
+ }
  const uniforms={tide:{value:0},bankMirror:{value:rt.texture},bankMatrix:{value:matrix},bankOn:{value:0},bankReach:{value:1}};
  waterMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,uniforms);
@@ -56,7 +79,10 @@ export function bankReflection(renderer,scene,waterMat,waterY){
   const next=balanced?'balanced':'high';
   if(quality!==next){quality=next;rt.setSize(balanced?192:384,balanced?120:240);passFrame=-1;lastSource=null;}
   const largeMove=priorLook.distanceToSquared(camera.position)>(balanced?36:7) || (balanced&&priorDir.dot(dir)<.64);
-  if(passFrame>=0&&!largeMove&&(frame-passFrame)<(balanced?32:8))return;
+  // A substantial bank-side turn can expose actual water beyond the cached
+  // camera's image before the ordinary Balanced interval comes due.
+  if(passFrame>=0&&!largeMove&&(frame-passFrame)<(balanced?32:8)&&
+     !waterMirrorCoverageTurn(priorDir,dir,camera,balanced,waterDistance))return;
   passFrame=frame;
   const proof=sourceProof(scene,sourceRevision);
   if(proof===2&&lastSource===sourceRevision&&priorWorld.equals(camera.matrixWorld)&&priorProjection.equals(camera.projectionMatrix)){reused++;return;}
