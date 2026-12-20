@@ -3,6 +3,7 @@ import {MUD_REACH_TILE,haatMud,haatMudMesh} from './haat-mud-reach.mjs';
 import {HAAT_FISHING_TILE,haatFishingMargin,haatFishingMarginMesh} from './haat-fishing-margin.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opposite-fringe.mjs';
 import {HOGLA_TILE,eastHoglaData,eastHoglaMesh,yardSoilMaterial} from './east-hogla-yard.mjs';
+import {EAST_DRYING_TILE,eastCourtSoilMaterial,eastDryingCourtData,eastDryingCourtMesh} from './east-drying-court.mjs';
 import * as T from 'three';
 import {BACKCOUNTRY_TILES,backcountryData,backcountryMesh} from './haat-backcountry.mjs';
 import {VERGE_TILE,BANK_BRIDGE,southBankData,southBankMesh,bankSoilMaterial} from './south-cut-verge.mjs';
@@ -169,7 +170,10 @@ async function start(){
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25',thresholdGround:ground.userData.renderedGround});chunk.add(scenery);scenery.position.set(0,0,0);
-  const verge=verges(tx,tz,data.features,ground.userData.renderedGround),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  const east=key===EAST_DRYING_TILE&&options.get('east-soaking-yard')!=='0'?
+   eastDryingCourtData(ground.userData.renderedGround,sampleAt,data.features,WORLD.waterLevel):null;
+  const verge=verges(tx,tz,data.features,ground.userData.renderedGround,east?.shade),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  if(east){const layer=eastDryingCourtMesh(T,east);if(layer)arrival.push(layer);}
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===HAAT_FRINGE_TILE)arrival.push(oppositeFringeMesh(T,oppositeFringeData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,data.features,WORLD.waterLevel)));
   if(key===HAAT_FISHING_TILE&&options.get('haat-fishing-margin')!=='0'){
@@ -184,7 +188,7 @@ async function start(){
    const shelves=haatMudMesh(T,haatMud(ground.userData.renderedGround,sampleAt,WORLD.waterLevel),haatMudDirt);
    if(shelves)arrival.push(shelves);
   }
-  if(key===HOGLA_TILE){const a=eastHoglaMesh(T,eastHoglaData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,WORLD.waterLevel));if(a){ground.material=hoglaGround??=yardSoilMaterial(terrainMat);arrival.push(a);}}
+  if(key===HOGLA_TILE){const a=eastHoglaMesh(T,eastHoglaData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,WORLD.waterLevel));if(a){ground.material=hoglaGround??=(east?eastCourtSoilMaterial(yardSoilMaterial(terrainMat)):yardSoilMaterial(terrainMat));arrival.push(a);}}
   if(key===COURT_TILE){const a=southwestCourtMesh(T,southwestCourtData(data.features.find(f=>f.id===COURT_STALL),ground.userData.renderedGround,sampleAt));if(a){a.court=true;ground.material=cycleCourtGround??=courtSoilMaterial(terrainMat);arrival.push(a);}}
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.renderedGround,sampleAt,data.features,groveModel));

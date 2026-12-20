@@ -27,7 +27,7 @@ function blades(){const p=[],ix=[],rc=random(174);
   ix.push(j,j+1,j+2,j+1,j+3,j+2,j+2,j+3,j+4);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;
 }
-export function verges(tx,tz,features,renderedGround){
+export function verges(tx,tz,features,renderedGround,localShade=[]){
  // Analytic heights drive placement, but visible roots belong on the indexed mesh.
  // Clumps that extend across a tile border still use the analytic fallback.
  const ground=(x,z,analytic)=>renderedGround?.(x,z)??analytic;
@@ -77,7 +77,7 @@ export function verges(tx,tz,features,renderedGround){
   rows.forEach(([mx,col],i)=>{m.setMatrixAt(i,mx);m.setColorAt(i,col)});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;
   m.castShadow=key!=='clump';m.receiveShadow=true;m.computeBoundingSphere();group.add(m);}
  const shades=[];
- if(shade.size===2)for(const [x,z,size,r] of [[7010.15,4995.3,1.02,.71],[7023.8,5010.5,.86,2.12],[6984.8,4990.6,.92,1.4]]){
+ if(shade.size===2)for(const [x,z,size,r] of [[7010.15,4995.3,1.02,.71],[7023.8,5010.5,.86,2.12],[6984.8,4990.6,.92,1.4],...localShade]){
   if(!owned(x,z)||cull(x,z,features)||sampleAt(x,z).waterDistance<.28)continue;
   const lod=new T.LOD();for(const [id,d] of [['mango-shade',0],['mango-shade-lod1',24]])lod.addLevel(shade.get(id).clone(true),d);
   lod.position.set(x-x0,ground(x,z,heightAt(x,z)),z-z0);lod.scale.setScalar(size);lod.rotation.y=r;group.add(lod);shades.push({x,z,w:.53*size,d:.53*size,yaw:r});
