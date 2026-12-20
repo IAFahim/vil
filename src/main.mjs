@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {northGrove,GROVE_TILE} from './haat-north-grove.mjs';
+import {terrainTriangleSampler} from './haat-south-terrain.mjs';
+import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 import {contextDeckAt,contextGroundAt} from './district-context.mjs';
 import {haatArrivalDistance,haatArrivalGeometry} from './haat-arrival.mjs';
 import {WORLD,GHAT,heightAt,surfaceHeightAt,sampleAt,tileAt,terrainGridAt,ROADS,RIVERS,PONDS} from './world.mjs';
@@ -17,6 +20,7 @@ if(view) start().catch(e=>{console.error(e);$('status').textContent='';$('fault'
 async function start(){
  const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');let reflectionRevision=0;
  const options=new URLSearchParams(location.search),teaEnabled=options.get('tea-detail')==='1';
+ const groveModel=options.get('haat-north-grove')==='1'?await new GLTFLoader().loadAsync(new URL('../assets/districts/haat-north-grove/delta-do-chala-lod2.glb',import.meta.url).href).then(r=>r.scene).catch(e=>{console.warn('North-bank garden asset unavailable',e);return null;}):null;
  let fine=options.get('detail')==='high',teaSlot=null,teaLayer=null,teaImport=null,teaError='',teaQuiet=0;
  view.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));view.outputColorSpace=T.SRGBColorSpace;
  view.toneMapping=T.ACESFilmicToneMapping;view.toneMappingExposure=1.04;
@@ -68,7 +72,9 @@ async function start(){
    p.push(x-x0,grid.refined?grid.heightAt(x,z):s.height,z-z0);col.push(c.r,c.g,c.b);field.push(s.kind==='field'?1:0);
    if(i&&j){const d=j*span+i,a=d-span-1,b=d-span,e=d-1;ix.push(a,e,b,b,e,d)}}
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('field',new T.Float32BufferAttribute(field,1));g.setIndex(ix);g.computeVertexNormals();
-  const mesh=new T.Mesh(g,terrainMat);mesh.receiveShadow=true;return mesh;
+  const mesh=new T.Mesh(g,terrainMat);mesh.receiveShadow=true;
+  if(groveModel&&tx+','+tz===GROVE_TILE)mesh.userData.groveGround=terrainTriangleSampler(g.attributes.position.array,span,x0,z0);
+  return mesh;
  }
  const strips=new Map();
  ROADS.forEach(line=>{
@@ -129,6 +135,7 @@ async function start(){
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled});chunk.add(scenery);scenery.position.set(0,0,0);
   if(teaEnabled&&scenery.userData.teaCounter)teaSlot=scenery.userData.teaCounter;
   const verge=verges(tx,tz,data.features),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.groveGround,sampleAt,data.features,groveModel));
   for(const a of arrival)chunk.add(a.mesh);
   chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]});made++;reflectionRevision++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
  }
