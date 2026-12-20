@@ -13,7 +13,22 @@ export function installDistricts(scene,ui){
  const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,amount:0,reveal:null,
   ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
   placement:tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
- let serial=0;
+ let serial=0,pendingKashbank=null;
+ function finishAtlas(job){
+  if(pendingKashbank!==job)return;
+  pendingKashbank=null;
+  clearTimeout(job.timer);
+  job.place.button?.removeAttribute('aria-busy');
+ }
+ function cancelFocus(){
+  serial++;
+  const job=pendingKashbank;
+  if(!job)return;
+  finishAtlas(job);
+  job.controller.abort();
+  if(job.place.distance>KASHBANK_RANGE.evict)releaseScoped(job.place);
+  ui.note?.('Kashbank travel cancelled.');
+ }
  function showScoped(p,visible){
   if(p.asset.visible===visible)return;
   p.asset.visible=visible;
@@ -108,11 +123,43 @@ export function installDistricts(scene,ui){
  async function focus(id){
   const p=places.find(p=>p.def.id===id);if(!p)return false;
   if(p.def===KASHBANK){
-   serial++;p.error=false;p.errorText='';
+   if(pendingKashbank)return false;
+   const t=++serial,controller=new AbortController(),signal=controller.signal;
+   const job={place:p,controller,timer:setTimeout(()=>controller.abort('timeout'),30000)};
+   pendingKashbank=job;p.error=false;p.errorText='';
+   p.button?.setAttribute('aria-busy','true');
+   ui.note?.('Preparing Kashbank River Court and nearby terrain…',true);
    const [x,z]=districtToWorld(p.placement,...p.def.spawn),[lx,lz]=districtToWorld(p.placement,...p.def.look);
-   ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:-.05,label:'Kashbank River Court · follow the levee path west'});
-   return true;
+   try{
+    const model=async()=>{
+     if(p.task&&p.abort?.signal.aborted)await p.task;
+     signal.throwIfAborted();
+     const asset=p.asset??await (p.task??loadScoped(p));
+     if(!asset)throw Error('Kashbank model refused');
+    };
+    // The existing camera remains in control until both destination parts are ready.
+    const [,commitTerrain]=await Promise.race([
+     Promise.all([model(),ui.prepareAtlasTerrain(x,z,signal)]),
+     new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))
+    ]);
+    if(t!==serial||signal.aborted)return false;
+    if(!p.scope.safe(x,z,sampleAt(x,z).surfaceHeight,false))throw Error('No safe Kashbank entrance');
+    p.distance=Math.hypot(p.def.x-x,p.def.z-z);
+    p.wanted=true;p.deferred=false;p.close=kashbankNear(p.distance,false);p.scope.detail(p.close);
+    // Activate terrain before exposing the scene. This block finishes before the browser can draw.
+    commitTerrain();showScoped(p,true);finishAtlas(job);
+    ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:-.05,label:'Kashbank River Court · follow the levee path west'},true);
+    return true;
+   }catch(e){
+    if(t===serial){
+     finishAtlas(job);controller.abort();
+     if(p.distance>KASHBANK_RANGE.evict)releaseScoped(p);
+     ui.note?.(e==='timeout'?'Kashbank is taking too long. Choose it again to retry.':'Kashbank could not open. Choose it again to retry.');
+    }
+    return false;
+   }
   }
+  if(pendingKashbank)cancelFocus();
   const t=++serial,button=p.button;
   if(button)button.setAttribute('aria-busy','true');
   ui.note?.('Opening '+p.def.atlas.toLowerCase()+'…');
@@ -139,12 +186,15 @@ export function installDistricts(scene,ui){
  }
  return {
   focus,
-  cancelFocus(){serial++;},
+  cancelFocus,
   update(x,z,overview){
    for(const p of places){
     if(p.def===KASHBANK){
      p.distance=Math.hypot(p.def.x-x,p.def.z-z);
-     if(p.distance>KASHBANK_RANGE.evict){releaseScoped(p);p.wanted=false;p.error=false;p.errorText='';continue;}
+     if(p.distance>KASHBANK_RANGE.evict){
+      if(!pendingKashbank){releaseScoped(p);p.wanted=false;p.error=false;p.errorText='';}
+      continue;
+     }
      p.wanted=p.distance<=(p.asset?.visible?KASHBANK_RANGE.hide:KASHBANK_RANGE.show);
      if(p.asset)refreshScoped(p,x,z,overview);
      else if(p.distance<=KASHBANK_RANGE.fetch&&!p.task&&!p.error)void loadScoped(p);

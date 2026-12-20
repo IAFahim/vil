@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stageAtlasWindow} from './atlas-terrain.mjs';
 import {paddyMesh,PADDY_TILE} from './kashbank-paddy.mjs';
 import {teaApronMesh} from './bazaar-tea-apron.mjs';
 import {northGrove,GROVE_TILE} from './haat-north-grove.mjs';
@@ -146,33 +147,72 @@ async function start(){
   },dispose(){for(const g of lod.values())g.dispose();}};
  }
  const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
- function build(tx,tz){const timer=performance.now(),key=tx+','+tz;if(zones.has(key))return;
+ function createChunk(tx,tz){
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
+  const key=tx+','+tz;
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0'});chunk.add(scenery);scenery.position.set(0,0,0);
-  if(teaEnabled&&scenery.userData.teaCounter)teaSlot=scenery.userData.teaCounter;
   const verge=verges(tx,tz,data.features),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.groveGround,sampleAt,data.features,groveModel));
   if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}
   for(const a of arrival)chunk.add(a.mesh);
-  chunk.add(verge);scene.add(chunk);zones.set(key,{chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]});made++;reflectionRevision++;longestTileMs=Math.max(longestTileMs,performance.now()-timer);
+  chunk.add(verge);return {chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]};
  }
- function stream(x,z,flush=false){const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz;
-  if(!flush&&id===prevKey)return;prevKey=id;queue=[];wanted=new Set();
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let nx=tx+i,nz=tz+j;if(nx<0||nz<0||nx>=W/U||nz>=D/U)continue;let k=nx+','+nz;wanted.add(k);if(!zones.has(k))queue.push([nx,nz]);}
-  queue.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
-  for(const [k,v] of zones)if(!wanted.has(k)){if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;scene.remove(v.chunk);v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();for(const a of v.arrival)a.dispose();zones.delete(k);dropped++;reflectionRevision++;}
-  if(!zones.has(id))build(tx,tz);
+ function mountChunk(key,v){
+  if(teaEnabled&&v.scenery.userData.teaCounter)teaSlot=v.scenery.userData.teaCounter;
+  scene.add(v.chunk);zones.set(key,v);made++;reflectionRevision++;
  }
- function valid(x,z,from=null){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
+ function build(tx,tz){const timer=performance.now(),key=tx+','+tz;if(zones.has(key))return;
+  mountChunk(key,createChunk(tx,tz));longestTileMs=Math.max(longestTileMs,performance.now()-timer);
+ }
+ function discardChunk(v){
+  v.ground.geometry.dispose();v.road?.geometry.dispose();v.scenery.userData.discard();v.verge.userData.dispose();for(const a of v.arrival)a.dispose();
+ }
+ function evictExcept(keep){
+  for(const [k,v] of zones)if(!keep.has(k)){
+   if(teaSlot&&v.scenery.userData.teaCounter===teaSlot)teaSlot=null;
+   scene.remove(v.chunk);discardChunk(v);zones.delete(k);dropped++;reflectionRevision++;
+  }
+ }
+ function tileWindow(x,z){
+  const tx=lim(Math.floor(x/U),0,W/U-1),tz=lim(Math.floor(z/U),0,D/U-1),id=tx+','+tz,pairs=[];
+  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const nx=tx+i,nz=tz+j;if(nx>=0&&nz>=0&&nx<W/U&&nz<D/U)pairs.push([nx,nz]);}
+  pairs.sort((a,b)=>Math.hypot((a[0]+.5)*U-x,(a[1]+.5)*U-z)-Math.hypot((b[0]+.5)*U-x,(b[1]+.5)*U-z));
+  return {tx,tz,id,pairs,keys:new Set(pairs.map(p=>p.join(',')))};
+ }
+ function stream(x,z,flush=false){
+  const id=lim(Math.floor(x/U),0,W/U-1)+','+lim(Math.floor(z/U),0,D/U-1);
+  if(!flush&&id===prevKey)return;
+  const next=tileWindow(x,z);prevKey=id;wanted=next.keys;queue=next.pairs.filter(p=>!zones.has(p.join(',')));
+  evictExcept(wanted);if(!zones.has(id))build(next.tx,next.tz);
+ }
+ let atlasTerrain=null;
+ function prepareAtlasTerrain(x,z,signal){
+  return stageAtlasWindow(tileWindow(x,z),zones,signal,{
+   progress:state=>{atlasTerrain=state;},
+   done:state=>{if(atlasTerrain===state)atlasTerrain=null;},
+   nextFrame:()=>new Promise(resolve=>requestAnimationFrame(resolve)),
+   build(tx,tz){
+    const timer=performance.now(),chunk=createChunk(tx,tz);
+    longestTileMs=Math.max(longestTileMs,performance.now()-timer);return chunk;
+   },
+   drop:discardChunk,valid:prepared=>valid(x,z,null,prepared),
+   swap(target,prepared){
+    evictExcept(target.keys);
+    for(const [k,v] of prepared){if(zones.has(k))discardChunk(v);else mountChunk(k,v);}
+    prevKey=target.id;wanted=target.keys;queue=[];
+   }
+  });
+ }
+ function valid(x,z,from=null,terrainWindow=zones){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
   const q=navSample(x,z);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
   const blocked=o=>{let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
    return Math.abs(dx*c-dz*s)<o.w*.5+.28&&Math.abs(dx*s+dz*c)<o.d*.5+.28;};
   for(const {rows,xmin,xmax,zmin,zmax} of districtSolids.values())if(x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax&&rows.some(blocked))return false;
   const tx=Math.floor(x/U),tz=Math.floor(z/U);
-  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){let zone=zones.get((tx+i)+','+(tz+j));
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){let zone=terrainWindow.get((tx+i)+','+(tz+j));
    for(const o of zone?.colliders??[])if(blocked(o))return false;}
   return true;
  }
@@ -197,13 +237,14 @@ async function start(){
     c.beginPath();line.points.forEach((p,i)=>i?c.lineTo(p.x*sx,p.z*sz):c.moveTo(p.x*sx,p.z*sz));c.stroke();}
   }ctx.drawImage(atlasBase,0,0);districts?.drawMap?.(ctx,sx,sz);const xx=x*sx,zz=z*sz;ctx.fillStyle='#f5de9f';ctx.strokeStyle='#24372c';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(xx,zz,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
  }
- function landing(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=7008.4;z=5001.0;yaw=-1.29;pitch=-.07;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Canal approach · tea kiosk and ghat');}
- function bank(){overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
+ function landing(){districts?.cancelFocus?.();overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=7008.4;z=5001.0;yaw=-1.29;pitch=-.07;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Canal approach · tea kiosk and ghat');}
+ function bank(){districts?.cancelFocus?.();overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
   if(!pos){status('Bank viewpoint is not accessible');return;}[x,z]=pos;yaw=-.47;pitch=-.11;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Bank overlook · village waterfront');}
  $('bank').onclick=bank;$('quality').onclick=()=>detail();$('landing').onclick=landing;$('market').onclick=()=>{atlas(false);reset();};
  $('map').addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect();let xx=(e.clientX-b.left)/b.width*W,zz=(e.clientY-b.top)/b.height*D;
   const id=districts?.spotAt?.(xx/W*e.currentTarget.width,zz/D*e.currentTarget.height,e.currentTarget.width/W,e.currentTarget.height/D);
   if(id){Promise.resolve(districts.focus(id)).catch(()=>status('This landmark could not load. The rest of the atlas is still available.'));return;}
+  districts?.cancelFocus?.();
   const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;stream(x,z,true);
   // Newly streamed geometry can contain a house not known before travel: move clear of its walls.
   if(!overview&&!valid(x,z)){let clear=dry(x,z);if(clear)[x,z]=clear;}eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);atlas(false);status('Atlas travel complete');});
@@ -223,9 +264,12 @@ async function start(){
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;view.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();};
  resize();window.addEventListener('resize',resize);
  const ui={setSolids,setFloor:(id,fn)=>typeof fn==='function'?districtFloors.set(id,fn):districtFloors.delete(id),
-  note:(msg)=>status(String(msg)),invalidateShadows:()=>{lastShadowTiles=-1;reflectionRevision++;},atlasClose:()=>atlas(false),teleport:spot=>{
+  note:(msg,hold=false)=>status(String(msg),hold?0:2000),invalidateShadows:()=>{lastShadowTiles=-1;reflectionRevision++;},atlasClose:()=>atlas(false),
+  prepareAtlasTerrain,teleport:(spot,prepared=false)=>{
    if(![spot.x,spot.z].every(Number.isFinite))throw new Error('Invalid district destination');
-   stream(spot.x,spot.z,true);const dest=dry(spot.x,spot.z);if(!dest)throw new Error('No walkable landmark entrance');
+   let dest;
+   if(prepared){dest=[spot.x,spot.z];}
+   else{stream(spot.x,spot.z,true);dest=dry(spot.x,spot.z);if(!dest)throw new Error('No walkable landmark entrance');}
    [x,z]=dest;yaw=Number.isFinite(spot.yaw)?spot.yaw:yaw;pitch=Number.isFinite(spot.pitch)?spot.pitch:-.06;
    overview=false;eyeY=navSample(x,z).surfaceHeight+eye;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';atlas(false);
    status(spot.label||'Landmark');lastShadowTiles=-1;
@@ -235,7 +279,7 @@ async function start(){
  await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.
  for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
- const stats=()=>({ready,frame,tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ const stats=()=>({ready,frame,atlasTerrain:atlasTerrain&&{...atlasTerrain},tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
  const frustum=new T.Frustum(),tmp=new T.Matrix4();
  function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
