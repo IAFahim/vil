@@ -1,3 +1,4 @@
+import {seatMarketLoading} from './market-loading-ground.mjs';
 import {WEAVER,weaverRecipe} from './union-weaver.mjs';
 import {gardenPathDef} from './riverside-learning-garden.mjs';
 import {DISTRICTS,districtToLocal,districtToWorld,districtTerrainHeightAt} from './districts.mjs';
@@ -79,13 +80,13 @@ const tuft=(x,y,z,w,h,d,color)=>({shape:'tuft',point:[x,y,z],scale:[w,h,d],color
 const hit=(x,z,w,d,yaw=0)=>({x,z,w,d,yaw});
 const recipes={};
 const recipe=(id,fn)=>{
- const parts=[],solids=[],q={box:(...a)=>parts.push(box(...a)),beam:(...a)=>parts.push(beam(...a)),
+ const parts=[],solids=[],sections={},q={section:k=>{sections[k]=parts.length;},box:(...a)=>parts.push(box(...a)),beam:(...a)=>parts.push(beam(...a)),
   sack:(x,y,z,s,c=i=>i?palette.dark:palette.jute)=>{
    parts.push(tuft(x,y+.22*s,z,.24*s,.25*s,.21*s,c(0)));
    parts.push(box(x,y+.421*s,z,.082*s,.065*s,.077*s,c(1)));
   },
   hit:(...a)=>solids.push(hit(...a))};
- fn(q);recipes[id]=Object.freeze({parts:Object.freeze(parts),solids:Object.freeze(solids)});
+ fn(q);recipes[id]=Object.freeze({parts:Object.freeze(parts),solids:Object.freeze(solids),...(Object.keys(sections).length?{sections:Object.freeze(sections)}:{})});
 };
 recipe('school-perch',({box,beam,hit})=>{
  for(const x of [-1.68,-.55]){
@@ -115,7 +116,8 @@ recipe('school-perch',({box,beam,hit})=>{
   hit(cx,cz,.18,1.66);
  }
 });
-recipe('loading-goods',({box,beam,sack,hit})=>{
+recipe('loading-goods',({box,beam,sack,hit,section})=>{
+ section('cart');
  const w=palette.edge,k=palette.dark;
  box(-.48,.40,.18,1.41,.13,1.25,w);
  for(const x of [-1.07,.11])box(x,.52,.18,.10,.24,1.25,palette.brown);
@@ -127,6 +129,7 @@ recipe('loading-goods',({box,beam,sack,hit})=>{
  }
  sack(-.76,.48,-.05,1.05);sack(-.25,.48,.13,1.1);sack(-.66,.48,.49,.91);
  for(const z of [-.53,.26]){
+  section(z<0?'first':'second');
   box(.81,.21,z,.62,.44,.61,w);
   for(const v of [-.24,0,.24])box(.81+v,.224,z-.314,.044,.43,.036,k);
   for(const x of [.62,.99])box(x,.447,z,.09,.022,.62,k);
@@ -213,4 +216,22 @@ recipe('cargo-dingi',({box,beam,sack})=>{
  box(.14,.232,-1.23,.43,.29,.40,palette.edge);box(.14,.383,-1.23,.48,.052,.46,palette.jute);
  beam(A(-.39,.24,-1.57),A(-.42,.39,1.50),.059,palette.edge);box(-.42,.386,1.40,.19,.045,.47,palette.brown,0,0,.05);
 });
-export const contextRecipe=art=>art===WEAVER.art?weaverRecipe:recipes[art];
+const goods=spec.find(f=>f.art==='loading-goods');
+export function contextRecipe(art,{feature,bedRange,sampleAt}={}){
+ if(art===WEAVER.art)return weaverRecipe;
+ const recipe=recipes[art];
+ if(art!==goods.art||feature?.id!==goods.id||feature.grade!==goods.grade||!sampleAt||
+    ![feature.x,feature.y,feature.z,feature.rotation].every(Number.isFinite)||
+    Math.hypot(feature.x-goods.x,feature.z-goods.z)>.001||Math.abs(feature.rotation-goods.rotation)>1e-8)return recipe;
+ const protectsPath=(x,z)=>{
+  if(contextDeckAt(x,z)!==null)return false;
+  const q=sampleAt(x,z);if(!q||!(q.waterDistance>2&&q.roadDistance>.8))return false;
+  const [u,v]=districtToLocal(haat,x,z);
+  return contextPathDef(haat).paths.every(p=>p.points.slice(1).every(([a,b],i)=>{
+   const [d,e]=p.points[i],dx=a-d,dz=b-e;
+   const t=Math.max(0,Math.min(1,((u-d)*dx+(v-e)*dz)/(dx*dx+dz*dz)));
+   return Math.hypot(u-d-t*dx,v-e-t*dz)>p.width/2+.30;
+  }));
+ };
+ return seatMarketLoading(recipe,feature,bedRange,protectsPath);
+}

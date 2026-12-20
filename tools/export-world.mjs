@@ -381,7 +381,11 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
    const m=glb.mat('Working dingi | material atlas',[255,255,255],DINGI_ROUGHNESS),material=glb.g.materials[m];material.doubleSided=true;
    material.pbrMetallicRoughness.baseColorTexture={index};
    art=glb.mesh('Moored working dingi',[glb.prim(a,m)]);
-  }else if(art===undefined){art=glb.mesh(f.style,[glb.prim(contextGeometry(f.art),mKit)]);prototypes.set(f.art,art);}
+  }else if(art===undefined){
+   const recipe=contextRecipe(f.art,f.art==='loading-goods'?{feature:f,sampleAt:api.sampleAt,
+    bedRange:(...args)=>bridgeBedRange(api.WORLD,api.terrainGridAt,N,...args)}:undefined);
+   art=glb.mesh(f.style,[glb.prim(contextGeometry(f.art,recipe),mKit)]);prototypes.set(f.art,art);
+  }
   glb.node({name:named(f.id),mesh:art,translation:[f.x-ox,f.y,f.z-oz],
    rotation:[0,Math.sin(f.rotation*.5),0,Math.cos(f.rotation*.5)],extras:{kind:f.kind,contextArt:f.art}},objects);
   modeled++;continue;

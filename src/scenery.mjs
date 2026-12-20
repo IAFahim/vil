@@ -5,7 +5,7 @@ import {broadleafRecipe,boughGeometry,leafSprayTexture} from './broadleaf-crowns
 import {gableFaces} from './roof-gables.mjs';
 import {dressUnits} from './instance-shapes.mjs';
 import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
-import {WORLD,heightAt as worldHeightAt,terrainGridAt} from './world.mjs';
+import {WORLD,heightAt as worldHeightAt,sampleAt as worldSampleAt,terrainGridAt} from './world.mjs';
 import {steepPlinth,plinthCourses} from './steep-road-plinth.mjs';
 import {isDoorCourt,doorCourtMesh,doorCourtFloor} from './kashbank-doorcourt.mjs';
 import {districtTerrainHeightAt} from './districts.mjs';
@@ -115,7 +115,8 @@ export function makeScenery(features,origin,heightAt,opts={}){
    if(f.id===WORKING_DINGI_ID&&f.art==='cargo-dingi'){
     const mesh=workingDingiMesh();mesh.matrixAutoUpdate=false;mesh.matrix.copy(b);group.add(mesh);continue;
    }
-   const recipe=contextRecipe(f.art);
+   const recipe=contextRecipe(f.art,f.art==='loading-goods'&&opts.loadingGoodsGround!==false?
+    {feature:f,bedRange:sceneryBedRange,sampleAt:worldSampleAt}:undefined);
    if(!recipe)throw Error('Unknown context art: '+f.art);
    for(const p of recipe.parts){
     if(p.shape==='beam')beam(b,p.a,p.b,p.w,p.color);
