@@ -2,6 +2,7 @@ import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opp
 import * as T from 'three';
 import {VERGE_TILE,BANK_BRIDGE,southBankData,southBankMesh,bankSoilMaterial} from './south-cut-verge.mjs';
 import {stageAtlasWindow} from './atlas-terrain.mjs';
+import {commitAtlasDestination,NO_ATLAS_LANDING,renderedShoreClear} from './atlas-raw-destination.mjs';
 import {paddyMesh,PADDY_TILE} from './kashbank-paddy.mjs';
 import {teaApronMesh} from './bazaar-tea-apron.mjs';
 import {northGrove,GROVE_TILE} from './haat-north-grove.mjs';
@@ -194,7 +195,7 @@ async function start(){
   evictExcept(wanted);if(!zones.has(id))build(next.tx,next.tz);
  }
  let atlasTerrain=null;
- function prepareAtlasTerrain(x,z,signal){
+ function prepareAtlasTerrain(x,z,signal,validate=prepared=>valid(x,z,null,prepared)){
   return stageAtlasWindow(tileWindow(x,z),zones,signal,{
    progress:state=>{atlasTerrain=state;},
    done:state=>{if(atlasTerrain===state)atlasTerrain=null;},
@@ -203,7 +204,7 @@ async function start(){
     const timer=performance.now(),chunk=createChunk(tx,tz);
     longestTileMs=Math.max(longestTileMs,performance.now()-timer);return chunk;
    },
-   drop:discardChunk,valid:prepared=>valid(x,z,null,prepared),
+   drop:discardChunk,valid:validate,
    swap(target,prepared){
     evictExcept(target.keys);
     for(const [k,v] of prepared){if(zones.has(k))discardChunk(v);else mountChunk(k,v);}
@@ -224,12 +225,22 @@ async function start(){
  let x=WORLD.spawn.x,z=WORLD.spawn.z,yaw=.98,pitch=-.045,overview=false,eye=1.67,eyeY=surfaceHeightAt(x,z)+eye,walkPhase=0,ready=false,drag=null,frame=0,clock=0,msgTimer=null;
  let atlasBase=null;const keys=new Set();const status=(s,ms=2000)=>{clearTimeout(msgTimer);$('status').textContent=s;if(ms)msgTimer=setTimeout(()=>{$('status').textContent=''},ms)};
  function reset(){districts?.cancelFocus?.();atlas(false);overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=WORLD.spawn.x;z=WORLD.spawn.z;yaw=.98;pitch=-.045;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);status('Bazaar junction · canal landing to the east');}
- function dry(xx,zz){xx=lim(xx,1,W-1);zz=lim(zz,1,D-1);
-  const usable=(a,b)=>a>=1&&a<=W-1&&b>=1&&b<=D-1&&valid(a,b);
+ function dry(xx,zz,tiles=zones,stagedShore=false){xx=lim(xx,1,W-1);zz=lim(zz,1,D-1);
+  const usable=(a,b)=>a>=1&&a<=W-1&&b>=1&&b<=D-1&&valid(a,b,null,tiles)&&(!stagedShore||stagedBank(a,b,tiles));
   if(usable(xx,zz))return [xx,zz];for(let r=2;r<=240;r+=3)for(let i=0;i<18;i++){let a=xx+Math.cos(i*Math.PI/9)*r,b=zz+Math.sin(i*Math.PI/9)*r;if(usable(a,b))return[a,b];}return null;
  }
- function atlas(on=$('mapPanel').hidden){if(!on)districts?.cancelFocus?.();$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
- function fly(){districts?.cancelFocus?.();if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
+ function stagedBank(x,z,tiles){
+  const q=navSample(x,z);
+  if(q.waterDistance>12||q.ghat||q.bridge||q.contextDeck||q.districtFloor)return true;
+  return renderedShoreClear([x,z],WORLD.waterLevel,(a,b)=>{
+   const tx=Math.floor(a/U),tz=Math.floor(b/U),ground=tiles.get(tx+','+tz)?.ground;
+   if(!ground)return null;
+   const sample=ground.userData.renderedGround??=terrainTriangleSampler(ground.geometry.attributes.position.array,terrainGridAt(tx,tz,32).xs.length,tx*U,tz*U);
+   return sample(a,b);
+  });
+ }
+ function atlas(on=$('mapPanel').hidden){if(!on){cancelRawAtlas();districts?.cancelFocus?.();}$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
+ function fly(){cancelRawAtlas();districts?.cancelFocus?.();if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
   overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':'Walking');}
  function detail(toggle=true){if(toggle)fine=!fine;$('quality').textContent=fine?'Detail: High':'Detail: Balanced';lastShadowTiles=-1;if(toggle){status(fine?'High detail · full distant foliage and bank reflections':'Balanced · distance LOD, cached near-bank reflections');}}
  detail(false);
@@ -243,16 +254,48 @@ async function start(){
   }ctx.drawImage(atlasBase,0,0);districts?.drawMap?.(ctx,sx,sz);const xx=x*sx,zz=z*sz;ctx.fillStyle='#f5de9f';ctx.strokeStyle='#24372c';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(xx,zz,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
  }
  function landing(){districts?.cancelFocus?.();overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';x=7008.4;z=5001.0;yaw=-1.29;pitch=-.07;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Canal approach · tea kiosk and ghat');}
- function bank(){districts?.cancelFocus?.();overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
+ function bank(){cancelRawAtlas();districts?.cancelFocus?.();overview=false;$('mode').textContent='WALK';$('flight').innerHTML='Overview <kbd>F</kbd>';const pos=dry(7015.7,5006.2);
   if(!pos){status('Bank viewpoint is not accessible');return;}[x,z]=pos;yaw=-.47;pitch=-.11;eyeY=surfaceHeightAt(x,z)+eye;stream(x,z,true);atlas(false);status('Bank overlook · village waterfront');}
  $('bank').onclick=bank;$('quality').onclick=()=>detail();$('landing').onclick=landing;$('market').onclick=()=>{atlas(false);reset();};
- $('map').addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect();let xx=(e.clientX-b.left)/b.width*W,zz=(e.clientY-b.top)/b.height*D;
+ let rawAtlasJob=null;
+ function finishRawAtlas(job,abort=false){
+  if(rawAtlasJob!==job)return false;
+  rawAtlasJob=null;clearTimeout(job.timer);$('map').removeAttribute('aria-busy');
+  if(abort)job.controller.abort();
+  return true;
+ }
+ function cancelRawAtlas(){
+  if(rawAtlasJob&&finishRawAtlas(rawAtlasJob,true))status('Atlas travel cancelled.');
+ }
+ async function rawAtlasTravel(xx,zz){
+  const mode=overview,key=[xx,zz,mode].join(',');
+  if(rawAtlasJob?.key===key)return;
+  cancelRawAtlas();districts?.cancelFocus?.();
+  const start=mode?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);
+  if(!start){status('No nearby accessible bank. Choose another location.');return;}
+  const controller=new AbortController(),job={key,controller,timer:0};
+  rawAtlasJob=job;$('map').setAttribute('aria-busy','true');status('Preparing nearby terrain…',0);
+  job.timer=setTimeout(()=>{
+   if(finishRawAtlas(job,true))status('This destination is taking too long. Choose it again to retry.');
+  },30000);
+  try{
+   const destination=await commitAtlasDestination(start,mode,controller.signal,{
+    prepare:([a,b],signal,validate)=>prepareAtlasTerrain(a,b,signal,validate),
+    owner:([a,b])=>Math.floor(a/U)+','+Math.floor(b/U),project:([a,b],tiles)=>dry(a,b,tiles,true)
+   });
+   if(!finishRawAtlas(job))return;
+   [x,z]=destination;eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);
+   lastShadowTiles=-1;atlas(false);status('Atlas travel complete');
+  }catch(e){
+   if(finishRawAtlas(job,true))status(e===NO_ATLAS_LANDING?'No nearby accessible bank. Choose another location.':'This destination could not load. Choose it again to retry.');
+  }
+ }
+ $('districtSpots').addEventListener('click',cancelRawAtlas,true);
+ $('map').addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect();const xx=(e.clientX-b.left)/b.width*W,zz=(e.clientY-b.top)/b.height*D;
   const id=districts?.spotAt?.(xx/W*e.currentTarget.width,zz/D*e.currentTarget.height,e.currentTarget.width/W,e.currentTarget.height/D);
-  if(id){Promise.resolve(districts.focus(id)).catch(()=>status('This landmark could not load. The rest of the atlas is still available.'));return;}
-  districts?.cancelFocus?.();
-  const destination=overview?[lim(xx,1,W-1),lim(zz,1,D-1)]:dry(xx,zz);if(!destination){status('No nearby accessible bank. Choose another location.');return;}[x,z]=destination;stream(x,z,true);
-  // Newly streamed geometry can contain a house not known before travel: move clear of its walls.
-  if(!overview&&!valid(x,z)){let clear=dry(x,z);if(clear)[x,z]=clear;}eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);atlas(false);status('Atlas travel complete');});
+  if(id){cancelRawAtlas();Promise.resolve(districts.focus(id)).catch(()=>status('This landmark could not load. The rest of the atlas is still available.'));return;}
+  void rawAtlasTravel(xx,zz);
+ });
  function look(dx,dy){yaw-=dx*.0022;pitch=lim(pitch-dy*.0022,-1.29,1.28);}
  function enter(){canvas.focus();try{const p=canvas.requestPointerLock?.();p?.catch(()=>status('Drag the view to look around.'));}catch{status('Drag the view to look around.');}}
  $('start').onclick=enter;$('atlas').onclick=()=>atlas();$('closeMap').onclick=()=>atlas(false);$('flight').onclick=fly;$('light').onclick=daylight;$('home').onclick=reset;$('help').onclick=()=>{$('hint').hidden=!$('hint').hidden;};
