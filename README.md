@@ -20,6 +20,10 @@ The market now distinguishes open daylight from shade under the zinc roof. Its c
 
 Canal Market’s bank now changes from damp silt at the waterline to drier ground above it. At **Riverside school**, walk from the road past a shaded bottle-gourd trellis and two teaching beds to the classroom or ramp. The school garden and paths are included when you export tile `33,30` with the existing glTF exporter.
 
+![Balanced lighting before and after near-bank canal reflections](docs/previews/balanced-canal-water-preview.webp)
+
+In Balanced detail, the near canal now reflects the real grove and sky, with moving ripples. The reflection stays off inland; the live Pages build is unchanged.
+
 ## Take it into your game
 
 - [Environment export and import instructions](docs/export.md): self-contained glTF 2.0 chunks and placement data, with selectable bounds. Start with a single district before exporting the region.

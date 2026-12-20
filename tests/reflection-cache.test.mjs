@@ -10,11 +10,11 @@ function fixture(){
  const old={name:'caller target'},states=[];let target=old;
  const renderer={getRenderTarget:()=>target,setRenderTarget:t=>target=t,clippingPlanes:[],shadowMap:{autoUpdate:false},clear(){},render(s,cam){
   assert.equal(s,scene);assert(!water.visible,'source pass must not sample its own image');assert.notEqual(target,old);
-  states.push({matrix:cam.matrixWorld.elements.slice(),projection:cam.projectionMatrix.elements.slice(),visible:scene.children.filter(z=>z.visible).length});
+  states.push({matrix:cam.matrixWorld.elements.slice(),projection:cam.projectionMatrix.elements.slice(),visible:scene.children.filter(z=>z.visible).length,width:target.width,height:target.height});
  }};
  const mat=new T.MeshStandardMaterial(),reflect=bankReflection(renderer,scene,mat,.6);
  const shader={vertexShader:'#include <worldpos_vertex>',fragmentShader:'#include <normal_fragment_maps>\n#include <opaque_fragment>',uniforms:{}};mat.onBeforeCompile(shader);
- const run=(f,revision=0,skip=false)=>{reflect.update(camera,f,f/60,3,[water],skip,revision);assert.equal(target,old);assert(water.visible);};
+ const run=(f,revision=0,skip=false,balanced=false,distance=3)=>{reflect.update(camera,f,f/60,distance,[water],skip,revision,balanced);assert.equal(target,old);assert(water.visible);};
  return {run,camera,scene,states,uniforms:shader.uniforms};
 }
 test('only one static reflection scene draw in 128 displayed frames, water ripples keep changing',()=>{
@@ -57,4 +57,19 @@ test('unknown custom shading conservatively refreshes; known static shading noti
  m.userData.staticReflection=true;x.run(33,3);x.run(41,3);assert.equal(x.states.length,5);
  const base=new T.MeshStandardMaterial();o.material=base;x.run(49,3);x.run(57,3);assert.equal(x.states.length,6);
  base.color.r=.31;x.run(65,3);assert.equal(x.states.length,7);
+});
+
+test('Balanced draws actual water at quarter pixel count near shore, never at spawn or inland',()=>{
+ const x=fixture();for(let f=0;f<160;f++){x.camera.position.x+=.025;x.run(f,1,false,true,12);}
+ assert.equal(x.states.length,5);assert(x.states.every(s=>s.width===192&&s.height===120));
+ x.run(161,1,false,true,25.198542809);assert.equal(x.uniforms.bankOn.value,0);assert.equal(x.states.length,5);
+ x.run(162,1,false,true,20);assert.equal(x.uniforms.bankOn.value,1);assert(x.uniforms.bankReach.value>0&&x.uniforms.bankReach.value<1);
+ x.run(163,1,false,true,24);assert.equal(x.uniforms.bankOn.value,0);
+ x.run(164,1,false,false,20);assert.equal(x.states.at(-1).width,384);assert.equal(x.uniforms.bankReach.value,1);
+});
+test('Balanced capture is reused at rest, refreshed on facing reversal, and disabled by skip',()=>{
+ const x=fixture();for(let f=0;f<97;f++)x.run(f,2,false,true);assert.equal(x.states.length,1);
+ x.camera.rotation.y+=Math.PI;x.run(97,2,false,true);assert.equal(x.states.length,2);
+ x.run(98,2,true,true);assert.equal(x.uniforms.bankOn.value,0);
+ x.run(99,2,false,true);assert.equal(x.states.length,3);
 });

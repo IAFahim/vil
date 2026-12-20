@@ -166,7 +166,7 @@ async function start(){
  function atlas(on=$('mapPanel').hidden){if(!on)districts?.cancelFocus?.();$('mapPanel').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mapDraw();$('closeMap').focus();}}
  function fly(){districts?.cancelFocus?.();if(overview){const landing=dry(x,z);if(!landing){status('No accessible ground here. Choose a bank in the atlas.');return;}[x,z]=landing;}
   overview=!overview;pitch=overview?-.54:-.045;$('mode').textContent=overview?'SURVEY':'WALK';$('flight').innerHTML=overview?'Walk <kbd>F</kbd>':'Overview <kbd>F</kbd>';eyeY=navSample(x,z).surfaceHeight+(overview?48:eye);status(overview?'Survey view · Shift to travel at 180 m/s':'Walking');}
- function detail(toggle=true){if(toggle)fine=!fine;$('quality').textContent=fine?'Detail: High':'Detail: Balanced';lastShadowTiles=-1;if(toggle){status(fine?'High detail · full distant foliage and bank reflections':'Balanced · distance LOD, no mirror pass');}}
+ function detail(toggle=true){if(toggle)fine=!fine;$('quality').textContent=fine?'Detail: High':'Detail: Balanced';lastShadowTiles=-1;if(toggle){status(fine?'High detail · full distant foliage and bank reflections':'Balanced · distance LOD, cached near-bank reflections');}}
  detail(false);
  function daylight(){lightIndex=(lightIndex+1)%times.length;lighting();status(times[lightIndex].name);}
  function mapDraw(){const a=$('map'),ctx=a.getContext('2d'),sx=a.width/W,sz=a.height/D;
@@ -253,7 +253,7 @@ async function start(){
   }
   let wet=sampleAt(x,z).waterDistance,wx=sampleAt(x+1,z).waterDistance-wet,wz=sampleAt(x,z+1).waterDistance-wet;
   let waterFacing=(Math.sin(yaw)*wx+Math.cos(yaw)*wz)/Math.max(.0001,Math.hypot(wx,wz));
-  reflections.update(camera,frame,clock,wet,[...zones.values()].map(v=>v.water),!fine||overview||(wet>5&&waterFacing<-.48)||wet>110,reflectionRevision);
+  reflections.update(camera,frame,clock,wet,[...zones.values()].map(v=>v.water),overview||(wet>5&&waterFacing<-.48)||wet>110,reflectionRevision,!fine);
   if(frame%4===1||x!==Number($('position').dataset.x)||z!==Number($('position').dataset.z)){$('position').dataset.x=x;$('position').dataset.z=z;$('position').textContent='E '+Math.round(x).toLocaleString('en-US')+'  /  S '+Math.round(z).toLocaleString('en-US');if(!$('mapPanel').hidden)mapDraw();}
   if(reshadow)view.shadowMap.needsUpdate=true;
   view.render(scene,camera);if(reshadow)reflectionRevision++;if(!ready){ready=true;$('status').textContent='';}
