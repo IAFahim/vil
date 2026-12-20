@@ -126,6 +126,7 @@ async function start(){
  }
  function navSample(px,pz){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
   if(y!==null)return {...q,surfaceHeight:Math.max(y,q.surfaceHeight),districtFloor:true,contextDeck:true};
+  if(px>1881&&px<1908&&pz>6259&&pz<6286){const door=zones.get('7,25')?.scenery.userData.doorCourtFloor?.(px,pz,q.surfaceHeight);if(door!=null)return {...q,surfaceHeight:door,districtFloor:true};}
   const approach=contextGroundAt(px,pz,heightAt,q.surfaceHeight);if(approach!==null)return {...q,surfaceHeight:approach,districtFloor:true};
   for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
   return q;
@@ -156,7 +157,7 @@ async function start(){
   const key=tx+','+tz;
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
-  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0'});chunk.add(scenery);scenery.position.set(0,0,0);
+  const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25'});chunk.add(scenery);scenery.position.set(0,0,0);
   const verge=verges(tx,tz,data.features,ground.userData.renderedGround),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===HAAT_FRINGE_TILE)arrival.push(oppositeFringeMesh(T,oppositeFringeData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,data.features,WORLD.waterLevel)));

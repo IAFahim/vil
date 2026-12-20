@@ -5,6 +5,8 @@ import {dressUnits} from './instance-shapes.mjs';
 import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
 import {WORLD,heightAt as worldHeightAt,terrainGridAt} from './world.mjs';
 import {steepPlinth,plinthCourses} from './steep-road-plinth.mjs';
+import {isDoorCourt,doorCourtMesh,doorCourtFloor} from './kashbank-doorcourt.mjs';
+import {districtTerrainHeightAt} from './districts.mjs';
 import {wetAt} from './world-network.mjs';
 import {contextRecipe} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
@@ -28,6 +30,7 @@ const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,metalnes
 const gableMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true});
 const broadleafMat=new T.MeshStandardMaterial({vertexColors:true,map:leafSprayTexture(),alphaTest:.32,roughness:.96});
 const mortarMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.99});
+const porchMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide});
 const leafmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,flatShading:true});
 export const library=new Map(), assetFailures=new Set();
 const nativeKeys={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
@@ -184,6 +187,13 @@ export function makeScenery(features,origin,heightAt,opts={}){
     const detail=new T.Mesh(g,mortarMaterial);detail.name='Stepped dry-bank masonry courses';detail.matrixAutoUpdate=false;detail.matrix.copy(b);
     detail.receiveShadow=true;detail.userData.disposableBankMasonry=true;group.add(detail);
    }
+   if(isDoorCourt(f)&&heightAt===worldHeightAt&&opts.kashbankCourt===true){
+    const a=doorCourtMesh((x,z)=>districtTerrainHeightAt(x,z,heightAt)),g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(a.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(a.colors,3));
+    g.setIndex(a.indices);g.computeVertexNormals();
+    const porch=new T.Mesh(g,porchMat);porch.name='Kashbank rice-sorting doorstep';porch.matrixAutoUpdate=false;porch.matrix.copy(b);
+    porch.castShadow=porch.receiveShadow=true;porch.userData.disposableDoorCourt=true;group.add(porch);group.userData.doorCourtFloor=doorCourtFloor;colliders.push(...a.solids);
+   }
    colliders.push({x:f.x,z:f.z,w,d,yaw:f.rotation||0});continue;
   }
   if(kind==='tree'||kind==='palm'){
@@ -239,6 +249,6 @@ export function makeScenery(features,origin,heightAt,opts={}){
  let farMode=false;
  group.userData.setFar=far=>{if(farMode===far)return;farMode=far;for(const o of group.children)
   if(o.isInstancedMesh){const s=o.userData.shape;if(s==='tuft')o.geometry=far?unit.cloud:unit.tuft;else if(s==='canopy')o.geometry=far?unit.crownFar:unit.canopy;else continue;o.computeBoundingSphere();}};
- group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>{gables?.geometry.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.userData.disposableBankMasonry)o.geometry.dispose();});};
+ group.userData.colliders=colliders;group.userData.heroCount=heroCount;group.userData.discard=()=>{gables?.geometry.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if((o.userData.disposableBankMasonry||o.userData.disposableDoorCourt))o.geometry.dispose();});};
  return group;
 }
