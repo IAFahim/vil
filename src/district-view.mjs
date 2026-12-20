@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {bindDistrictReveal,districtRevealAt} from './district-reveal.mjs';
 import {KASHBANK,KASHBANK_RANGE,kashbankNear} from './kashbank-site.mjs';
 import {contextPathDef} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
@@ -7,10 +8,9 @@ import {DISTRICTS,districtFloorAt,districtPathMesh,districtSolids,districtToWorl
 
 export function installDistricts(scene,ui){
  const mat=new T.MeshStandardMaterial({color:0x9e885f,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
- const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,
+ const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,amount:0,reveal:null,
   ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
   placement:tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
- const near=(p,x,z,r)=>Math.hypot(p.def.x-x,p.def.z-z)<r;
  let serial=0;
  function showScoped(p,visible){
   if(p.asset.visible===visible)return;
@@ -75,7 +75,7 @@ export function installDistricts(scene,ui){
    ui.setFloor(def.id,(x,z,ground)=>districtFloorAt(def,placement,x,z,ground));
    ui.setSolids(def.id,districtSolids(def,placement));
    p.asset=asset;
-   asset.visible=p.wanted;
+   p.reveal=bindDistrictReveal(asset);p.reveal(p.amount);
    scene.add(asset);
    ui.invalidateShadows?.();
    return asset;
@@ -100,7 +100,7 @@ export function installDistricts(scene,ui){
   if(t!==serial)return false;
   if(!asset){ui.note?.(p.def.atlas+' could not load. Choose it again to retry.');return false;}
   const [x,z]=districtToWorld(p.placement,...p.def.spawn),[lx,lz]=districtToWorld(p.placement,...p.def.look);
-  p.wanted=asset.visible=true;
+  p.amount=1;p.reveal(1);
   ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:-.035,label:p.def.name});
   ui.atlasClose?.();
   ui.invalidateShadows?.();
@@ -129,17 +129,15 @@ export function installDistricts(scene,ui){
      else if(p.distance<=KASHBANK_RANGE.fetch&&!p.task&&!p.error)void loadScoped(p);
      continue;
     }
-    const wanted=near(p,x,z,overview?220:135);
-    if(wanted!==p.wanted){
-     p.wanted=wanted;
-     if(p.asset){p.asset.visible=wanted;ui.invalidateShadows?.();}
-    }
-    if(wanted&&!p.asset&&!p.task&&!p.error)void load(p);
+    const {amount,fetch}=districtRevealAt(Math.hypot(p.def.x-x,p.def.z-z),overview);
+    p.amount=amount;
+    if(p.asset){if(p.reveal(amount))ui.invalidateShadows?.();}
+    else if(fetch&&!p.task&&!p.error)void load(p);
    }
   },
   status:()=>places.map(p=>({id:p.def.id,loaded:!!p.asset,visible:p.asset?.visible??false,loading:!!p.task,error:p.error,
    position:[p.placement.x,p.placement.y,p.placement.z],rotation:p.placement.rotation,
-   ...(p.def===KASHBANK?{lod:p.asset?.visible?(p.close?'near':'far'):null,triangles:p.asset?.visible?p.scope.triangles(p.close):0,loads:p.loads,evictions:p.evictions,errorText:p.errorText,deferred:p.deferred}:{})})),
+   ...(p.def===KASHBANK?{lod:p.asset?.visible?(p.close?'near':'far'):null,triangles:p.asset?.visible?p.scope.triangles(p.close):0,loads:p.loads,evictions:p.evictions,errorText:p.errorText,deferred:p.deferred}:{reveal:p.asset?.visible?p.amount:0})})),
   forEachVisible(fn){for(const p of places)if(p.asset?.visible)fn(p.asset);},
   drawMap(ctx,sx,sz){
    ctx.save();ctx.lineWidth=1.4;ctx.strokeStyle='#302e16';ctx.fillStyle='#eccd73';
