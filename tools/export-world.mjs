@@ -1,3 +1,4 @@
+import {MUD_REACH_TILE,haatMud} from '../src/haat-mud-reach.mjs';
 import {BACKCOUNTRY_TILES,backcountryData} from '../src/haat-backcountry.mjs';
 import {doorCourtMesh,isDoorCourt} from '../src/kashbank-doorcourt.mjs';
 import {gableFaces} from '../src/roof-gables.mjs';
@@ -20,7 +21,7 @@ import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
 import { bridgeBedRange, bridgeSupportParts } from '../src/bridge-supports.mjs';
 import { dressUnits } from '../src/instance-shapes.mjs';
-import { BufferGeometry, Float32BufferAttribute, Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const vec = (x,y,z) => [x,y,z];
@@ -233,6 +234,23 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0,dirt;
 
  const tileId=tx+','+tz;
+ // Coarse terrain can move the sampled waterline far enough to cross the apron rows.
+ // Leave that mode unmodified rather than exporting a disconnected relief mesh.
+ if(tileId===MUD_REACH_TILE&&N>=32){
+  const ground=terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz);
+  const shelves=haatMud(ground,api.sampleAt,waterY);
+  if(shelves){
+   const geometry=new BufferGeometry();
+   geometry.setAttribute('position',new BufferAttribute(shelves.positions,3));
+   geometry.setIndex(new BufferAttribute(shelves.indices,1));geometry.computeVertexNormals();
+   const name='Haat submerged-toe silt shelves',mat=glb.mat(name,[255,255,255],.96);
+   glb.g.materials[mat].doubleSided=true;
+   const mesh=glb.mesh(name,[glb.prim({pos:shelves.positions,nor:geometry.getAttribute('normal').array,
+    colFloat:shelves.colors,idx:shelves.indices},mat)]);
+   glb.node({name,mesh,extras:{fittedTile:tileId,collision:false}},objects);
+   geometry.dispose();
+  }
+ }
  if(BACKCOUNTRY_TILES.includes(tileId)){
   const ground=terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz);
   let selectionGround=ground;
