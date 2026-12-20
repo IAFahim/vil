@@ -26,3 +26,7 @@ for i,(label,bg) in enumerate(spec):sign((i*192,171,192,107),bg,'#d2b16f',label,
 sign((0,279,768,105),'#445d65','#d2b16f','নদীর ঘাট',62)
 v=np.asarray(im).astype(float);noise=rng.normal(0,3,(H,W,1))+2.6*np.sin(np.arange(H)[:,None,None]*.13)
 Image.fromarray(np.uint8(np.clip(v+noise,0,255))).quantize(128,dither=Image.Dither.NONE).save(out/'signs.png',optimize=True)
+
+# Deterministic addon atlas saved beside the four original packed inputs.
+from rice_surfaces import make
+make(Path(sys.argv[2])/'rice-corner.png')

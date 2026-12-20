@@ -25,7 +25,7 @@ const readAsset=async(path,sha)=>{
 };
 const hashes=[
  '0064270bb7691e68e0b0817bcb2ec9faad0702ad0fc404e26427c6245064c1a8',
- '88b6bd9c687c2630b414ce093b3bcfedcf36f4f8988d114300a044f10e139318'
+ '87a8a1cd0a7172f57f73c291380a45b91772c4124aefafb9d7eadf3afda9b2a8'
 ];
 for(const [i,d] of [school,haat].entries()){
  const tx=Math.floor(d.x/WORLD.tileSize),tz=Math.floor(d.z/WORLD.tileSize);
@@ -190,7 +190,7 @@ test('haat: adjacent real seeded canopy survives without touching the exported b
  const [x,z]=districtToLocal(p,tree.x,tree.z),worldToHaat=new T.Matrix4().makeRotationY(-p.rotation).setPosition(x,-p.y,z);
  const building=[];
  meshes.get(haat.id).traverse(o=>{if(o.isMesh)building.push(...triangles(o.geometry,o.matrixWorld));});
- assert.equal(building.length,14652);
+ assert.equal(building.length,14652+1155);
  const ray=new T.Ray(),to=new T.Vector3();
  function cuts(a,b){
   for(let i=0;i<3;i++){
@@ -216,4 +216,17 @@ test('haat: adjacent real seeded canopy survives without touching the exported b
  assert.equal(count(.25,-.25,-.25),0,'less than 25 cm robust canopy clearance');
  assert(count(4,-2,-3,true)>100,'shift canopy into the building to prove injected intrusion is detected');
  group.userData.setFar(true);assert.equal(count(),0);group.userData.discard();
+});
+
+test('Canal rice bay is loadable in the real hall, keeps the aisle open and blocks the full containers',()=>{
+ const p=records.get(haat.id), mesh=meshes.get(haat.id), bodies=districtSolids(haat,p), corner=mesh.children.find(n=>n.name.startsWith('08'));
+ assert(corner?.isMesh && corner.geometry.index.count/3===1155);
+ const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+ for(const [x,z,min,max] of [[-5.84,1.52,1.065,1.080],[-5.70,1.52,1.11,1.125],[-6.35,1.58,.59,.62],[-4.67,1.46,.55,.58]]){
+  ray.set(new T.Vector3(x,2,z),down);
+  const hit=ray.intersectObject(corner)[0];assert(hit && hit.point.y>=min && hit.point.y<=max,JSON.stringify({x,z,min,max,hit:hit?.point.y}));
+  assert(hits(bodies,...districtToWorld(p,x,z),0),'solid must match real prop');
+ }
+ const route=checkRoute(haat,[[9.30,-5.50],[1.1,-5.50],[1.1,-4.50],[0,-3.6],[0,.05],[-5.7,.50],[-8.3,.05],[-12.1,0]],{name:'street ramp to rice corner and west exit',offsets:[-.13,0,.13],width:.24,expected:480,maxRise:.10});
+ assert(route.length>480);
 });

@@ -6,7 +6,7 @@ import bpy
 P=Path(sys.argv[sys.argv.index('--')+1]).resolve();base='kadamtala-canal-haat';src=P/(base+'.blend');glb=P/(base+'.glb')
 def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
 def document():
-    obs=[o for o in bpy.context.scene.objects if o.type=='MESH'];assert len(obs)==7
+    obs=[o for o in bpy.context.scene.objects if o.type=='MESH'];assert len(obs)==8
     vertices=[o.matrix_world@v.co for o in obs for v in o.data.vertices]
     xyz=[(p.x,p.z,-p.y)for p in vertices]
     stats={'boundsMin':[round(min(v[j]for v in xyz),3)for j in range(3)],'boundsMax':[round(max(v[j]for v in xyz),3)for j in range(3)],'triangles':0,'meshNodes':len(obs)}
@@ -60,10 +60,10 @@ def document():
     assert flag,'expected counter face'
     return stats
 raw=gzip.decompress(src.read_bytes());assert not any(x in raw for x in [b'/workspace/',b'/home/',b'/tmp/'])
-bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False);assert len(bpy.data.images)==4 and all(i.packed_file for i in bpy.data.images)
+bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False);assert len(bpy.data.images)==5 and all(i.packed_file for i in bpy.data.images)
 assert not bpy.data.texts and not bpy.data.libraries
 native=document();data=glb.read_bytes();N,=struct.unpack_from('<I',data,12);g=json.loads(data[20:20+N])
-assert len(g['images'])==4 and len(g['materials'])==2 and all('uri' not in it for it in g['buffers']+g['images'])
+assert len(g['images'])==5 and len(g['materials'])==3 and all('uri' not in it for it in g['buffers']+g['images'])
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=str(glb));export=document();assert native==export,(native,export)
-native.update({'id':'canal-haat','name':'Kadamtala canal haat','url':'assets/canal-market/'+glb.name,'bounds':[round(y-x,3)for x,y in zip(native['boundsMin'],native['boundsMax'])],'front':'+Z','origin':'centre of market at grade','unit':'meter','bytes':len(data),'sha256':sha(glb),'source':'assets/canal-market/'+src.name,'sourceSha256':sha(src),'materials':2,'primitives':sum(len(m['primitives']) for m in g['meshes'])})
+native.update({'id':'canal-haat','name':'Kadamtala canal haat','url':'assets/canal-market/'+glb.name,'bounds':[round(y-x,3)for x,y in zip(native['boundsMin'],native['boundsMax'])],'front':'+Z','origin':'centre of market at grade','unit':'meter','bytes':len(data),'sha256':sha(glb),'source':'assets/canal-market/'+src.name,'sourceSha256':sha(src),'materials':3,'primitives':sum(len(m['primitives']) for m in g['meshes'])})
 (P/'manifest.json').write_text(json.dumps(native,indent=2)+'\n');print('MARKET native and GLB QA PASS',json.dumps(native))

@@ -25,6 +25,8 @@ Canal Market’s bank now changes from damp silt at the waterline to drier groun
 In Balanced detail, the near canal now reflects the real grove and sky, with moving ripples. The reflection stays off inland; the live Pages build is unchanged.
 
 ### More places to walk in this preview
+ 
+- **Canal Market:** [look inside the working rice bay](assets/canal-market/README.md) for the woven mat, grain sack, scoop, and tin measure. The same editable and portable model is included.
 
 - **Home:** cross from the road to the tea stall over a fitted entrance, now flanked by shallow drains and damp ground.
 - **Kashbank hamlet:** from the Atlas arrival, follow West Levee south about 13 m and look east to see standing rice, stubble, straw sheaves, and the irrigation edge.

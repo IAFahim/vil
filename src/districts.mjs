@@ -30,7 +30,8 @@ const marketFloors=[
  slab(-12.325,-4.65,12.325,4.65,.48),slab(.40,-6.31,2.55,-4.50,.48),
  {...slab(2.53,-6.27,8.83,-4.74,.48),axis:'x',end:.012}
 ];
-const marketSolids=[];
+// Bulky objects on the existing rice stall mat. The flat mat/wear never blocks the aisle.
+const marketSolids=[solid(-5.70,1.52,.74,.54),solid(-4.67,1.46,.77,.73),solid(-6.35,1.58,.30,.28)];
 for(let j=0;j<3;j++){
  const h=.12*(3-j),fz=4.80+.37*j,ez=12.493+.36*j;
  marketFloors.push(slab(-1.55,fz-.1925,1.55,fz+.1925,h));

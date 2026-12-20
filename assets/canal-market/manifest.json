@@ -9,8 +9,8 @@
     6.265,
     5.733
   ],
-  "triangles": 14652,
-  "meshNodes": 7,
+  "triangles": 15807,
+  "meshNodes": 8,
   "id": "canal-haat",
   "name": "Kadamtala canal haat",
   "url": "assets/canal-market/kadamtala-canal-haat.glb",
@@ -22,10 +22,10 @@
   "front": "+Z",
   "origin": "centre of market at grade",
   "unit": "meter",
-  "bytes": 1416364,
-  "sha256": "88b6bd9c687c2630b414ce093b3bcfedcf36f4f8988d114300a044f10e139318",
+  "bytes": 1725072,
+  "sha256": "87a8a1cd0a7172f57f73c291380a45b91772c4124aefafb9d7eadf3afda9b2a8",
   "source": "assets/canal-market/kadamtala-canal-haat.blend",
-  "sourceSha256": "1c48159eafea58161a484a307f7f365652999552643e2e5214b578403e532f00",
-  "materials": 2,
-  "primitives": 7
+  "sourceSha256": "85225cb25006c235f3ce70ac0e4d1d994984e7f202d80f014f10d66aadedcddc",
+  "materials": 3,
+  "primitives": 8
 }

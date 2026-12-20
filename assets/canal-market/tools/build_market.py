@@ -242,6 +242,10 @@ for s in (-1,1):
  for j,x in enumerate(bays):
     sign(p,x,s*1.745,2.67,1.10,.295,(j*192,171,(j+1)*192,278),-s)
 p.finish()
+# Separate editable object sharing the real working hall origin and grade.
+import importlib.util
+_r=importlib.util.spec_from_file_location('rice_corner',Path(__file__).with_name('rice_corner.py'));_mod=importlib.util.module_from_spec(_r);_r.loader.exec_module(_mod)
+_mod.add_corner(maps/'rice-corner.png')
 # One target set shares metric grade origin; assembly/geometry keep editable topology.
 for o in bpy.context.selected_objects:o.select_set(False)
 for o in bpy.context.scene.objects:o.select_set(True)
@@ -252,7 +256,7 @@ for screen in bpy.data.screens:
   if area.type=='VIEW_3D':area.spaces.active.shading.color_type='TEXTURE';area.spaces.active.region_3d.view_distance=29
 bpy.context.preferences.filepaths.save_version=0;src=O/'kadamtala-canal-haat.blend';bpy.ops.wm.save_as_mainfile(filepath=str(src),compress=False)
 raw=src.read_bytes()
-swap=[(str(maps/(n+'.png')),'//'+n+'.png')for n in ('color','orm','normal','signs')]+[(str(src),'//'+src.name),(str(Path.home()),'//'),(tempfile.gettempdir().rstrip('/')+'/','//')]
+swap=[(str(maps/(n+'.png')),'//'+n+'.png')for n in ('color','orm','normal','signs','rice-corner')]+[(str(src),'//'+src.name),(str(Path.home()),'//'),(tempfile.gettempdir().rstrip('/')+'/','//')]
 for h,r in swap:
  a,b=os.fsencode(h)+b'\0',os.fsencode(r)+b'\0'
  if len(a)>=len(b):raw=raw.replace(a,b.ljust(len(a),b'\0'))
