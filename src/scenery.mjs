@@ -2,7 +2,8 @@ import * as T from 'three';
 import {broadleafRecipe,boughGeometry,leafSprayTexture} from './broadleaf-crowns.mjs';
 import {dressUnits} from './instance-shapes.mjs';
 import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
-import {WORLD,terrainGridAt} from './world.mjs';
+import {WORLD,heightAt as worldHeightAt,terrainGridAt} from './world.mjs';
+import {wetAt} from './world-network.mjs';
 import {contextRecipe} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 
@@ -34,6 +35,31 @@ export async function prepareKits(){await Promise.all(['homestead','tea-stall','
 const rnd=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453123;return s-Math.floor(s)};
 const rgb=(base,n=.0)=>C.set(base).multiplyScalar(1+n).clone();
 function localMatrix(f){return new T.Matrix4().makeRotationY(f.rotation||0).setPosition(f.x,f.y,f.z)}
+// Height-only extension of the existing road-generated masonry plinth.
+// Fit against the same indexed terrain triangles used by the renderer,
+// not the analytic point beneath the building (important at tile seams).
+export function proceduralFootingExtra(f,y,w,d,bedRange,wet=wetAt){
+ if(!['house','shop','teaStall'].includes(f.kind)||f.hero||f.landmark||
+    typeof f.roadId!=='string'||!f.id?.startsWith(f.roadId+'-')||
+    ![f.x,f.z,y,w,d,f.rotation].every(Number.isFinite)||w<=0||d<=0)return 0;
+ const c=Math.cos(f.rotation),s=Math.sin(f.rotation),hx=w/2,hz=d/2;
+ const ex=Math.abs(c)*hx+Math.abs(s)*hz,ez=Math.abs(s)*hx+Math.abs(c)*hz;
+ if(f.x-ex<0||f.z-ez<0||f.x+ex>WORLD.width||f.z+ez>WORLD.depth)return 0;
+ const bed=bedRange(f.x,f.z,hx,hz,c,s);
+ if(!bed||!Number.isFinite(bed.min)||!Number.isFinite(bed.max)||
+    bed.min<WORLD.waterLevel+.045||bed.max<bed.min||bed.max-bed.min>1.50)return 0;
+ const drop=y-bed.min;
+ if(drop<=.08||drop+.02>1.50)return 0;
+ // Require a dry margin across the complete footprint, including between
+ // the center and corner samples used when the road parcel was placed.
+ const nx=Math.ceil(w/1.4),nz=Math.ceil(d/1.4);
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+  const u=(i/nx-.5)*w,v=(j/nz-.5)*d;
+  if(!(wet(f.x+c*u+s*v,f.z-s*u+c*v).d>=1.20))return 0;
+ }
+ return drop+.02;
+}
+const sceneryBedRange=(...rect)=>bridgeBedRange(WORLD,terrainGridAt,32,...rect);
 export function makeScenery(features,origin,heightAt,opts={}){
  const buffers={},group=new T.Group(),colliders=[]; let heroCount=0;
  group.position.set(origin.x,0,origin.z);
@@ -98,7 +124,9 @@ export function makeScenery(features,origin,heightAt,opts={}){
   if(isBuilding){
    const w=pw,d=pd,h=f.height?Math.min(f.height*.64,5.5):2.6+variant*.6,pad=.26;
    const wall=[0xb5a07c,0xbc936b,0x91a08b,0xbca880,0xb28f77,0xb7b4a1][Math.floor(rnd(seed+1)*6)];
-   box(b,0,pad*.5,0,w+.55,pad,d+.55,0x8d7861);box(b,0,pad+h*.5,0,w,h,d,wall);
+   const extra=!isHero&&opts.proceduralFootings!==false&&heightAt===worldHeightAt
+    ?proceduralFootingExtra(f,fy,w+.55,d+.55,sceneryBedRange):0;
+   box(b,0,(pad-extra)*.5,0,w+.55,pad+extra,d+.55,0x8d7861);box(b,0,pad+h*.5,0,w,h,d,wall);
    const eave=.38,rw=w/2+eave,rise=Math.min(1.75,rw*.51),angle=Math.atan2(rise,rw),len=Math.hypot(rise,rw);
    box(b,-rw/2,pad+h+rise/2,0,len+.1,.12,d+.9,roof,angle);box(b,rw/2,pad+h+rise/2,0,len+.1,.12,d+.9,roof,-angle);
    box(b,0,pad+h+rise+.03,0,.17,.15,d+.92,0x88796c);
@@ -170,7 +198,7 @@ export function makeScenery(features,origin,heightAt,opts={}){
   }else if(kind==='bridge'){
    const w=f.width??5,d=f.length??f.depth??14;
    box(b,0,-.18,0,w,.36,d,0x9d9782);
-   for(const p of bridgeSupportParts(f,(...args)=>bridgeBedRange(WORLD,terrainGridAt,32,...args)))
+   for(const p of bridgeSupportParts(f,sceneryBedRange))
     box(b,p.x,(p.bottom+p.top)/2,p.z,p.w,p.top-p.bottom,p.d,p.color);
    for(const sx of [-1,1]){box(b,sx*w*.48,.82,0,.095,.135,d,0xb7ac91);
     for(let j=0;j<=Math.ceil(d/3);j++)box(b,sx*w*.48,.43,-d*.5+j*d/Math.ceil(d/3),.12,.88,.12,0xa6a18d)}
