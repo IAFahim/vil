@@ -1,3 +1,4 @@
+import {HAAT_FRINGE_TILE,oppositeFringeData} from '../src/haat-opposite-fringe.mjs';
 import {VERGE_TILE,BANK_BRIDGE,southBankData,bankSoilColor} from '../src/south-cut-verge.mjs';
 import {terrainTriangleSampler} from '../src/haat-south-terrain.mjs';
 import { readFileSync } from 'node:fs';
@@ -201,6 +202,15 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  glb.node({name:'Terrain',mesh:glb.mesh('Terrain',[glb.prim(land,mLand)])},base);
  if(water.idx.length)glb.node({name:'Water',mesh:glb.mesh('Water',[glb.prim(water,mWater)])},base);
  const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0,dirt;
+ if(tx+','+tz===HAAT_FRINGE_TILE){
+  const a=oppositeFringeData(terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz),api.sampleAt,features,waterY);
+  if(a.indices.length){
+   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(a.positions,3));g.setIndex(a.indices);g.computeVertexNormals();
+   const col=[];for(let i=0;i<a.colors.length;i+=3)col.push(...a.colors.slice(i,i+3).map(v=>Math.round(v*255)),255);
+   glb.node({name:'Haat opposite-bank bamboo and sedges',mesh:glb.mesh('North Cut flood margin',[glb.prim({pos:a.positions,nor:g.getAttribute('normal').array,idx:a.indices,col},mKit)])},objects);
+   g.dispose();
+  }
+ }
  if(tx+','+tz===VERGE_TILE){
   const art=southBankData(features.find(f=>f.id===BANK_BRIDGE),terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz));
   if(art){
