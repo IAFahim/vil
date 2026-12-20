@@ -1,3 +1,5 @@
+import {VERGE_TILE,BANK_BRIDGE,southBankData,bankSoilColor} from '../src/south-cut-verge.mjs';
+import {terrainTriangleSampler} from '../src/haat-south-terrain.mjs';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile, rename, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -174,7 +176,8 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  const glb=new Glb(),land=blank(),water=blank(),tile=api.tileAt(tx,tz),features=tile.features;
  if(!Array.isArray(features))throw Error('tileAt must return a feature array');
  const districts=checkedDistricts(api,features,tx,tz,L);
- const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const c=colorAt(api.sampleAt(X,Z),X,Z);const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
+ const bankBridge=tx+','+tz===VERGE_TILE?features.find(f=>f.id===BANK_BRIDGE):null;
+ const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
  const root=glb.node({name:'VIL_scene'}),base=glb.node({name:'Tile_'+tx+'_'+tz,translation:[ox,0,oz]},root);
@@ -198,6 +201,15 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  glb.node({name:'Terrain',mesh:glb.mesh('Terrain',[glb.prim(land,mLand)])},base);
  if(water.idx.length)glb.node({name:'Water',mesh:glb.mesh('Water',[glb.prim(water,mWater)])},base);
  const objects=glb.node({name:'Village assets'},base);const prototypes=new Map(),kitBindings=new Map();let modeled=0,heroCount=0,dirt;
+ if(tx+','+tz===VERGE_TILE){
+  const art=southBankData(features.find(f=>f.id===BANK_BRIDGE),terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz));
+  if(art){
+   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(art.pos,3));g.setIndex(art.idx);g.computeVertexNormals();
+   const col=[];for(let i=0;i<art.col.length;i+=3)col.push(...art.col.slice(i,i+3).map(v=>Math.round(v*255)),255);
+   glb.node({name:'South Cut wet-season verge',mesh:glb.mesh('Southeast bridge shoulder',[glb.prim({pos:art.pos,nor:g.getAttribute('normal').array,idx:art.idx,col},mKit)])},objects);
+   g.dispose();
+  }
+ }
  for(const f of features){
  if(f.kind==='district'){
   const def=districts.get(f.id),k=getKit(f.id);if(!kitBindings.has(f.id))kitBindings.set(f.id,appendKit(glb,k));

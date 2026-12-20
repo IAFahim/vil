@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {VERGE_TILE,BANK_BRIDGE,southBankData,southBankMesh,bankSoilMaterial} from './south-cut-verge.mjs';
 import {stageAtlasWindow} from './atlas-terrain.mjs';
 import {paddyMesh,PADDY_TILE} from './kashbank-paddy.mjs';
 import {teaApronMesh} from './bazaar-tea-apron.mjs';
@@ -147,6 +148,7 @@ async function start(){
   },dispose(){for(const g of lod.values())g.dispose();}};
  }
  const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
+ let southBankGround=null;
  function createChunk(tx,tz){
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
   const key=tx+','+tz;
@@ -154,6 +156,7 @@ async function start(){
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0'});chunk.add(scenery);scenery.position.set(0,0,0);
   const verge=verges(tx,tz,data.features),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.groveGround,sampleAt,data.features,groveModel));
   if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}

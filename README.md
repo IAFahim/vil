@@ -34,6 +34,8 @@ In Balanced detail, the near canal now reflects the real grove and sky, with mov
 
 - **Northeast union road:** the new weaving court at **E 12,374 m / S 1,408 m** has an actual sheltered handloom, dyed cloth, and a continuous footpath from the road to the house. [See the in-game comparison](docs/previews/northeast-weaving-court.webp). Export tile `49,5` for the playable court and its host house.
 
+- **South Cut footbridge:** taro, wet-season sedges, and a worn clay shoulder connect the bridge to the roadside at **E 3,311 m / S 7,915 m**. [See the in-game comparison](docs/previews/south-cut-before-after.webp). Export tile `13,31` for the planted approach.
+
 ![In-game preview: tea stall entrance, Kashbank rice plots, and a koroi crown](docs/previews/kiosk-rice-koroi.webp)
 
 ## Take it into your game
