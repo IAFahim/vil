@@ -1,3 +1,5 @@
+import {doorCourtMesh,isDoorCourt} from '../src/kashbank-doorcourt.mjs';
+import {gableFaces} from '../src/roof-gables.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData} from '../src/haat-opposite-fringe.mjs';
 import {HOGLA_TILE,eastHoglaData,yardSoilColor} from '../src/east-hogla-yard.mjs';
 import {VERGE_TILE,BANK_BRIDGE,southBankData,bankSoilColor} from '../src/south-cut-verge.mjs';
@@ -8,7 +10,7 @@ import { resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
+import { districtById, districtPathMesh, districtPlacement, districtTerrainHeightAt } from '../src/districts.mjs';
 import { teaApronMesh } from "../src/bazaar-tea-apron.mjs";
 import {schoolGardenData,gardenPathUV} from '../src/riverside-learning-garden.mjs';
 import {washYardData,washYardId} from '../src/riverside-wash-yard.mjs';
@@ -155,6 +157,27 @@ function contextGeometry(art,recipe=contextRecipe(art)){
  }
  return d;
 }
+// The ordinary distance proxy has the front door in the middle and its
+// facade farther inward. Bake this single pinned native host so the exact
+// doorstep and dressed door touch their real wall, rather than floating.
+function kashbankDoorHost(f){
+ const w=f.width,d=f.depth,pad=.26,h=Math.min(f.height*.64,5.5),rw=w/2+.38,
+  rise=Math.min(1.75,rw*.51),angle=Math.atan2(rise,rw),len=Math.hypot(rise,rw),z=d*.5;
+ const rnd=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453123;return s-Math.floor(s);};
+ const seed=f.x*.233+f.z*.721,variant=rnd(seed),
+  wall=[0xb5a07c,0xbc936b,0x91a08b,0xbca880,0xb28f77,0xb7b4a1][Math.floor(rnd(seed+1)*6)],
+  roof=[0x998576,0xa58c70,0x92877b,0x9e6047,0x9b8d71,0x909598][Math.floor(variant*6)];
+ const parts=[],add=(x,y,z,w,h,d,color,roll=0,pitch=0)=>parts.push({shape:'box',point:[x,y,z],scale:[w,h,d],color,roll,pitch});
+ add(0,pad*.5,0,w+.55,pad,d+.55,0x8d7861);add(0,pad+h*.5,0,w,h,d,wall);
+ add(-rw/2,pad+h+rise/2,0,len+.1,.12,d+.9,roof,angle);add(rw/2,pad+h+rise/2,0,len+.1,.12,d+.9,roof,-angle);
+ add(0,pad+h+rise+.03,0,.17,.15,d+.92,0x88796c);
+ add(-w*.18,pad+.96,z+.045,1.04,1.93,.09,0x493f31);
+ add(w*.24,pad+1.4,z+.045,.95,.87,.08,0x4e655e);add(w*.24,pad+1.4,z+.10,.07,.87,.10,0xa39071);add(w*.24,pad+.92,z+.12,1.08,.085,.20,0x77644f);
+ if(variant>.31){add(0,pad+h*.84,z+.74,w*.94,.105,1.48,roof,0,.14);for(const side of [-1,1])add(side*w*.40,pad+h*.39,z+1.32,.12,h*.78,.12,0x76624d);}
+ const out=contextGeometry(f.id,{parts}),fill=gableFaces(w,d,pad,h,rw,rise),color=[wall>>16&255,wall>>8&255,wall&255];
+ for(let i=0;i<fill.length;i+=9)tri(out,fill.slice(i,i+3),fill.slice(i+3,i+6),fill.slice(i+6,i+9),color);
+ return out;
+}
 function protoSize(data){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  for(let i=0;i<data.pos.length;i++){const v=data.pos[i],j=i%3;lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v);}return hi.map((v,i)=>v-lo[i]);}
 const known=new Set(['house','workshop','shop','teaStall','tree','palm','ghat','boat','bridge']);
@@ -179,6 +202,9 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  const glb=new Glb(),land=blank(),water=blank(),tile=api.tileAt(tx,tz),features=tile.features;
  if(!Array.isArray(features))throw Error('tileAt must return a feature array');
  const districts=checkedDistricts(api,features,tx,tz,L);
+ const sortingHosts=tx===7&&tz===25?features.filter(isDoorCourt):[];
+ if(sortingHosts.length>1)throw Error('Duplicate Kashbank sorting-court host');
+ const sortingHost=sortingHosts[0];
  const bankBridge=tx+','+tz===VERGE_TILE?features.find(f=>f.id===BANK_BRIDGE):null;
  const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=tx+','+tz===HOGLA_TILE?yardSoilColor(X,Z,raw):bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
@@ -269,6 +295,19 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
   const shape=haatArrivalGeometry(expected,api.heightAt,api.sampleAt,{tileSize:L,segments:N});
   const mesh=glb.mesh(f.style,[glb.prim(shape,mKit)]);
   glb.node({name:named(f.id),mesh,translation:[f.x-ox,0,f.z-oz],extras:{kind:'arrival',arrivalArt:f.id}},objects);
+  modeled++;continue;
+ }
+ if(f===sortingHost){
+  const placement={translation:[f.x-ox,f.y,f.z-oz],rotation:[0,Math.sin(f.rotation/2),0,Math.cos(f.rotation/2)]};
+  const data=kashbankDoorHost(f);
+  glb.node({name:named(f.id),mesh:glb.mesh('Kashbank sorting-court house',[glb.prim(data,mKit)]),...placement,extras:{kind:f.kind}},objects);
+  const art=doorCourtMesh((x,z)=>districtTerrainHeightAt(x,z,api.heightAt,{tileSize:L,segments:N})),g=new BufferGeometry();
+  g.setAttribute('position',new Float32BufferAttribute(art.positions,3));g.setIndex(art.indices);g.computeVertexNormals();
+  const m=glb.mat('Kashbank court | clay, bamboo and timber',[255,255,255],.97);glb.g.materials[m].doubleSided=true;
+  const prim=glb.prim({pos:art.positions,nor:g.getAttribute('normal').array,idx:art.indices},m);
+  prim.attributes.COLOR_0=glb.acc(art.colors,5126,'VEC3',34962);
+  glb.node({name:f.id+'-sorting-court',mesh:glb.mesh('Kashbank rice-sorting doorstep',[prim]),...placement,extras:{host:f.id,renderOnly:true}},objects);
+  g.dispose();
   modeled++;continue;
  }
  if(f.id===WEAVER.parent&&f.kind==='house'){
