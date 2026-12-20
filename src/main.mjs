@@ -77,7 +77,7 @@ async function start(){
    if(i&&j){const d=j*span+i,a=d-span-1,b=d-span,e=d-1;ix.push(a,e,b,b,e,d)}}
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('field',new T.Float32BufferAttribute(field,1));g.setIndex(ix);g.computeVertexNormals();
   const mesh=new T.Mesh(g,terrainMat);mesh.receiveShadow=true;
-  if(groveModel&&tx+','+tz===GROVE_TILE)mesh.userData.groveGround=terrainTriangleSampler(g.attributes.position.array,span,x0,z0);
+  mesh.userData.renderedGround=terrainTriangleSampler(g.attributes.position.array,span,x0,z0);
   return mesh;
  }
  let teaFrontageMaterial;
@@ -155,10 +155,10 @@ async function start(){
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0'});chunk.add(scenery);scenery.position.set(0,0,0);
-  const verge=verges(tx,tz,data.features),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  const verge=verges(tx,tz,data.features,ground.userData.renderedGround),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
-  if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.groveGround,sampleAt,data.features,groveModel));
+  if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.renderedGround,sampleAt,data.features,groveModel));
   if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}
   for(const a of arrival)chunk.add(a.mesh);
   chunk.add(verge);return {chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]};

@@ -27,13 +27,16 @@ function blades(){const p=[],ix=[],rc=random(174);
   ix.push(j,j+1,j+2,j+1,j+3,j+2,j+2,j+3,j+4);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;
 }
-export function verges(tx,tz,features){
+export function verges(tx,tz,features,renderedGround){
+ // Analytic heights drive placement, but visible roots belong on the indexed mesh.
+ // Clumps that extend across a tile border still use the analytic fallback.
+ const ground=(x,z,analytic)=>renderedGround?.(x,z)??analytic;
  const x0=tx*250,z0=tz*250,group=new T.Group(),rng=random(tx*924817+tz*35291+101),all={},plants=Object.fromEntries(KITS.map(k=>[k,[]]));
  const push=(key,x,y,z,scx,scy,scz,shade,turn=0,lean=0)=>{obj.position.set(x-x0,y,z-z0);obj.rotation.set(0,turn,lean,'YXZ');obj.scale.set(scx,scy,scz);obj.updateMatrix();(all[key]??=[]).push([obj.matrix.clone(),C.set(shade).multiplyScalar(.90+.17*rng()).clone()])};
- const plant=(k,x,y,z,size,turn)=>{if(!kits.has(k)||Math.hypot(x-7010,z-5000)>73)return false;obj.position.set(x-x0,y,z-z0);obj.rotation.set(0,turn,0);obj.scale.setScalar(size);obj.updateMatrix();plants[k].push(obj.matrix.clone());return true;};
+ const plant=(k,x,y,z,size,turn)=>{if(!kits.has(k)||Math.hypot(x-7010,z-5000)>73)return false;obj.position.set(x-x0,ground(x,z,y),z-z0);obj.rotation.set(0,turn,0);obj.scale.setScalar(size);obj.updateMatrix();plants[k].push(obj.matrix.clone());return true;};
  const swatches=[0x71823c,0x6c7e35,0x84954a,0x819144,0x54703a,0x92975b],sw=()=>swatches[Math.floor(rng()*swatches.length)];
  const owned=(x,z)=>x>=x0&&x<x0+250&&z>=z0&&z<z0+250;
- const clump=(x,z,size)=>push('clump',x,heightAt(x,z)-.025,z,size,size*(.55+rng()*.4),size,sw(),rng()*6.28);
+ const clump=(x,z,size)=>push('clump',x,ground(x,z,heightAt(x,z))-.025,z,size,size*(.55+rng()*.4),size,sw(),rng()*6.28);
  // Close planting on the field atlas's central four tiles. Two separate seeded passes produce
  // wild bunches rather than a rectangular planting grid. Outside the bazaar use lighter fringes.
  const near=x0<7140&&x0+250>6910&&z0<5100&&z0+250>4880,N=near?3300:90;
@@ -77,7 +80,7 @@ export function verges(tx,tz,features){
  if(shade.size===2)for(const [x,z,size,r] of [[7010.15,4995.3,1.02,.71],[7023.8,5010.5,.86,2.12],[6984.8,4990.6,.92,1.4]]){
   if(!owned(x,z)||cull(x,z,features)||sampleAt(x,z).waterDistance<.28)continue;
   const lod=new T.LOD();for(const [id,d] of [['mango-shade',0],['mango-shade-lod1',24]])lod.addLevel(shade.get(id).clone(true),d);
-  lod.position.set(x-x0,heightAt(x,z),z-z0);lod.scale.setScalar(size);lod.rotation.y=r;group.add(lod);shades.push({x,z,w:.53*size,d:.53*size,yaw:r});
+  lod.position.set(x-x0,ground(x,z,heightAt(x,z)),z-z0);lod.scale.setScalar(size);lod.rotation.y=r;group.add(lod);shades.push({x,z,w:.53*size,d:.53*size,yaw:r});
  }
  group.userData.trunks=shades;
  const lodSets=[];let lastX=-Infinity,lastZ=-Infinity,lastMode=-1,lastFine=-1;
