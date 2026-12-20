@@ -1,4 +1,5 @@
 import {MUD_REACH_TILE,haatMud} from '../src/haat-mud-reach.mjs';
+import {COURT_TILE,COURT_STALL,southwestCourtData,courtSoilColor} from '../src/southwest-cycle-court.mjs';
 import {BACKCOUNTRY_TILES,backcountryData} from '../src/haat-backcountry.mjs';
 import {doorCourtMesh,isDoorCourt} from '../src/kashbank-doorcourt.mjs';
 import {gableFaces} from '../src/roof-gables.mjs';
@@ -209,7 +210,7 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  if(sortingHosts.length>1)throw Error('Duplicate Kashbank sorting-court host');
  const sortingHost=sortingHosts[0];
  const bankBridge=tx+','+tz===VERGE_TILE?features.find(f=>f.id===BANK_BRIDGE):null;
- const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=tx+','+tz===HOGLA_TILE?yardSoilColor(X,Z,raw):bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
+ const rgb=Buffer.alloc(3*T*T);for(let z=0;z<T;z++)for(let x=0;x<T;x++){const X=ox+(x+.5)*L/T,Z=oz+(z+.5)*L/T;const raw=colorAt(api.sampleAt(X,Z),X,Z),c=tx+','+tz===COURT_TILE?courtSoilColor(X,Z,raw):tx+','+tz===HOGLA_TILE?yardSoilColor(X,Z,raw):bankBridge?bankSoilColor(bankBridge,X,Z,raw):raw;const o=3*(z*T+x);rgb[o]=c[0];rgb[o+1]=c[1];rgb[o+2]=c[2];}
  const mLand=glb.textureMaterial(png(T,T,rgb));const mWater=glb.mat('Delta water',[87,125,115],.32,.05);
  const mKit=glb.mat('Distance architecture and vegetation',[255,255,255],.89,0);glb.g.materials[mKit].doubleSided=true;
  const root=glb.node({name:'VIL_scene'}),base=glb.node({name:'Tile_'+tx+'_'+tz,translation:[ox,0,oz]},root);
@@ -281,6 +282,15 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
    const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(a.positions,3));g.setIndex(a.indices);g.computeVertexNormals();
    const col=[];for(let i=0;i<a.colors.length;i+=3)col.push(...a.colors.slice(i,i+3).map(v=>Math.round(v*255)),255);
    glb.node({name:'Haat opposite-bank bamboo and sedges',mesh:glb.mesh('North Cut flood margin',[glb.prim({pos:a.positions,nor:g.getAttribute('normal').array,idx:a.indices,col},mKit)])},objects);
+   g.dispose();
+  }
+ }
+ if(tx+','+tz===COURT_TILE){
+  const a=southwestCourtData(features.find(f=>f.id===COURT_STALL),terrainTriangleSampler(Float32Array.from(land.pos),xs.length,ox,oz),api.sampleAt);
+  if(a){
+   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(a.pos,3));g.setIndex(a.idx);g.computeVertexNormals();
+   const col=[];for(let i=0;i<a.col.length;i+=3)col.push(...a.col.slice(i,i+3).map(v=>Math.round(v*255)),255);
+   glb.node({name:'Southwest tea-and-cycle court',mesh:glb.mesh('Southwest lane service and repair court',[glb.prim({pos:a.pos,nor:g.getAttribute('normal').array,idx:a.idx,col},mKit)])},objects);
    g.dispose();
   }
  }

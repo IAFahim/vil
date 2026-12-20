@@ -1,3 +1,4 @@
+import {COURT_TILE,COURT_STALL,southwestCourtData,southwestCourtMesh,courtSoilMaterial} from './southwest-cycle-court.mjs';
 import {MUD_REACH_TILE,haatMud,haatMudMesh} from './haat-mud-reach.mjs';
 import {HAAT_FRINGE_TILE,oppositeFringeData,oppositeFringeMesh} from './haat-opposite-fringe.mjs';
 import {HOGLA_TILE,eastHoglaData,eastHoglaMesh,yardSoilMaterial} from './east-hogla-yard.mjs';
@@ -130,6 +131,7 @@ async function start(){
  function navSample(px,pz,terrainWindow=zones){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
   if(y!==null)return {...q,surfaceHeight:Math.max(y,q.surfaceHeight),districtFloor:true,contextDeck:true};
   if(px>1881&&px<1908&&pz>6259&&pz<6286){const door=zones.get('7,25')?.scenery.userData.doorCourtFloor?.(px,pz,q.surfaceHeight);if(door!=null)return {...q,surfaceHeight:door,districtFloor:true};}
+  if(px>1267&&px<1289&&pz>9637&&pz<9656){const h=zones.get(COURT_TILE)?.arrival.find(a=>a.court)?.floor?.(px,pz,q.surfaceHeight);if(h!=null)return {...q,surfaceHeight:h,districtFloor:true};}
   const approach=contextGroundAt(px,pz,heightAt,q.surfaceHeight);if(approach!==null)return {...q,surfaceHeight:approach,districtFloor:true};
   for(const ground of districtFloors.values()){const v=ground(px,pz,q.surfaceHeight);if(Number.isFinite(v))return {...q,surfaceHeight:v,districtFloor:true};}
   const threshold=terrainWindow.get(Math.floor(px/U)+','+Math.floor(pz/U))?.scenery.userData.ruralThresholdAt?.(px,pz);
@@ -156,7 +158,7 @@ async function start(){
   },dispose(){for(const g of lod.values())g.dispose();}};
  }
  const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
- let southBankGround=null, hoglaGround=null;
+ let southBankGround=null, hoglaGround=null, cycleCourtGround=null;
  let haatMudDirt;
  function createChunk(tx,tz){
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
@@ -176,6 +178,7 @@ async function start(){
    if(shelves)arrival.push(shelves);
   }
   if(key===HOGLA_TILE){const a=eastHoglaMesh(T,eastHoglaData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,WORLD.waterLevel));if(a){ground.material=hoglaGround??=yardSoilMaterial(terrainMat);arrival.push(a);}}
+  if(key===COURT_TILE){const a=southwestCourtMesh(T,southwestCourtData(data.features.find(f=>f.id===COURT_STALL),ground.userData.renderedGround,sampleAt));if(a){a.court=true;ground.material=cycleCourtGround??=courtSoilMaterial(terrainMat);arrival.push(a);}}
   if(key===PADDY_TILE)arrival.push(paddyMesh(T,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),groundAtlas));
   if(groveModel&&key===GROVE_TILE)arrival.push(northGrove(ground.userData.renderedGround,sampleAt,data.features,groveModel));
   if(key==='27,19'){const tea=teaFrontage(data.features.find(f=>f.id==='hero-tea'),ground,data.origin);if(tea)arrival.push(tea);}
