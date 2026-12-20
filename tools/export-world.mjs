@@ -21,6 +21,7 @@ import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
 import { bridgeBedRange, bridgeSupportParts } from '../src/bridge-supports.mjs';
 import { dressUnits } from '../src/instance-shapes.mjs';
+import {WORKING_DINGI_ID,DINGI_ROUGHNESS,workingDingi,workingDingiAtlas} from '../src/haat-working-dingi.mjs';
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -361,7 +362,16 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  }
  if(f.kind==='dressing'){
   if(Math.floor(f.x/L)!==tx||Math.floor(f.z/L)!==tz)throw Error('Context owner mismatch '+f.id);
-  let art=prototypes.get(f.art);if(!art){art=glb.mesh(f.style,[glb.prim(contextGeometry(f.art),mKit)]);prototypes.set(f.art,art);}
+  let art=prototypes.get(f.art);
+  if(f.id===WORKING_DINGI_ID&&f.art==='cargo-dingi'){
+   const a=workingDingi(),tex=workingDingiAtlas(),p=png(tex.width,tex.height,Buffer.from(tex.rgb));
+   const image=glb.g.images.push({name:'Dingi timber, tar, jute and rope',mimeType:'image/png',bufferView:glb.view(p)})-1;
+   const sampler=glb.g.samplers.push({wrapS:33071,wrapT:33071,magFilter:9729,minFilter:9987})-1;
+   const index=glb.g.textures.push({source:image,sampler})-1;
+   const m=glb.mat('Working dingi | material atlas',[255,255,255],DINGI_ROUGHNESS),material=glb.g.materials[m];material.doubleSided=true;
+   material.pbrMetallicRoughness.baseColorTexture={index};
+   art=glb.mesh('Moored working dingi',[glb.prim(a,m)]);
+  }else if(art===undefined){art=glb.mesh(f.style,[glb.prim(contextGeometry(f.art),mKit)]);prototypes.set(f.art,art);}
   glb.node({name:named(f.id),mesh:art,translation:[f.x-ox,f.y,f.z-oz],
    rotation:[0,Math.sin(f.rotation*.5),0,Math.cos(f.rotation*.5)],extras:{kind:f.kind,contextArt:f.art}},objects);
   modeled++;continue;

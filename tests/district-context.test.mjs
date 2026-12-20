@@ -21,10 +21,11 @@ const get=id=>records.find(f=>f.art===id);
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function shapePoints(feature){
  const scene=makeScenery([feature],{x:feature.x,z:feature.z},w.heightAt),out=[];
- const matrix=new T.Matrix4(),p=new T.Vector3();
- for(const m of scene.children)for(let i=0;i<m.count;i++){
-  m.getMatrixAt(i,matrix);const a=m.geometry.attributes.position;
-  for(let j=0;j<a.count;j++){p.fromBufferAttribute(a,j).applyMatrix4(matrix);out.push([p.x+feature.x,p.y,p.z+feature.z]);}
+ const matrix=new T.Matrix4(),p=new T.Vector3();scene.updateMatrixWorld(true);
+ for(const m of scene.children)if(m.isMesh)for(let i=0;i<(m.isInstancedMesh?m.count:1);i++){
+  if(m.isInstancedMesh){m.getMatrixAt(i,matrix);matrix.premultiply(m.matrixWorld);}else matrix.copy(m.matrixWorld);
+  const a=m.geometry.attributes.position;
+  for(let j=0;j<a.count;j++){p.fromBufferAttribute(a,j).applyMatrix4(matrix);out.push([p.x,p.y,p.z]);}
  }
  scene.userData.discard();return out;
 }

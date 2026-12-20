@@ -1,5 +1,6 @@
 import {ruralThreshold} from './rural-thresholds.mjs';
 import * as T from 'three';
+import {WORKING_DINGI_ID,DINGI_ROUGHNESS,workingDingi,workingDingiAtlas} from './haat-working-dingi.mjs';
 import {broadleafRecipe,boughGeometry,leafSprayTexture} from './broadleaf-crowns.mjs';
 import {gableFaces} from './roof-gables.mjs';
 import {dressUnits} from './instance-shapes.mjs';
@@ -33,6 +34,22 @@ const broadleafMat=new T.MeshStandardMaterial({vertexColors:true,map:leafSprayTe
 const mortarMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.99});
 const porchMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide});
 const leafmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,flatShading:true});
+let dingiBase;
+function workingDingiMesh(){
+ if(!dingiBase){
+  const a=workingDingi(),g=new T.BufferGeometry(),tex=workingDingiAtlas(),rgba=new Uint8Array(tex.width*tex.height*4);
+  for(let i=0,j=0;i<tex.rgb.length;i+=3,j+=4){rgba[j]=tex.rgb[i];rgba[j+1]=tex.rgb[i+1];rgba[j+2]=tex.rgb[i+2];rgba[j+3]=255;}
+  const map=new T.DataTexture(rgba,tex.width,tex.height,T.RGBAFormat);
+  Object.assign(map,{colorSpace:T.SRGBColorSpace,flipY:false,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,needsUpdate:true});
+  for(const [name,buf,size] of [['position',a.pos,3],['normal',a.nor,3],['color',a.colFloat,3],['uv',a.uv,2]])g.setAttribute(name,new T.BufferAttribute(buf,size));
+  g.setIndex(new T.BufferAttribute(a.idx,1));g.computeBoundingSphere();
+  const m=new T.MeshStandardMaterial({vertexColors:true,map,roughness:DINGI_ROUGHNESS,side:T.DoubleSide});
+  m.userData.staticReflection=true;dingiBase={g,m};
+ }
+ const mesh=new T.Mesh(dingiBase.g,dingiBase.m);mesh.name='Moored working dingi';mesh.castShadow=mesh.receiveShadow=true;
+ return mesh;
+}
+
 export const library=new Map(), assetFailures=new Set();
 const nativeKeys={house:'homestead',shop:'tea-stall',teaStall:'tea-stall',ghat:'pond-ghat'};
 export async function prepareKits(){await Promise.all(['homestead','tea-stall','pond-ghat'].map(async name=>{
@@ -95,6 +112,9 @@ export function makeScenery(features,origin,heightAt,opts={}){
   const isBuilding=['house','shop','workshop','teaStall','homestead','tea-stall'].includes(kind);
   const key=nativeKeys[kind]??(kind==='homestead'||kind==='tea-stall'||kind==='pond-ghat'?kind:null);
   if(kind==='dressing'){
+   if(f.id===WORKING_DINGI_ID&&f.art==='cargo-dingi'){
+    const mesh=workingDingiMesh();mesh.matrixAutoUpdate=false;mesh.matrix.copy(b);group.add(mesh);continue;
+   }
    const recipe=contextRecipe(f.art);
    if(!recipe)throw Error('Unknown context art: '+f.art);
    for(const p of recipe.parts){
