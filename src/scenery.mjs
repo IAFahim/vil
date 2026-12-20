@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {dressUnits} from './instance-shapes.mjs';
+import {bridgeBedRange,bridgeSupportParts} from './bridge-supports.mjs';
+import {WORLD,terrainGridAt} from './world.mjs';
 import {contextRecipe} from './district-context.mjs';
 import {GLTFLoader} from '../vendor/three-0.180.0/loaders/GLTFLoader.js';
 
@@ -156,6 +158,8 @@ export function makeScenery(features,origin,heightAt,opts={}){
   }else if(kind==='bridge'){
    const w=f.width??5,d=f.length??f.depth??14;
    box(b,0,-.18,0,w,.36,d,0x9d9782);
+   for(const p of bridgeSupportParts(f,(...args)=>bridgeBedRange(WORLD,terrainGridAt,32,...args)))
+    box(b,p.x,(p.bottom+p.top)/2,p.z,p.w,p.top-p.bottom,p.d,p.color);
    for(const sx of [-1,1]){box(b,sx*w*.48,.82,0,.095,.135,d,0xb7ac91);
     for(let j=0;j<=Math.ceil(d/3);j++)box(b,sx*w*.48,.43,-d*.5+j*d/Math.ceil(d/3),.12,.88,.12,0xa6a18d)}
   }

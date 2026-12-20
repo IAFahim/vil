@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { districtById, districtPathMesh, districtPlacement } from '../src/districts.mjs';
 import { contextPathDef, contextRecipe } from '../src/district-context.mjs';
 import { haatArrivalGeometry, haatArrivalOwner } from '../src/haat-arrival.mjs';
+import { bridgeBedRange, bridgeSupportParts } from '../src/bridge-supports.mjs';
 import { dressUnits } from '../src/instance-shapes.mjs';
 import { Vector3, Quaternion, Matrix4, Matrix3, Euler } from '../vendor/three-0.180.0/build/three.module.min.js';
 
@@ -234,7 +235,13 @@ export function buildTile(api,tx,tz,{segments=32,textureSize=96,includeHero=true
  let def=prototypes.get(f.kind);if(def===undefined){const data=prototype(f.kind);def={mesh:glb.mesh(f.kind,[glb.prim(data,mKit)]),size:protoSize(data)};prototypes.set(f.kind,def);}
  if(f.kind!=='bridge'){for(const [a,d] of [[0,f.width],[1,f.height],[2,f.depth]])if(Number.isFinite(d))scale[a]=d/def.size[a];}
  if(f.kind==='bridge'){if(Number.isFinite(f.width))scale[0]=f.width/4;if(Number.isFinite(f.length))scale[2]=f.length/12;if(Number.isFinite(f.deckHeight))y=f.deckHeight-.95*scale[1];}
- glb.node({name:named(f.id??f.kind+'_'+modeled),mesh:def.mesh,translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale,extras:{kind:f.kind}},objects);modeled++;}
+ glb.node({name:named(f.id??f.kind+'_'+modeled),mesh:def.mesh,translation:[f.x-ox,y,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],scale,extras:{kind:f.kind}},objects);
+ if(f.kind==='bridge'&&api.terrainGridAt){
+  const data=blank(), parts=bridgeSupportParts(f,(...args)=>bridgeBedRange(api.WORLD,api.terrainGridAt,N,...args));
+  for(const p of parts)box(data,p.x,p.bottom,p.z,p.w,p.top-p.bottom,p.d,[p.color>>16&255,p.color>>8&255,p.color&255]);
+  if(parts.length)glb.node({name:named(f.id)+'-supports',mesh:glb.mesh('Bridge abutments and piers',[glb.prim(data,mKit)]),translation:[f.x-ox,f.deckHeight,f.z-oz],rotation:[0,Math.sin(rot/2),0,Math.cos(rot/2)],extras:{bridgeSupportFor:f.id}},objects);
+ }
+ modeled++;}
  const bytes=glb.finish();
  return {bytes,features,tile:{tx,tz,origin:[ox,0,oz],size:L,groundVertices:land.pos.length/3,groundTriangles:land.idx.length/3,...(grid?.refined?{groundGrid:[xs.length,zs.length]}:{}),waterTriangles:water.idx.length/3,proceduralModelInstances:modeled-heroCount,authoredModelInstances:heroCount,authoredModelSources:Object.fromEntries([...kitBindings.keys()].sort().map(k=>[k,getKit(k).sha256])),featureCount:features.length,bytes:bytes.length,sha256:sha(bytes)}};
 }
