@@ -1,3 +1,4 @@
+import {WEST_APRON_TILE,westApronWanted,westApronData,westApronLayer,westRoadAt,westApronWindow} from './west-tidal-apron-preview.mjs';
 import {thresholdAtWindow} from './rural-thresholds.mjs';
 import {COURT_TILE,COURT_STALL,southwestCourtData,southwestCourtMesh,courtSoilMaterial} from './southwest-cycle-court.mjs';
 import {CLOTH_TILES,clothRouteData,clothRouteMesh} from './northeast-cloth-route.mjs';
@@ -35,7 +36,7 @@ if(view) start().catch(e=>{console.error(e);$('status').textContent='';$('fault'
 
 async function start(){
  const W=WORLD.width,D=WORLD.depth,U=WORLD.tileSize,canvas=$('view');let reflectionRevision=0;
- const options=new URLSearchParams(location.search),teaEnabled=options.get('tea-detail')==='1';
+ const options=new URLSearchParams(location.search),westEnabled=options.get('west-apron')==='1',teaEnabled=options.get('tea-detail')==='1';
  const groveModel=options.get('haat-north-grove')==='1'?await new GLTFLoader().loadAsync(new URL('../assets/districts/haat-north-grove/delta-do-chala-lod2.glb',import.meta.url).href).then(r=>r.scene).catch(e=>{console.warn('North-bank garden asset unavailable',e);return null;}):null;
  let fine=options.get('detail')==='high',teaSlot=null,teaLayer=null,teaImport=null,teaError='',teaQuiet=0;
  view.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));view.outputColorSpace=T.SRGBColorSpace;
@@ -135,7 +136,11 @@ async function start(){
   for(const r of rows){const d=(r.w+r.d)*.5+.31;xmin=Math.min(xmin,r.x-d);xmax=Math.max(xmax,r.x+d);zmin=Math.min(zmin,r.z-d);zmax=Math.max(zmax,r.z+d);}
   if(rows.length)districtSolids.set(id,{rows,xmin,xmax,zmin,zmax});else districtSolids.delete(id);
  }
- function navSample(px,pz,terrainWindow=zones){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
+ function navSample(px,pz,terrainWindow=zones,allowWest=westEnabled){const q=sampleAt(px,pz),y=contextDeckAt(px,pz);
+  if(allowWest){
+   const h=westApronWindow(terrainWindow,px,pz)?.floor(px,pz);
+   if(Number.isFinite(h))return {...q,surfaceHeight:h,westApron:true};
+  }
   if(y!==null)return {...q,surfaceHeight:Math.max(y,q.surfaceHeight),districtFloor:true,contextDeck:true};
   if(px>1881&&px<1908&&pz>6259&&pz<6286){const door=zones.get('7,25')?.scenery.userData.doorCourtFloor?.(px,pz,q.surfaceHeight);if(door!=null)return {...q,surfaceHeight:door,districtFloor:true};}
   if(px>1267&&px<1289&&pz>9637&&pz<9656){const h=zones.get(COURT_TILE)?.arrival.find(a=>a.court)?.floor?.(px,pz,q.surfaceHeight);if(h!=null)return {...q,surfaceHeight:h,districtFloor:true};}
@@ -166,16 +171,26 @@ async function start(){
  }
  const zones=new Map();let queue=[],made=0,dropped=0,prevKey='',wanted=new Set(),longestTileMs=0;
  let southBankGround=null, hoglaGround=null, cycleCourtGround=null;
- let haatMudDirt;
+ let haatMudDirt,westMaterial;
  function createChunk(tx,tz){
   const chunk=new T.Group();chunk.position.set(tx*U,0,tz*U);
   const key=tx+','+tz;
   const ground=terrain(tx,tz),road=roads(tx,tz);chunk.add(ground);if(road)chunk.add(road);
   const water=new T.Mesh(waterGeom,waterMat);water.position.set(U/2,WORLD.waterLevel,U/2);chunk.add(water);
   const data=tileAt(tx,tz),scenery=makeScenery(data.features,data.origin,heightAt,{teaCounter:teaEnabled,proceduralFootings:options.get('procedural-footings')!=='0',steepPlinth:options.get('steep-plinth')!=='0',kashbankCourt:key==='7,25',thresholdGround:ground.userData.renderedGround,thresholdAcrossTiles:true});chunk.add(scenery);scenery.position.set(0,0,0);
+  let westApron=null;
+  if(westEnabled&&key===WEST_APRON_TILE){
+   const f=westApronWanted(options,key,data.features),x0=data.origin.x,z0=data.origin.z;
+   if(f){
+    const stock=road?.geometry,r=westRoadAt(stock?.attributes.position.array,stock?.index.array,x0,z0,1918,6976,1950,7000);
+    const w=westApronData(f,ground.userData.renderedGround,r,sampleAt,data.origin);
+    if(w)westApron=westApronLayer(T,w,road,westMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.94}));
+   }
+  }
   const east=key===EAST_DRYING_TILE&&options.get('east-soaking-yard')!=='0'?
    eastDryingCourtData(ground.userData.renderedGround,sampleAt,data.features,WORLD.waterLevel):null;
   const verge=verges(tx,tz,data.features,ground.userData.renderedGround,east?.shade),arrival=data.features.filter(f=>f.kind==='arrival').map(f=>arrivalScene(f,data.origin));
+  if(westApron)arrival.push(westApron);
   if(east){const layer=eastDryingCourtMesh(T,east);if(layer)arrival.push(layer);}
   if(key===VERGE_TILE){const b=data.features.find(f=>f.id===BANK_BRIDGE),v=southBankData(b,terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U));if(v){ground.material=southBankGround??=bankSoilMaterial(terrainMat,b);arrival.push(southBankMesh(T,v));}}
   if(key===HAAT_FRINGE_TILE)arrival.push(oppositeFringeMesh(T,oppositeFringeData(terrainTriangleSampler(ground.geometry.attributes.position.array,33,tx*U,tz*U),sampleAt,data.features,WORLD.waterLevel)));
@@ -202,7 +217,7 @@ async function start(){
    if(a)arrival.push(a);
   }
   for(const a of arrival)chunk.add(a.mesh);
-  chunk.add(verge);return {chunk,scenery,verge,ground,road,water,arrival,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]};
+  chunk.add(verge);return {chunk,scenery,verge,ground,road,water,arrival,westApron,colliders:[...scenery.userData.colliders,...verge.userData.trunks,...arrival.flatMap(a=>a.solids)]};
  }
  function mountChunk(key,v){
   if(teaEnabled&&v.scenery.userData.teaCounter)teaSlot=v.scenery.userData.teaCounter;
@@ -251,7 +266,8 @@ async function start(){
   });
  }
  function valid(x,z,from=null,terrainWindow=zones){if(x<.5||z<.5||x>W-.5||z>D-.5)return false;
-  const q=navSample(x,z,terrainWindow);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor||q.ruralThreshold||from.ruralThreshold)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
+  const q=navSample(x,z,terrainWindow);if(from&&(q.ghat||from.ghat||q.districtFloor||from.districtFloor||q.ruralThreshold||from.ruralThreshold||q.westApron||from.westApron)&&Math.abs(q.surfaceHeight-from.surfaceHeight)>.22)return false;if(q.ghatBlocked)return false;if(q.waterDistance<.10&&!q.bridge&&!q.ghat&&!q.contextDeck)return false;
+  if(westEnabled&&westApronWindow(terrainWindow,x,z)?.blocks(x,z,q,from))return false;
   const blocked=o=>{
    if(o.bridgeGuardFor&&!bridgeGuardApplies(o,q,from))return false;
    let dx=x-o.x,dz=z-o.z,c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);
@@ -270,7 +286,10 @@ async function start(){
   if(usable(xx,zz))return [xx,zz];for(let r=2;r<=240;r+=3)for(let i=0;i<18;i++){let a=xx+Math.cos(i*Math.PI/9)*r,b=zz+Math.sin(i*Math.PI/9)*r;if(usable(a,b))return[a,b];}return null;
  }
  function stagedBank(x,z,tiles){
-  const q=navSample(x,z);
+  // Only the staged apron is new here. Other surfaces keep their prior
+  // live-window navigation lookup even while Atlas stages nearby tiles.
+  if(westEnabled&&Number.isFinite(westApronWindow(tiles,x,z)?.floor(x,z)))return true;
+  const q=navSample(x,z,zones,false);
   if(q.waterDistance>12||q.ghat||q.bridge||q.contextDeck||q.districtFloor)return true;
   return renderedShoreClear([x,z],WORLD.waterLevel,(a,b)=>{
    const tx=Math.floor(a/U),tz=Math.floor(b/U),ground=tiles.get(tx+','+tz)?.ground;
@@ -367,7 +386,7 @@ async function start(){
  await Promise.all([prepareKits(),floraKits()]);stream(x,z,true);
  // All four bordering chunks touch the spawn: prepare them before the first public frame.
  for(let i=0;i<3&&queue.length;i++){const t=queue.shift();build(...t);}
- const stats=()=>({ready,frame,atlasTerrain:atlasTerrain&&{...atlasTerrain},tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
+ const stats=()=>({ready,frame,westApron:westEnabled?(zones.get(WEST_APRON_TILE)?.westApron?.status()??{loaded:false,visible:false}):undefined,atlasTerrain:atlasTerrain&&{...atlasTerrain},tea:teaEnabled?(teaLayer?.status()??{phase:teaError?'unavailable':'base',loads:0,oldVisible:true,newVisible:false,error:teaError}):undefined,detail:fine?'high':'balanced',reflection:reflections.stats(),floorHeight:navSample(x,z).surfaceHeight,onDistrict:!!navSample(x,z).districtFloor,x,z,y:eyeY,yaw,pitch,overview,loaded:zones.size,queued:queue.length,created:made,evicted:dropped,heroModels:[...zones.values()].reduce((n,v)=>n+v.scenery.userData.heroCount,0),kits:[...library.keys()],floraKits:floraStatus(),districts:districts?.status?.(),planted:[...zones.values()].reduce((n,v)=>n+Object.values(v.verge.userData.plants).reduce((a,b)=>a+b,0),0),missingKits:[...assetFailures],calls:view.info.render.calls,triangles:view.info.render.triangles,longestTileMs:Math.round(longestTileMs)});
  const frustum=new T.Frustum(),tmp=new T.Matrix4();
  function budget(){frustum.setFromProjectionMatrix(tmp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const totals={};function count(name,o){o.traverseVisible(mesh=>{if(!mesh.isMesh||(mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
