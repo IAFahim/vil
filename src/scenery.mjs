@@ -92,6 +92,34 @@ export function bridgeGuardApplies(guard,to,from=null){
  return !id||to?.bridgeId===id||from?.bridgeId===id;
 }
 const sceneryBedRange=(...rect)=>bridgeBedRange(WORLD,terrainGridAt,32,...rect);
+// Fit only the two extant posts of ordinary seeded roadside commerce. The
+// roof, passage, collision, material and all XZ extents remain as authored.
+function commercialAwningBearing(f,fy,w,h,pad,lz){
+ if(!['shop','teaStall'].includes(f.kind)||typeof f.roadId!=='string'||!f.id?.startsWith(f.roadId+'-')||
+    ![fy,w,h,pad,lz,f.rotation].every(Number.isFinite))return null;
+ const half=.06,c=Math.cos(f.rotation),s=Math.sin(f.rotation),slope=Math.tan(.14);
+ // Same yaw and positive pitch as the awning stock instance; the farther
+ // edge has the lowest underside, so seat just above the higher edge.
+ const ceiling=pad+h*.84-.105/(2*Math.cos(.14))-(.58-half)*slope;
+ const top=ceiling+.012,lowCeiling=ceiling-2*half*slope;
+ const posts=[];
+ for(const side of [-1,1]){
+  const lx=side*w*.40,x=f.x+lx*c+lz*s,z=f.z-lx*s+lz*c,r=half*(Math.abs(c)+Math.abs(s));
+  if(x-r<0||z-r<0||x+r>WORLD.width||z+r>WORLD.depth)return null;
+  for(const j of [-half,half])for(const i of [-half,half]){
+   const a=x+i*c+j*s,b=z-i*s+j*c;
+   if(wetAt(a,b).d<2||nearestRoad(a,b).d<=1.70)return null;
+  }
+  const grade=sceneryBedRange(x,z,half,half,c,s);
+  if(!grade||!Number.isFinite(grade.min)||!Number.isFinite(grade.max)||
+     grade.min<WORLD.waterLevel+.045||grade.max<grade.min||grade.max-grade.min>.24||
+     fy+pad-grade.max<.12||fy+pad-grade.min+.020>1.10||
+     fy+lowCeiling-grade.max<1.95)return null;
+  posts.push({bottom:grade.min-fy-.020,top});
+ }
+ return posts;
+}
+
 export function makeScenery(features,origin,heightAt,opts={}){
  const buffers={},group=new T.Group(),colliders=[],gableVertices=[],gableColors=[],thresholds=[]; let heroCount=0;
  group.position.set(origin.x,0,origin.z);
@@ -182,9 +210,12 @@ export function makeScenery(features,origin,heightAt,opts={}){
    box(b,w*.24,pad+.92,d*.5+.12,1.08,.085,.20,0x77644f);
    if(kind!=='house'||variant>.31){let d0=d*.5+.32;
     box(b,0,pad+h*.84,d0+.42,w*.94,.105,1.48,roof,0,.14);
+    const lz=d0+1,bearing=!isHero&&opts.commercialAwning!==false&&heightAt===worldHeightAt?
+     commercialAwningBearing(f,fy,w,h,pad,lz):null;
     for(const side of [-1,1]){
-     const lx=side*w*.40,lz=d0+1;
+     const lx=side*w*.40;
      let mid=pad+h*.39,height=h*.78;
+     if(bearing){const {bottom,top}=bearing[side===-1?0:1];mid=(bottom+top)*.5;height=top-bottom;}
      // The two posts are outside the plinth at this measured West Levee homestead.
      // Fit to the renderer's triangle grade and seat under the same tilted panel.
      if(f.id==='west-levy-78-1'&&!isHero&&opts.westLevyAwning!==false&&heightAt===worldHeightAt){
