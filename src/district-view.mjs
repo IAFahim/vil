@@ -166,8 +166,9 @@ export function installDistricts(scene,ui,groundAtlas){
    // The ordinary named hall and school may straddle a tile boundary. Just
    // loading the GLB is not enough: the same staged transaction also readies
    // the whole destination window without exposing any part of it early.
-   const [,commitTerrain]=await Promise.race([
-    Promise.all([model(),ui.prepareAtlasTerrain(x,z,signal)]),
+   const carryDelta=id==='district-canal-haat'?ui.prepareDeltaAtlas?.(signal):null;
+   const [,commitTerrain,delta]=await Promise.race([
+    Promise.all([model(),ui.prepareAtlasTerrain(x,z,signal),carryDelta]),
     new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))
    ]);
    if(t!==serial||signal.aborted)return false;
@@ -177,6 +178,7 @@ export function installDistricts(scene,ui,groundAtlas){
     p.wanted=true;p.deferred=false;p.close=kashbankNear(p.distance,false);p.scope.detail(p.close);
    }
    commitTerrain();
+   delta?.commit(x,z);
    if(scoped)showScoped(p,true);
    else if(!owned){p.amount=1;p.reveal(1);ui.invalidateShadows?.();}
    finishAtlas(job);

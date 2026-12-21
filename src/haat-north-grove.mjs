@@ -17,7 +17,7 @@ const seed=(s)=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296
 const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
 const tau=Math.PI*2;
 
-export function groveData(ground,sample,siteProps=[]){
+export function groveData(ground,sample,siteProps=[],houseOnly=false){
  const wood={p:[],c:[]},leaf={p:[],c:[]},colliders=[],roots=[];
  const rand=seed(457089),palette=[[64,88,44],[82,104,46],[93,116,53],[49,75,43],[108,126,57],[59,94,52]].map(hex=>new T.Color().setRGB(...hex.map(x=>x/255),T.SRGBColorSpace));
  const bark=new T.Color(0x756146),culm=new T.Color(0x69794a),old=new T.Color(0x87906a),stone=new T.Color(0x927c5c);
@@ -42,7 +42,7 @@ export function groveData(ground,sample,siteProps=[]){
    Math.hypot(x-6884.1,z-1960.42)>r+1.85&&Math.hypot(x-H.x,z-H.z)>r+5.5&&
    siteProps.every(f=>Math.hypot(x-f.x,z-f.z)>r+Math.min(2.8,(f.width??.8)/2));
  };
- for(let j=0;j<sheltered.length;j++){
+ if(!houseOnly)for(let j=0;j<sheltered.length;j++){
   const [x,z,h,r]=sheltered[j];if(!clear(x,z,.36)){continue;}
   const g=ground(x,z),base=[x,g-.055,z],jog=[x+.15*(j%2?1:-1),g+h*.45,z+.15];
   roots.push({kind:'canopy',x,z,y:base[1],ground:g});tube(base,jog,.27,.16,bark,7);
@@ -64,7 +64,7 @@ export function groveData(ground,sample,siteProps=[]){
    tube([x,g+.13,z],[bx,ground(bx,bz)-.025,bz],.07,.009,bark,4);}
   colliders.push({x,z,w:.55,d:.55,yaw:0});
  }
- for(let j=0;j<bamboo.length;j++){
+ if(!houseOnly)for(let j=0;j<bamboo.length;j++){
   const [x,z,h]=bamboo[j];if(!clear(x,z,.7))continue;
   for(let i=0;i<6;i++){
    const t=i*2.399963+j,sp=.18+rand()*.40,xx=x+Math.cos(t)*sp,zz=z+Math.sin(t)*sp,L=h*(.73+rand()*.33),g=ground(xx,zz),
@@ -81,7 +81,7 @@ export function groveData(ground,sample,siteProps=[]){
   }
   colliders.push({x,z,w:1.05,d:.86,yaw:0});
  }
- for(let i=0;i<84;i++){
+ if(!houseOnly)for(let i=0;i<84;i++){
   const [x,z]=fronds[i%fronds.length].map((v,j)=>v+(rand()-.50)*(j===0?2.2:2.8));
   if(!clear(x,z,.56,.30))continue;
   const g=ground(x,z),s=.31+rand()*.47,shade=palette[i%palette.length];
@@ -113,10 +113,10 @@ export function groveData(ground,sample,siteProps=[]){
 const stemMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide,flatShading:true});
 const leafMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide,flatShading:true});
 for(const m of [stemMaterial,leafMaterial])m.userData.staticReflection=true;
-export function northGrove(ground,sample,features,house){
- const detail=groveData(ground,sample,features.filter(f=>['house','workshop','tree','palm','bridge'].includes(f.kind))),mesh=new T.Group();
- mesh.name='Haat rooted north-bank garden';
- for(const [key,mat] of [['wood',stemMaterial],['leaf',leafMaterial]]){
+export function northGrove(ground,sample,features,house,houseOnly=false){
+ const detail=groveData(ground,sample,features.filter(f=>['house','workshop','tree','palm','bridge'].includes(f.kind)),houseOnly),mesh=new T.Group();
+ mesh.name=houseOnly?'Haat route-prewarmed Delta do-chala':'Haat rooted north-bank garden';
+ for(const [key,mat] of (houseOnly?[['wood',stemMaterial]]:[['wood',stemMaterial],['leaf',leafMaterial]])){
   const v=detail[key],g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(v.p,3));g.setAttribute('color',new T.Float32BufferAttribute(v.c,3));
   g.computeVertexNormals();

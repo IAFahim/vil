@@ -39,3 +39,11 @@ test('import is the exact approved Delta release GLB with its embedded palette',
  assert.deepEqual(g.images.map(x=>x.name),['PixPal BaseColor','PixPal Emission','PixPal ORM']);
  assert.equal(g.meshes.length,1);assert.equal(g.meshes[0].primitives.length,1);
 });
+test('private shell preparation preserves the exact eight skirt triangles without rebuilding or touching original planting',()=>{
+ const shell=groveData(ground,sampleAt,features,true);
+ assert.equal(shell.triangles,8);
+ assert.equal(shell.leaf.p.length,0);assert.equal(shell.roots.length,0);
+ assert.deepEqual(shell.wood.p,data.wood.p.slice(-72));assert.deepEqual(shell.wood.c,data.wood.c.slice(-72));
+ assert.deepEqual(shell.colliders,data.colliders.slice(-1));assert.equal(shell.houseY,data.houseY);
+ assert.equal(data.colliders.length,15);
+});
