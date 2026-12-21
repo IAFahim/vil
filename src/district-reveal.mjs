@@ -22,7 +22,7 @@ export function bindDistrictReveal(asset){
   return f;
  }
  let phase=-1;
- return amount=>{
+ const reveal=amount=>{
   const next=amount<=0?0:amount>=1?2:1;
   if(next!==phase){
    asset.visible=next>0;
@@ -37,4 +37,18 @@ export function bindDistrictReveal(asset){
   if(next===1)for(const [m,f] of pairs)f.opacity=m.opacity*amount;
   return false;
  };
+ // An optional surface can settle between visits, never over a live fade.
+ // Retire its obsolete clone when nothing else uses that old source.
+ reveal.replaceHiddenMaterial=(mesh,material)=>{
+  if(phase!==0)throw Error('District surface is still visible');
+  const row=original.find(r=>r.o===mesh);
+  if(!row)throw Error('District surface is not registered');
+  const old=row.material;
+  if(material===old)return;
+  row.material=mesh.material=material;
+  if(pairs.has(old)&&!original.some(r=>r.material===old||(Array.isArray(r.material)&&r.material.includes(old)))){
+   pairs.get(old).dispose();pairs.delete(old);
+  }
+ };
+ return reveal;
 }

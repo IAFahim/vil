@@ -20,6 +20,7 @@ export function installDistricts(scene,ui,groundAtlas){
  const marketPathMaterial=groundAtlas?applyHaatPath(mat.clone(),groundAtlas):null;
  const places=DISTRICTS.map(def=>({def,asset:null,wanted:false,task:null,error:false,amount:0,reveal:null,
   ...(def===KASHBANK?{distance:Infinity,deferred:false,close:false,scope:null,abort:null,loads:0,evictions:0,errorText:''}:{}),
+  school:def.id==='district-riverside-school'?{asked:false,dirt:null,trail:null,textured:false,active:false,floor:null,solids:null}:null,
   placement:tileAt(Math.floor(def.x/WORLD.tileSize),Math.floor(def.z/WORLD.tileSize)).features.find(f=>f.id===def.id)})).filter(p=>p.placement);
  // This stop is in the ordinary terrain window; do not load a second model or register a district floor.
  const {x:wx,z:wz}=WEAVER_ATLAS;
@@ -79,6 +80,44 @@ export function installDistricts(scene,ui,groundAtlas){
   }).finally(()=>{p.abort=null;p.task=null;});
   return p.task;
  }
+ function askSchoolDirt(school){
+  if(school.asked)return;
+  school.asked=true;
+  // This optional surface does not gate school geometry or Atlas readiness.
+  // Its result is kept until there is no visible visit to interrupt.
+  void (async()=>{
+   try{
+    const texture=await new T.TextureLoader().loadAsync(new URL('../assets/districts/riverside-school/garden-path.png',import.meta.url).href);
+    texture.colorSpace=T.SRGBColorSpace;texture.wrapT=T.RepeatWrapping;school.dirt=texture;
+   }catch{/* The original untextured earth remains a valid route. */}
+  })();
+ }
+ function schoolNavigation(p,active){
+  const s=p.school;
+  if(s.active===active)return;
+  s.active=active;
+  ui.setFloor(p.def.id,active?s.floor:null);ui.setSolids(p.def.id,active?s.solids:[]);
+ }
+ function settleSchoolDirt(p){
+  const s=p.school;
+  if(!s.dirt||s.textured)return;
+  const m=mat.clone();m.color.set(0xffffff);m.map=s.dirt;m.alphaTest=.5;
+  p.reveal.replaceHiddenMaterial(s.trail,m);s.textured=true;
+ }
+ function updateSchool(p,amount){
+  if(!p.asset.visible)settleSchoolDirt(p);
+  const changed=p.reveal(amount);
+  schoolNavigation(p,p.asset.visible);
+  if(changed&&!p.asset.visible)settleSchoolDirt(p);
+  return changed;
+ }
+ function commitSchoolTerrain(p,commit){
+  // Validate with the exact school collision without carrying it into a
+  // failed Atlas attempt or keeping a distant unmounted school solid.
+  const provisional=!p.school.active;
+  if(provisional)schoolNavigation(p,true);
+  try{commit();}catch(e){if(provisional)schoolNavigation(p,false);throw e;}
+ }
  function load(p,retry=false){
   if(p.asset)return Promise.resolve(p.asset);
   if(p.task)return p.task;
@@ -88,7 +127,9 @@ export function installDistricts(scene,ui,groundAtlas){
    const {def,placement}=p;
    const url=new URL('../'+placement.asset,import.meta.url);
    const hallWear=def.id==='district-canal-haat'?loadHallWear():null;
-   const {scene:root}=await new GLTFLoader().loadAsync(url.href);
+   const model=new GLTFLoader().loadAsync(url.href);
+   if(p.school)askSchoolDirt(p.school);
+   const {scene:root}=await model;
    const asset=new T.Group();
    asset.name=def.id;
    root.name=def.name;
@@ -106,19 +147,13 @@ export function installDistricts(scene,ui,groundAtlas){
     g.setAttribute('uv',new T.Float32BufferAttribute(gardenPathUV(positions,indices),2));
     groundMaterial=marketPathMaterial;
    }
-   if(def.id==='district-riverside-school'){
-    g.setAttribute('uv',new T.Float32BufferAttribute(gardenPathUV(positions,indices),2));
-    try{
-     const dirt=await new T.TextureLoader().loadAsync(new URL('../assets/districts/riverside-school/garden-path.png',import.meta.url).href);
-     dirt.colorSpace=T.SRGBColorSpace;dirt.wrapT=T.RepeatWrapping;groundMaterial=mat.clone();groundMaterial.color.set(0xffffff);
-     groundMaterial.map=dirt;groundMaterial.alphaTest=.5;
-    }catch{/* Keep route, collision and original earth material if the decorative texture fails. */}
-   }
+   if(p.school)g.setAttribute('uv',new T.Float32BufferAttribute(gardenPathUV(positions,indices),2));
    const trail=new T.Mesh(g,groundMaterial);
    trail.name='Measured dirt access';trail.position.set(placement.x,0,placement.z);trail.receiveShadow=true;asset.add(trail);
-   ui.setFloor(def.id,(x,z,ground)=>districtFloorAt(def,placement,x,z,ground));
+   const floor=(x,z,ground)=>districtFloorAt(def,placement,x,z,ground);
+   if(!p.school)ui.setFloor(def.id,floor);
    const obstacles=districtSolids(def,placement);
-   if(def.id==='district-riverside-school'){
+   if(p.school){
     const bed=schoolGardenData(placement,heightAt),bg=new T.BufferGeometry();
     bg.setAttribute('position',new T.Float32BufferAttribute(bed.positions,3));bg.setAttribute('color',new T.Uint8BufferAttribute(bed.colors,3,true));bg.setIndex(bed.indices);bg.computeVertexNormals();
     const garden=new T.Mesh(bg,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.91}));
@@ -131,9 +166,12 @@ export function installDistricts(scene,ui,groundAtlas){
     washing.castShadow=washing.receiveShadow=true;asset.add(washing);
     for(const b of [...bed.solids,...yard.solids]){const [x,z]=districtToWorld(placement,b.x,b.z);obstacles.push({x,z,w:b.w,d:b.d,yaw:placement.rotation});}
    }
-   ui.setSolids(def.id,obstacles);
+   if(p.school)Object.assign(p.school,{floor,solids:obstacles,trail});
+   else ui.setSolids(def.id,obstacles);
    p.asset=asset;
-   p.reveal=bindDistrictReveal(asset);p.reveal(p.amount);
+   p.reveal=bindDistrictReveal(asset);
+   if(p.school){p.reveal(0);updateSchool(p,p.amount);}
+   else p.reveal(p.amount);
    scene.add(asset);
    ui.invalidateShadows?.();
    return asset;
@@ -177,10 +215,17 @@ export function installDistricts(scene,ui,groundAtlas){
     p.distance=Math.hypot(p.def.x-x,p.def.z-z);
     p.wanted=true;p.deferred=false;p.close=kashbankNear(p.distance,false);p.scope.detail(p.close);
    }
-   commitTerrain();
-   delta?.commit(x,z);
+   if(p.school)commitSchoolTerrain(p,commitTerrain);
+   else{
+    commitTerrain();
+    delta?.commit(x,z);
+   }
    if(scoped)showScoped(p,true);
-   else if(!owned){p.amount=1;p.reveal(1);ui.invalidateShadows?.();}
+   else if(!owned){
+    p.amount=1;
+    if(p.school)updateSchool(p,1);else p.reveal(1);
+    ui.invalidateShadows?.();
+   }
    finishAtlas(job);
    const label=scoped?'Kashbank River Court · follow the levee path west':owned?'Union Road weaving court · follow the earthen path':p.def.name;
    ui.teleport({x,z,yaw:Math.atan2(x-lx,z-lz),pitch:scoped?-.05:owned?-.09:-.035,label},true);
@@ -222,7 +267,7 @@ export function installDistricts(scene,ui,groundAtlas){
     }
     const {amount,fetch}=districtRevealAt(Math.hypot(p.def.x-x,p.def.z-z),overview);
     p.amount=amount;
-    if(p.asset){if(p.reveal(amount))ui.invalidateShadows?.();}
+    if(p.asset){if(p.school?updateSchool(p,amount):p.reveal(amount))ui.invalidateShadows?.();}
     else if(fetch&&!p.task&&!p.error)void load(p);
    }
   },
