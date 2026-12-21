@@ -2,4 +2,6 @@
 
 .spots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.spots button{background:#335141;font-size:10px}
 
-@media(max-height:540px){#mapPanel{max-height:calc(100% - 75px - max(12px,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}}
+/* Keep the full travel map reachable when the Atlas is taller than the viewport. */
+#mapPanel{--atlas-top:75px;max-height:calc(100% - var(--atlas-top) - max(12px,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media(max-width:720px){#mapPanel{--atlas-top:72px}}
